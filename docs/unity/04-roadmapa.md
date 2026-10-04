@@ -1,0 +1,283 @@
+# 04 — Roadmapa převodu do Unity
+
+**Stav:** schváleno 4. 10. 2026. Idiomatický přepis prezentace, jádro
+jako DLL, Unity 6000.5.1f1, UI Toolkit, Windows x64. Jednotka odhadu je
+**člověkoden soustředěné práce** (jako v `plan-vylepseni.md`).
+
+## Zásady
+
+* **Svislé řezy.** Každá fáze končí něčím, co jde spustit a ověřit.
+* **Jádro se nemění.** Chyby nalezené v jádru se opraví zvlášť, s testem,
+  vlastním commitem.
+* **Parita před novinkami.** Do konce F8 žádné nové funkce ani změny dat.
+  Výjimka je vzhled: ten se v Unity ladí znovu (Light2D, Bloom, Shader
+  Graph), sprity dostanou lepší pixel art (F4b) a o směru rozhoduješ ty
+  na kontrolních bodech.
+* **MonoGame verze zůstává** jako reference chování a pořád vydatelná hra;
+  smazání navrhnu až po M4 a jen s tvým souhlasem.
+* **Hotovo = zelený build a testy** (`dotnet test` + Unity EditMode/PlayMode)
+  a splněné kritérium fáze. Hotovost hlásím s výpisem testů.
+* **Malé tematické commity** v lokální větvi `unity-port` (rozhodnuto
+  4. 10. 2026). Nic se nepushuje — to dělá člověk.
+
+## Přehled
+
+| Fáze | Obsah | Odhad | Milník |
+|---|---|---:|---|
+| F0 | Základy a spiky: Unity projekt, jádro pro netstandard2.1, JSON v Unity, determinismus, savy, kostra build skriptu | 3–4 | — |
+| F1 | Kresba a kostra světa: `CivDle.Logic`, `CivDle.Art` (malíři, atlas), kamera, scény, terén, načtení savu | 6–8 | — |
+| F2 | Svět: silnice (Tilemap), budovy, dekorace, objekty, popisky, agregátní pohled, překryvy, výběr myší | 12–16 | **M1: Unity ukazuje moje město** |
+| F3 | Hratelnost: vstup, nástroje, kostra UI Toolkit, HUD, menu, ukládání | 8–10 | **M2: začátek hry je hratelný v Unity** |
+| F4 | Atmosféra a život: světlo, Bloom, počasí, období, částice, ambientní život, jevy světů | 14–20 | — |
+| F4b | Lepší pixel art: stylová příručka, společné nástroje malířů, nové sprity po kategoriích | 8–12 | — |
+| F5 | Všechny obrazovky (~50) + scéna Galaxy | 14–18 | **M3: všechno je dostupné** |
+| F6 | Audio, Steam, gamepad | 4–6 | — |
+| F7 | Nástroje: focení, kapsle, trailer, video, smoke, perf | 5–7 | — |
+| F8 | Release: build skript finálně, výkon, ladění vzhledu, dokumentace | 6–9 | **M4: vydatelné z Unity** |
+| | **Celkem** | **80–110** | |
+
+F4b, F6 a F7 na sobě ani na F5 nezávisí — jdou prohodit nebo prokládat
+(F4b žije celá v `CivDle.Art`).
+
+---
+
+## F0 — Základy a spiky (3–4 dny)
+
+**Cíl:** ověřit předpoklady, na kterých plán stojí, dřív než vznikne první
+pohled.
+
+1. Unity projekt `unity/`: 6000.5.1f1, URP + 2D Renderer, Linear, HDR, Mono,
+   .NET Standard 2.1, Run In Background, Custom Axis řazení, Force Text,
+   `.gitignore`, balíčky ([02 §5.2](02-architektura.md#52-balíčky)),
+   asmdefy, prázdné scény `Boot`, `Menu`, `Game`, `Galaxy`.
+2. `CivDle.Core` → `netstandard2.1;net8.0`, polyfilly, 5 úprav API.
+3. `tools/build/sync-unity-plugins.ps1`, `open-unity.cmd`.
+4. **Spike JSON:** v editoru i v hotovém playeru načíst obsah Domoviny,
+   všech 6 světů, jazyky a ukázkový mod. Zjistit, které závislosti STJ
+   vynechat. Když to do půl dne nejde, **rovnou** přejít na Newtonsoft
+   (+2–3 dny; rozhodnuto, jen napíšu proč).
+5. **Spike determinismu:** 6 000 tiků na pevném seedu v Unity (Mono)
+   a v `dotnet test` (CoreCLR) → porovnat otisk stavu. Případný rozdíl
+   v posledních bitech se **přijímá** (rozhodnuto) — jen se zapíše, jak velký
+   je, aby bylo jasné, co testy jádra ve hře ověřují a co ne.
+6. **Spike savu:** načíst tvůj `%APPDATA%\CivDle\saves\save.civdle` v Unity,
+   uložit, načíst v MonoGame verzi — oběma směry.
+7. Kostra `build.ps1`: Windows player, data vedle exe, `--smoke-boot`
+   (načíst obsah, odtikat 1 000 tiků, zapsat do logu, skončit 0).
+
+**Hotovo, když:** `tools\build\build.ps1` vyrobí `CivDle.exe`, který s daty
+vedle sebe nastartuje, odtiká a skončí 0; `dotnet test` je zelený (1 942);
+výsledky spiků jsou zapsané sem.
+
+## F1 — Kresba a kostra světa (6–8 dní)
+
+1. `CivDle.Logic`: první várka čisté logiky (barvy světla, `DetailLevel`,
+   kamera, `SceneLight`, `AmbientWind`, `BuildingVariation`, formátovače).
+2. `CivDle.Art`: `PixelCanvas` (→ `Color32[]`), `SpriteLibrary` jako
+   `SpriteCatalog`, `LookPainter`, `FaunaSprites`, `FieldSprite`,
+   `GamePalette`, `TerrainPainter`, `CloudNoise`, `SoftShadow`; runtime atlas;
+   sprity z modů.
+3. Editor: **Galerie spritů** (všechny sprity a vzhledy, export PNG).
+4. `GameBootstrap` → `Game`, `GameServices`, `SimulationRunner`,
+   `TileSpace`, `CameraController` (posun, zoom ke kurzoru) s provizorním
+   vstupem, `TerrainChunkSync` (pečení s rozpočtem, cache, přepečení).
+5. Přenesené testy kresby (Art) a první testy Logic jako EditMode.
+
+**Hotovo, když:** výstup malířů je **bit po bitu stejný** jako v MonoGame
+(export z Galerie vs. dnešní `LOOK_PREVIEW_DIR` — kresba je deterministická,
+takže se to dá ověřit přesně); tvůj save se načte a je vidět terén, po kterém
+jde jezdit a zoomovat.
+
+## F2 — Svět (12–16 dní) → M1
+
+1. `RoadSync`: Tilemap + `RoadTile` (sousedé, povrch podle éry, křižovatky).
+2. `BuildingSync` + prefab `BuildingView`: tělo, pivot na jižní hraně
+   a falešná výška, stín podle slunce, staveniště (lešení, jeřáb, prach),
+   doplňky (balon, velké dílo po stupních), odraz ve vodě, tinty (styl čtvrti,
+   prosperita, hrdla), stavy (zasypaná, zamrzlá, zaplavená…), sníh.
+3. `DecorationSync`, `HarvestableSync` (bez animací — ty jsou ve F4),
+   landmarky, POI, nálezy, cizí města, karavany (statické).
+4. `LabelSync` (TextMeshPro): sídla podle hodnosti, čtvrti, cizí města.
+5. `AggregateViewSync` (pečená hustota den/noc) + `WorldLodController`.
+6. `OverlaySync`: zóny, hrdla, proud a sítě, podmoří, znečištění, mlha války.
+7. Výběr myší podle toho, co je vidět (vysoké budovy — dnešní `TryPickTall`).
+8. **Výkon:** referenční město (`PerfRun.BuildScene`) a město s 25 000
+   budovami — Unity Profiler, stropy poolů, rozpočet pečení.
+9. **Kontrolní bod vzhledu A:** pár záběrů s prvním nastavením Global Light
+   a Bloom — shodneme se na směru dřív, než se ladí všechno ostatní.
+
+**Hotovo, když:** tvůj save v Unity ukazuje celé město (zblízka i z výšky,
+s překryvy), výběr budovy kliknutím funguje, 60 FPS na referenčním městě;
+EditMode testy synchronizátorů a poolů zelené.
+
+## F3 — Hratelnost (8–10 dní) → M2
+
+1. Input System: `CivDle.inputactions`, `InputService`, `InputTracker`,
+   výchozí `KeyMap`, převod jmen kláves ze starých profilů.
+2. `WorldInteraction` + `MapTools`: stavba, silnice, bourání, přesun,
+   sklizeň, duchové nástrojů (červeně, co se nepostaví).
+3. UI Toolkit kostra: `ScreenStack`, téma (`.tss`, USS z `UiPalette`),
+   font, `LocLabel`/`LocButton`, `TooltipManipulator`, katalog obrazovek.
+4. Obrazovky: MainMenu (scéna `Menu` s živým městem a devlogem), NewGame,
+   Loading, Pause, Settings (grafika se aplikuje), HowToPlay, ErrorScreen.
+5. `HudController`, `BuildMenuController`, `ToolMenuController`,
+   `ObjectiveTracker`, toasty, průvodce (`OnboardingGuide`), minimapa.
+6. Ukládání: autosave, ruční, při zavření okna; Pokračovat z menu;
+   offline souhrn po návratu.
+
+**Hotovo, když:** bez MonoGame jde z menu založit hru, projít úvod a dojít
+k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
+
+## F4 — Atmosféra a život (14–20 dní)
+
+1. **Světlo:** `LightingController` (Global Light 2D z `DayNightCycle`,
+   Volume per atmosféra světa), emisivní okna a lampy, `Point Light 2D`
+   z poolu (ohně, láva, maják), Bloom, Vignette.
+2. **Nebe a vzduch:** mraky nad městem, stíny mraků, mlha v nížinách,
+   paprsky, polární záře, pergamen z výšky — Shader Graph nad pečeným šumem,
+   jeden vítr.
+3. **Voda a terén:** odlesky a pěna (materiál chunku), období (přepečení
+   barev, sníh na střechách, plátky/listí/sníh jako částice).
+4. **Počasí:** déšť, sníh, písečná bouře (`ParticleSystem` u kamery,
+   váha Volume).
+5. **Juice:** třísky a pád stromu, prach staveb, „+2", třes kamery,
+   oslava milníku, ohňostroj, laser (`LineRenderer`), pulz města.
+6. **Ambientní život:** mozky do `Logic` (chodci s cílem a denním rytmem,
+   stáda a plachost, provoz, letadla, karavany, trh po karavaně, festival,
+   vyšlapané stezky), kouř z komínů, ptáci.
+7. **Světy:** oblačný oceán s paralaxou, láva, příliv, flóra, pásy bouří,
+   stopa sítí na zemi, kopečky písku/sněhu, UFO, vory, obrana.
+8. Fotorežim (F11) s tilt-shiftem (Full Screen Pass).
+9. **Kontrolní bod vzhledu B:** referenční sada ~20 záběrů (každý svět;
+   den, zlatá hodina, noc; zima; zblízka i z výšky) — MonoGame vedle Unity.
+   Cíl není shoda pixelů, ale „stejná hra, hezčí světlo"; schvaluješ ty.
+   Patří sem i čísla „na oko" z `plan-vylepseni.md` §9.4 (hustota mraků,
+   tma noci, hustota lesů).
+
+**Hotovo, když:** schválíš sadu záběrů; žádné alokace za snímek ve světě
+(PlayMode test); 60 FPS na referenčním městě i se vším zapnutým.
+
+## F4b — Lepší pixel art (8–12 dní)
+
+**Cíl:** zůstat u pixel artu, ale udělat ho lepší (rozhodnuto 4. 10. 2026).
+Sprity se dál malují **v kódu** — obsah je data-driven (vzhled budov z JSON,
+mody), takže vznikat musí za běhu. Zlepšuje se malíř, ne data.
+
+1. **Stylová příručka** (`docs/unity/pixel-art.md`): rozlišení (návrh:
+   budova 1×1 = 32 px zůstává, ale s víc detailem; zvážit 48 px pro velké
+   budovy), směr světla zleva shora, **barevné rampy** (3–5 odstínů na
+   materiál místo jedné barvy s ztmavením), čistý obrys (selektivní —
+   tmavší odstín výplně, ne černá), žádné osamělé pixely, dithering jen
+   na přechodech, sjednocená paleta (`GamePalette`).
+2. **Společné nástroje malířů** v `PixelCanvas`: rampy, stínování podle
+   tvaru (krychle, válec, kopule, sedlová střecha), textury materiálů
+   (cihla, kámen, dřevo, došky, sklo, kov), okna s rámem a odleskem,
+   selektivní obrys, okrajový odlesk.
+3. **Ukázka ke schválení (kontrolní bod C):** ~12 sprité napříč
+   kategoriemi (chalupa, cihlový dům, věžák, farma, dílna, megastruktura,
+   strom, kámen, chodec, zvíře, ikona suroviny, budova kolonie) — staré
+   vedle nových, v Galerii spritů i ve hře za dne a v noci.
+4. **Rozjezd po kategoriích:** `LookPainter` (31 tvarů, 26 prvků — jedním
+   zásahem zlepší všechny budovy bodů B, C, D a kolonií), budovy Domoviny
+   ze `SpriteLibrary`, stromy a dekorace, fauna, agenti, ikony surovin
+   a UI, planety.
+5. Testy kresby se aktualizují (nové referenční obrázky schválené v bodě 3);
+   test pokrytí spritů hlídá, že nic nezůstalo bez kresby.
+
+**Hotovo, když:** schválíš ukázku i výsledek ve hře; Galerie spritů
+neukazuje žádný sprite ve starém stylu; testy Art zelené.
+
+## F5 — Všechny obrazovky (14–18 dní) → M3
+
+| Skupina | Obrazovky |
+|---|---|
+| Progrese | Tech (graf `Painter2D`), Ascension, Legacy, Doctrines, Policies, GrandWork, Prayer, Carillon, Figures, Election |
+| Město | BuildingInfo, City, Settlements, SettlementPlan, Chains, Stats (grafy), Templates, Quests, Achievements, Leaderboard, Frontier, Expedition, Event, DailyReward, OfflineSummary, RunSummary |
+| Galaxie a konec | scéna **Galaxy** (hvězdné pole, planety v Shader Graph, karty světů, obchodní trasy), Landing, Warp, Orbit, Museum, Ending (průlet + sekvence), ChroniclePage, Chronicle, Timelapse (+ List), Archive, NewGamePlus, Scenarios, DemoFinale |
+| Meta a nástroje | Controls (přemapování), OnlineStatus, ModManager, ModEditor, SpriteEditor, Debug (Ctrl+Shift+D, včetně sekce Galaxie), VideoRender |
+
+Zbytek z `GameplayScreen`: legendy překryvů, kruhová nabídka, modlitby
+s cílením, šablony (+ schránka), hromadná stavba, slučování, přepínač světů,
+`OverlayController`, `NotificationPresenter`, `JuiceController`.
+
+**Hotovo, když:** každá obrazovka je dosažitelná a funkční; EditMode test
+sestaví každou obrazovku z UXML bez výjimky a ověří klíče `LocLabel`;
+obdoby `FeatureReachabilityTests` a `HudLayoutTests` zelené; přepnutí světa
+v galaxii (načtení `Game` s jinou simulací) do 2 s jako dnes.
+
+## F6 — Audio, Steam, gamepad (4–6 dní)
+
+1. `AudioService`: všechny syntetizované zvuky, hudba, kulisa podle biomu
+   a počasí, prostorový mix, zvonohra; `AudioMixer`, hlasitost z nastavení.
+2. Steamworks.NET: achievementy, statistiky, Workshop (seznam, upload),
+   přátelé s avatary pro karavany; `steam_appid.txt` jen v Development.
+3. Gamepad: kurzor stickem (virtuální myš), zoom spouštěmi, navigace v UI
+   Toolkit, handheld měřítko. Steam Deck k dispozici není (rozhodnuto) —
+   ověřuje se běžným ovladačem na Windows a handheld měřítko oknem 1280×800.
+
+**Hotovo, když:** v buildu spuštěném přes Steam se odemkne achievement
+a načtou mody z Workshopu; prvních 10 minut jde dohrát jen ovladačem.
+
+## F7 — Nástroje (5–7 dní)
+
+1. `RenderTexture` + `AsyncGPUReadback` + PNG.
+2. `--capture` (+ `--druha`), `--capsules`, `--trailer` (+ `--nahled`),
+   sdílecí karta (F12), záznam kamery → video, stránka kroniky jako obrázek.
+3. `--smoke` a `--perf` v hotovém playeru; smoke jako PlayMode test.
+
+**Hotovo, když:** `build.ps1 -Capture` vyrobí sadu snímků do obchodu,
+trailer PNG sekvence s příkazem pro ffmpeg, smoke a perf v playeru projdou.
+
+## F8 — Release (6–9 dní) → M4
+
+1. Build skript finálně ([05](05-build.md)): plná hra + demo, `build-info.json`,
+   zip, volitelně podpis a SteamCMD.
+2. Výkon a paměť: 25 000 budov, cache chunků, pooly, alokace.
+3. Závěrečné ladění vzhledu s tebou (světla, Bloom, barvy světů).
+4. Dokumentace: `README.md`, `CLAUDE.md`, `tech-stack.md`, Steam návody.
+5. Kontrolní seznam parity (níže) projdeme spolu.
+6. MonoGame verze zůstává (rozhodnuto). Smazání `src/CivDle`,
+   `tests/CivDle.Ui.Tests` a starých `publish.*` jen navrhnu — udělá se
+   až na tvůj pokyn, samostatným commitem.
+
+**Hotovo, když:** seznam parity je celý ✔, schválíš to, a build z Unity
+jde nahrát do Steamu (nahráváš ty — je to publikace).
+
+---
+
+## Kontrolní seznam parity
+
+- [ ] Nová hra (seed, velikost, typ světa), Pokračovat, výzvy, Nová hra+, archiv měst
+- [ ] Ruční sklizeň s juice, stavba, silnice, bourání, přesun, zóny, sázení, terraformace, šablony (+ schránka), slučování, hromadná stavba, undo
+- [ ] Auto-stavba, guvernér, politiky, sídla, čtvrti a jejich styly, kontrakty, události s volbou, úkoly, achievementy, kronika
+- [ ] Vzestup, Odkaz, doktríny, velké dílo, projekty (Hvězdná brána, Souhvězdí), konec kapitoly, epilog galaxie
+- [ ] Galaxie: kolonizace, přistání, přepínání světů, obchodní trasy, všech 6 světů a jejich jevy, Muzeum
+- [ ] Obrana, orbita, podmoří, cizí města, karavany, festivaly, zvonohra, modlitby, osobnosti, výpravy
+- [ ] Překryvy: hrdla, proud a sítě, podmoří; minimapa; mlha války
+- [ ] Den/noc, období, počasí, fauna, chodci, provoz, světla, mraky, Bloom, fotorežim
+- [ ] Zvuk: akce, hudba, kulisa, prostorový mix, zvonohra; hlasitost
+- [ ] 5 jazyků, jazyk podle systému, měřítko UI, omezení pohybu, barevné nápovědy
+- [ ] Přemapování kláves (staré profily převedené), gamepad, handheld měřítko
+- [ ] Lepší pixel art: žádný sprite ve starém stylu (F4b)
+- [ ] Steam: achievementy, statistiky, Workshop, přátelé; běh bez Steamu
+- [ ] Mody: načtení, editor modů, editor spritů, Workshop upload; demo bez modů
+- [ ] Demo: meze z dat, odznak, finále dema
+- [ ] Savy, nastavení a profil z MonoGame verze se načtou beze ztráty
+- [ ] Offline dohánění, denní odměna, souhrn po návratu
+- [ ] Nástroje: capture, capsules, trailer, video, sdílecí karta, kronika jako obrázek, smoke, perf, ladicí menu
+- [ ] Chybová obrazovka při rozbitých datech, `crash.log`
+- [ ] Výkon: 60 FPS na referenčním městě, žádné alokace za snímek ve světě a HUD
+- [ ] Testy: Core (xUnit) + Unity EditMode + PlayMode zelené
+
+## Navrhovaný dodatek do `CLAUDE.md` (ve F8)
+
+* Projekt je **Unity 6 (URP 2D) + simulační jádro v .NET Standard 2.1**.
+* Jádro (`src/CivDle.Core`) platí beze změny pravidel: data-oriented,
+  deterministické, bez `UnityEngine`, testy xUnit.
+* Unity strana (`unity/`): `CivDle.Logic` (bez UnityEngine) → `Art` →
+  `World` / `UI` → `App`. Prezentace simulaci jen čte; GameObjecty jen pro
+  to, co je vidět; pooly; žádné alokace za snímek; herní čísla nikdy
+  v Inspectoru.
+* Unity strana je C# 9; testy NUnit (Unity Test Framework).
+* Po změně jádra: `tools\build\sync-unity-plugins.ps1` (nebo menu
+  CivDle ▸ Přeložit jádro). Build: `tools\build\build.ps1`.
