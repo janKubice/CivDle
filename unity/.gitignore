@@ -31,3 +31,9 @@ sysinfo.txt
 crashlytics-build.properties
 *.pdb.meta
 *.mdb.meta
+
+# Dočasné scény a složky testovacího běhu Unity (zůstanou po přerušeném běhu)
+/Assets/InitTestScene*.unity
+/Assets/InitTestScene*.unity.meta
+/Assets/Resources/
+/Assets/Resources.meta
