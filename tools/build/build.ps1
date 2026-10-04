@@ -30,6 +30,9 @@
 .PARAMETER SkipTests
     Nespouštět testy.
 
+.PARAMETER PlayModeTests
+    Spustit i Unity PlayMode testy (hra v editoru, kontrolní snímky do dist\unity\logs).
+
 .PARAMETER SkipSync
     Nepřekládat jádro (když se od minula neměnilo).
 
@@ -61,6 +64,7 @@ param(
     [string] $Version,
     [string] $Out,
     [switch] $SkipTests,
+    [switch] $PlayModeTests,
     [switch] $SkipSync,
     [switch] $Clean,
     [switch] $Smoke,
@@ -195,6 +199,20 @@ if (-not $SkipTests) {
             '-testResults', $results, '-logFile', $testLog) $testLog
         if ($code -ne 0) {
             Fail "Unity EditMode testy neprošly (kód $code). Výsledky: $results" $testLog
+        }
+    }
+
+    # PlayMode testy spouštějí hru v editoru (boot → scéna → render) a ukládají
+    # kontrolní snímky do dist\unity\logs\playmode-*.png. Trvají déle, proto jen na přání.
+    $playModeTestFolder = Join-Path $unityProject 'Assets\CivDle\Tests\PlayMode'
+    if ($PlayModeTests -and (Test-Path $playModeTestFolder)) {
+        Step 'Unity PlayMode testy'
+        $results = Join-Path $logs 'playmode.xml'
+        $testLog = Join-Path $logs 'playmode.log'
+        $code = Invoke-Unity @('-batchmode', '-projectPath', $unityProject, '-runTests', '-testPlatform', 'PlayMode',
+            '-testResults', $results, '-logFile', $testLog) $testLog
+        if ($code -ne 0) {
+            Fail "Unity PlayMode testy neprošly (kód $code). Výsledky: $results" $testLog
         }
     }
 }

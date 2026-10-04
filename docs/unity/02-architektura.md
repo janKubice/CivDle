@@ -66,21 +66,25 @@ Platí `CLAUDE.md` beze změny, přeloženo do Unity:
 
 ```
 Civdle/
-├─ CivDle.sln                    Core, testy jádra, Balance (+ MonoGame do parity)
+├─ CivDle.sln                    Core, Logic, Art, testy, Balance (+ MonoGame)
 ├─ data/  mods/                  jediný zdroj pravdy pro obsah (beze změny)
 ├─ src/
-│  ├─ CivDle.Core/               netstandard2.1 + net8.0 (logika beze změny)
-│  └─ CivDle/                    MonoGame — reference do parity, pak pryč
-├─ tests/CivDle.Core.Tests/      beze změny
+│  ├─ CivDle.Core/               netstandard2.1 + net8.0 — simulace (beze změny)
+│  ├─ CivDle.Logic/              netstandard2.1 + net8.0 — čistá logika prezentace, Rgba/RectI
+│  ├─ CivDle.Art/                netstandard2.1 + net8.0 — procedurální kresba (SpriteCatalog)
+│  ├─ Shared/Polyfills/          polyfilly pro netstandard2.1 (IsExternalInit)
+│  └─ CivDle/                    MonoGame — reference (zůstává)
+├─ tests/
+│  ├─ CivDle.Core.Tests/         beze změny
+│  ├─ CivDle.Art.Tests/          kresba + logika (xUnit), shoda spritů s MonoGame
+│  └─ CivDle.Ui.Tests/           testy MonoGame verze (+ shoda Rgba s MonoGame Color)
 ├─ tools/
 │  ├─ CivDle.Balance/
 │  └─ build/                     build.ps1, *.cmd, sync pluginů, šablony Steamu (viz 05)
 ├─ unity/                        Unity projekt
 │  ├─ Assets/CivDle/
-│  │  ├─ Plugins/                vygenerované DLL (Core, STJ) — v .gitignore
+│  │  ├─ Plugins/Core/           vygenerované DLL (Core, Logic, Art, STJ) — v .gitignore
 │  │  ├─ Scripts/
-│  │  │  ├─ Logic/               CivDle.Logic.asmdef (bez UnityEngine)
-│  │  │  ├─ Art/                 CivDle.Art.asmdef
 │  │  │  ├─ World/               CivDle.World.asmdef
 │  │  │  ├─ UI/                  CivDle.UI.asmdef
 │  │  │  ├─ App/                 CivDle.App.asmdef
@@ -147,23 +151,31 @@ kterým jdou testy — žádné dvě verze pravdy.
 
 ---
 
-## 4. Assembly na Unity straně
+## 4. Knihovny a assembly
 
-| asmdef | Obsah | Závisí na |
+**Rozhodnuto 4. 10. 2026 (změna proti první verzi plánu):** čistá logika
+prezentace a procedurální kresba nejsou Unity asmdefy, ale **.NET knihovny
+vedle jádra** — stejný princip jako jádro (C# 12, `netstandard2.1` + `net8.0`,
+xUnit, DLL do Unity přes `sync-unity-plugins.ps1`). Důvod: kresba (~7 700
+řádků) se přenese jen přejmenováním typů, většina testů z `CivDle.Ui.Tests`
+zůstane v xUnit a shodu nových spritů se starými ověří přímo test. Vykreslování
+samotné zůstává idiomaticky v Unity.
+
+| Knihovna / asmdef | Obsah | Závisí na |
 |---|---|---|
-| `CivDle.Logic` (*No Engine References*) | čistá logika prezentace: formátovače, rozvržení HUD, vyhledávání, rozvržení grafu technologií, logika nástrojů (`MapTools`), průvodce, denní rytmus a „mozky" ambientního života, syntéza zvuku (`float[]`), prostorový mix, mapování vstupu (jména kláves, gamepad), plánování focení | Core |
-| `CivDle.Art` | procedurální malíři (`PixelCanvas`, `SpriteLibrary`, `LookPainter`, `FaunaSprites`, terén, planety, šumy), runtime atlas, `SpriteCatalog` (ID → `Sprite`) | Core, Logic |
-| `CivDle.World` | `WorldPresenter` a pohledy (terén, silnice, budovy, dekorace, agenti, fauna, provoz, jevy, překryvy), kamera, osvětlení, počasí, částice, popisky | Core, Logic, Art |
-| `CivDle.UI` | UI Toolkit: `ScreenStack`, obrazovky (UXML + controller), `LocLabel`, tooltipy, vlastní elementy (graf technologií, grafy, kruhová nabídka, minimapa) | Core, Logic, Art |
-| `CivDle.App` | `GameBootstrap`, `GameServices`, `SimulationRunner`, nastavení grafiky, vstup, audio, Steam, cesty k datům, edice | všechno výše |
-| `CivDle.Tools` | focení, kapsle, trailer, video, `--smoke`, `--perf` | App |
-| `CivDle.Editor` | `BuildScript`, `CopyGameData`, galerie spritů, validátory projektu | App, Tools |
-| `CivDle.Tests.EditMode` / `.PlayMode` | testy (NUnit, Unity Test Framework) | podle potřeby |
+| `CivDle.Logic` (.NET) | `Rgba`, `RectI`, `MathUtil` (sémantika MonoGame); čistá logika prezentace: formátovače, rozvržení HUD, vyhledávání, rozvržení grafu technologií, logika nástrojů (`MapTools`), průvodce, denní světlo, denní rytmus a „mozky" ambientního života, syntéza zvuku (`float[]`), prostorový mix, mapování vstupu, plánování focení | Core |
+| `CivDle.Art` (.NET) | procedurální malíři (`PixelCanvas`, `SpriteCatalog`, `LookPainter`, `FaunaSprites`, terén, planety, šumy) → `SpriteImage` (pixely, okna, plochost) | Core, Logic |
+| `CivDle.World` (asmdef) | `WorldPresenter` a pohledy (terén, silnice, budovy, dekorace, agenti, fauna, provoz, jevy, překryvy), kamera, osvětlení, počasí, částice, popisky, **runtime atlas** (`SpriteImage` → `Texture2D` + `Sprite`) | Core, Logic, Art |
+| `CivDle.UI` (asmdef) | UI Toolkit: `ScreenStack`, obrazovky (UXML + controller), `LocLabel`, tooltipy, vlastní elementy (graf technologií, grafy, kruhová nabídka, minimapa) | Core, Logic, Art |
+| `CivDle.App` (asmdef) | `GameBootstrap`, `GameServices`, `SimulationRunner`, nastavení grafiky, vstup, audio, Steam, cesty k datům, edice | všechno výše |
+| `CivDle.Tools` (asmdef) | focení, kapsle, trailer, video, `--smoke`, `--perf` | App |
+| `CivDle.Editor` (asmdef) | `BuildScript`, `CopyGameData`, `ProjectSetup`, galerie spritů | App, Tools |
+| `CivDle.Tests.EditMode` / `.PlayMode` | testy Unity strany (NUnit, Unity Test Framework) | podle potřeby |
 
-`CivDle.Logic` nesmí vidět `UnityEngine` (asmdef to vynutí) — logika
-zůstane testovatelná rychlými EditMode testy a nepřilepí se k enginu.
-Unity strana je C# 9 (bez file-scoped namespaces, kolekčních výrazů,
-primárních konstruktorů); nullable přes `#nullable enable`.
+Knihovny bez enginu nesmí odkazovat `UnityEngine` (nemají ho kde vzít —
+jsou to běžné .NET projekty). Unity strana je C# 9 (bez file-scoped
+namespaces, kolekčních výrazů, primárních konstruktorů); nullable přes
+`#nullable enable`.
 
 ---
 
@@ -334,7 +346,7 @@ mraků, déšť, mraky nad městem) → `Lights` (emisivní okna a lampy) →
 
 ### 7.7 Kresba a atlas
 
-* Malíři (`PixelCanvas` → `Color32[]`) se nejdřív přenesou do `CivDle.Art`
+* Malíři (`PixelCanvas` → `SpriteImage`) se nejdřív přenesou do `CivDle.Art`
   s algoritmy beze změny (ověří se bit po bitu proti MonoGame) a teprve
   pak se ve fázi F4b udělají **lepší** — stále pixel art (rozhodnuto),
   zlepšují se společné nástroje malířů a `LookPainter`.

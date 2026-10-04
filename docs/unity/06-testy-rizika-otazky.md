@@ -20,8 +20,8 @@ Laťka: testy jádra musí po každé fázi projít beze změny.
 |---|---|---|---|
 | Jádro | xUnit, `dotnet test` (net8.0) | simulace, obsah, savy, galaxie — **beze změny** | každý build |
 | Kompatibilita jádra | `dotnet build -f netstandard2.1` | žádné API mimo .NET Standard 2.1 | každý build |
-| `CivDle.Logic` | NUnit, EditMode | formátování, rozvržení HUD, vyhledávání, nástroje, průvodce, mozky ambientního života, vstup (+ převod jmen kláves), audio mix — přenesené z `CivDle.Ui.Tests` | `build.ps1` |
-| `CivDle.Art` | NUnit, EditMode | malíři (bit po bitu proti dnešnímu výstupu), atlas, pokrytí spritů pro všechen obsah | `build.ps1` |
+| `CivDle.Logic` + `CivDle.Art` | xUnit, `dotnet test` (`tests/CivDle.Art.Tests`) | malíři bit po bitu proti MonoGame (`SpriteParityTests`, 516 spritů), formátování, rozvržení HUD, vyhledávání, nástroje, průvodce, mozky ambientního života, vstup (+ převod jmen kláves), audio mix — přenesené z `CivDle.Ui.Tests` | každý build |
+| Shoda základních typů | xUnit v `CivDle.Ui.Tests` | `Rgba`/`RectI` = MonoGame `Color`/`Rectangle` (20 000 náhodných vstupů) | každý build |
 | `CivDle.World` | NUnit, EditMode | `TileSpace`, pooly, synchronizátory (simulace → správné pohledy), `RoadTile`, výběr myší u vysokých budov | `build.ps1` |
 | `CivDle.UI` | NUnit, EditMode | každá obrazovka se sestaví z UXML bez výjimky, každý klíč `LocLabel` existuje ve všech jazycích, dosažitelnost funkcí | `build.ps1` |
 | Celá hra | NUnit, PlayMode | boot → menu → nová hra → 600 tiků → uložit → načíst; smoke nástrojů; strop alokací za snímek; výkon referenčního města | `build.ps1` (volitelně), před milníky |
@@ -67,7 +67,7 @@ Unity testy jdou spustit i z editoru (Window ▸ General ▸ Test Runner).
 | R5 | Řazení s falešnou výškou (vysoké budovy, stromy, chodci za domem) a Custom Axis | střední | střední | pivot na jižní hraně, testy výběru a řazení, záběry s vysokými budovami v referenční sadě | F2 |
 | R6 | Tilemap na nekonečné mapě (silnice, zóny, hrdla) — velké souřadnice, překreslení sousedů | nízká | střední | jen řídké dlaždice (silnice existují jen kde jsou), `RefreshTile` sousedů při změně; když nestačí, překryvy po chuncích jako textury | F2 |
 | R7 | Přesnost `float` daleko od počátku | nízká | nízký | `TileSpace` od začátku; plovoucí počátek, až by ho hráč reálně potkal (měřit) | F2 |
-| R8 | Paměť cache chunků terénu (až 400 × 1 MB) | nízká | střední | změřit ve F2; strop cache podle detailu | F2 |
+| R8 | ~~Paměť cache chunků terénu~~ **vyřešeno ve F1:** chunk je textura 32×32 (1 texel = 1 dlaždice), 400 chunků ≈ 1,6 MB | — | — | — | F1 ✔ |
 | R9 | Rozpad `GameplayScreen` (5 908 ř.) zanese regrese | střední | střední | rozdělit po zodpovědnostech, smoke po každém kroku, PlayMode testy | F3/F5 |
 | R10 | UI Toolkit nemá vše, co Myra (runtime tooltipy, některé prvky), a ~60 obrazovek v UXML je hodně práce | jistá | střední | `TooltipManipulator`, vlastní elementy, šablony UXML znovupoužité napříč obrazovkami; počítáno v F3/F5 | F3/F5 |
 | R11 | Font: metriky jiné než FontStashSharp → pevné šířky popisků v HUD nesedí | střední | nízký | font vybrat ve F3, šířky přes USS/měření místo konstant | F3 |
@@ -106,3 +106,4 @@ Všechny otázky jsou uzavřené.
 | Q13 | Determinismus Mono vs. CoreCLR | rozdíl v posledních bitech se **přijímá**, jen se změří a zapíše |
 | Q14 | Steam Deck | **není** — gamepad se ověří běžným ovladačem na Windows |
 | Q15 | Vzhled | **pixel art zůstává**, sprity se mají udělat lepší → nová fáze **F4b** |
+| Q16 | Kam čistá logika a kresba | **.NET knihovny vedle jádra** (`src/CivDle.Logic`, `src/CivDle.Art`), ne Unity asmdefy |

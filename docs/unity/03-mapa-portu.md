@@ -11,8 +11,8 @@ nepřevádí — jen se přeloží pro `netstandard2.1`.
 
 | Značka | Kam | Co se děje s kódem |
 |---|---|---|
-| **L** | `CivDle.Logic` (bez UnityEngine) | přenos logiky beze změny chování; syntaxe dolů na C# 9, `Vector2` → `System.Numerics`, `Color` → vlastní `Rgb` |
-| **A** | `CivDle.Art` | procedurální kresba; algoritmy beze změny, výstup `Color32[]` → `Texture2D`/`Sprite` |
+| **L** | `src/CivDle.Logic` (.NET knihovna) | přenos logiky beze změny chování; `Color` → `Rgba`, `Rectangle` → `RectI`, `Vector2` → `System.Numerics`; C# 12 a xUnit testy zůstávají |
+| **A** | `src/CivDle.Art` (.NET knihovna) | procedurální kresba; algoritmy beze změny (ověřeno bit po bitu), výstup `SpriteImage` → v Unity `Texture2D`/`Sprite` |
 | **W** | `CivDle.World` | **nová podoba**: synchronizátor + prefab pohledu (`SpriteRenderer`, Tilemap, TextMeshPro) |
 | **FX** | Unity nástroj | `ParticleSystem`, Shader Graph materiál, `Light2D`, URP Volume, `LineRenderer` |
 | **UI** | `CivDle.UI` | UXML + USS + controller; texty, stav a reakce zachovány |
@@ -265,7 +265,7 @@ přistání), Warp 124 (přechod), Orbit 290 (planeta).
 | Dnes | Po převodu |
 |---|---|
 | `CivDle.Core.Tests` (222 souborů, xUnit) | **beze změny**, `dotnet test` |
-| `CivDle.Ui.Tests` (84 souborů, xUnit) | rozdělí se podle cíle (níže); přenesené testy přejdou na **NUnit** (Unity Test Framework), převod je mechanický (`[Fact]` → `[Test]`, `Assert.Equal` → `Assert.AreEqual`/`That`) |
+| `CivDle.Ui.Tests` (84 souborů, xUnit) | rozdělí se podle cíle (níže); testy logiky a kresby zůstanou v **xUnit** v `tests/CivDle.Art.Tests` (jen záměna typů), testy Unity strany budou NUnit (Unity Test Framework) |
 
 **Přenesou se (logika a kresba zůstávají):**
 

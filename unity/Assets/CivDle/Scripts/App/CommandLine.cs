@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Globalization;
 
 namespace CivDle.App
 {
@@ -7,16 +8,28 @@ namespace CivDle.App
     /// Přepínače příkazové řádky hry.
     ///
     /// <para>Stejné přepínače jako MonoGame verze (<c>--capture</c>,
-    /// <c>--smoke</c>, …) přibývají postupně s fázemi převodu; teď je tu
-    /// <c>--smoke-boot</c> z F0: načíst obsah, odtikat, ověřit savy a skončit
-    /// s návratovým kódem (0 = v pořádku).</para>
+    /// <c>--smoke</c>, …) přibývají postupně s fázemi převodu. Teď:</para>
+    /// <list type="bullet">
+    /// <item><description><c>--smoke-boot [--smoke-report soubor]</c> — načíst
+    /// obsah, odtikat, ověřit savy a skončit s návratovým kódem (0 = OK).</description></item>
+    /// <item><description><c>--load soubor</c> — rovnou hrát daný save (vývoj,
+    /// archiv měst).</description></item>
+    /// <item><description><c>--new-game [seed]</c> — rovnou novou hru.</description></item>
+    /// <item><description><c>--shot soubor [--shot-frames N]</c> — po N snímcích
+    /// (výchozí 90) vyfotí obrazovku do PNG a skončí; vizuální kontrola převodu.</description></item>
+    /// </list>
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames)
         {
+            ShotPath = shotPath;
+            ShotFrames = shotFrames;
             SmokeBoot = smokeBoot;
             SmokeReport = smokeReport;
+            LoadPath = loadPath;
+            NewGame = newGame;
+            Seed = seed;
         }
 
         /// <summary>Spustit kontrolu startu a skončit (build skript, CI).</summary>
@@ -25,19 +38,47 @@ namespace CivDle.App
         /// <summary>Kam zapsat zprávu kontroly startu; null = jen do logu.</summary>
         public string? SmokeReport { get; }
 
+        /// <summary>Save, který se má rovnou hrát; null = výchozí (hlavní save, jinak nová hra).</summary>
+        public string? LoadPath { get; }
+
+        /// <summary>Rovnou nová hra (i když hlavní save existuje).</summary>
+        public bool NewGame { get; }
+
+        /// <summary>Seed nové hry; null = prověřený svět pro rychlý start.</summary>
+        public long? Seed { get; }
+
+        /// <summary>Kam uložit kontrolní snímek obrazovky; null = běžná hra.</summary>
+        public string? ShotPath { get; }
+
+        /// <summary>Po kolika snímcích fotit (svět se mezitím rozběhne a upeče).</summary>
+        public int ShotFrames { get; }
+
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot;
+        public bool IsAutomated => SmokeBoot || ShotPath != null;
 
         public static CommandLine Parse(string[] args)
         {
             bool smokeBoot = Array.IndexOf(args, "--smoke-boot") >= 0;
-            return new CommandLine(smokeBoot, ValueAfter(args, "--smoke-report"));
+            bool newGame = Array.IndexOf(args, "--new-game") >= 0;
+            string? seedText = ValueAfter(args, "--new-game");
+            long? seed = seedText != null && long.TryParse(seedText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)
+                ? parsed
+                : (long?)null;
+            string? framesText = ValueAfter(args, "--shot-frames");
+            int frames = framesText != null && int.TryParse(framesText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedFrames)
+                ? Math.Max(1, parsedFrames)
+                : 90;
+            return new CommandLine(
+                smokeBoot, ValueAfter(args, "--smoke-report"), ValueAfter(args, "--load"), newGame, seed,
+                ValueAfter(args, "--shot"), frames);
         }
 
         private static string? ValueAfter(string[] args, string flag)
         {
             int index = Array.IndexOf(args, flag);
-            return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+            return index >= 0 && index + 1 < args.Length && !args[index + 1].StartsWith("-", StringComparison.Ordinal)
+                ? args[index + 1]
+                : null;
         }
     }
 }

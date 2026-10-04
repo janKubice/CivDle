@@ -1,7 +1,10 @@
 {
     "name": "CivDle.App",
     "rootNamespace": "CivDle.App",
-    "references": [],
+    "references": [
+        "CivDle.World",
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,0 +1,28 @@
+{
+    "name": "CivDle.Tests.EditMode",
+    "rootNamespace": "CivDle.Tests.EditMode",
+    "references": [
+        "CivDle.World",
+        "CivDle.App",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "CivDle.Core.dll",
+        "CivDle.Logic.dll",
+        "CivDle.Art.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

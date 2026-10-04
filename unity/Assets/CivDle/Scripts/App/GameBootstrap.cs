@@ -1,9 +1,13 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
+using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Content.Mods;
+using CivDle.Core.Save;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CivDle.App
 {
@@ -11,15 +15,21 @@ namespace CivDle.App
     /// Kompoziční kořen hry (scéna <c>Boot</c>) — obdoba <c>Program.cs</c>
     /// a <c>CivDleGame</c> z MonoGame verze.
     ///
-    /// <para><b>Stav F0:</b> umí kontrolu startu (<c>--smoke-boot</c>) a při
-    /// běžném startu načte obsah a ohlásí ho do logu. Služby, scény Menu/Game
-    /// a svět přibývají od F1 (docs/unity/04-roadmapa.md).</para>
+    /// <para>Složí služby (<see cref="GameServices"/>), vybere, co se bude hrát
+    /// (<see cref="GameLaunch"/>), načte scénu a předá jí obojí přes
+    /// <see cref="IGameSceneEntry"/>. Herní logika tu není: kořen jen skládá
+    /// závislosti (DI bez singletonů, CLAUDE.md). Přežívá výměny scén
+    /// (<c>DontDestroyOnLoad</c>), protože služby žijí celou hru.</para>
     ///
-    /// <para>Herní logika tu není: kořen jen skládá závislosti a předává je dál
-    /// (DI bez singletonů, CLAUDE.md).</para>
+    /// <para><b>Stav F1:</b> bez menu — hraje se rovnou (<c>--load</c>, jinak
+    /// hlavní save, jinak nová hra). Menu přijde ve F3.</para>
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
+        private const string GameSceneName = "Game";
+
+        private GameServices? _services;
+
         private void Start()
         {
             var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs());
@@ -34,16 +44,92 @@ namespace CivDle.App
 
             try
             {
-                var mods = Edition.IsDemo ? Array.Empty<ModPackage>() : ModCatalog.Discover(paths.ModsDirectory);
-                var content = new ContentLoader().LoadFrom(paths.DataDirectory, mods);
-                Debug.Log($"CivDle: obsah načten z {paths.DataDirectory} — {content.Buildings.Count} budov, {content.Resources.Count} surovin.");
+                _services = CreateServices(paths, commandLine);
             }
             catch (Exception error)
             {
                 // Chybová obrazovka přijde ve F3; do té doby aspoň crash.log jako v MonoGame verzi.
                 Debug.LogException(error);
                 WriteCrashLog(paths, error);
+                return;
             }
+
+            var launch = ChooseLaunch(_services, commandLine);
+            DontDestroyOnLoad(gameObject);
+            var loading = SceneManager.LoadSceneAsync(GameSceneName);
+            if (loading == null)
+            {
+                Debug.LogError($"CivDle: scéna '{GameSceneName}' není v Build Settings — spusť CivDle ▸ Nastavit projekt.");
+                return;
+            }
+
+            loading.completed += _ => EnterLoadedScene(launch);
+        }
+
+        /// <summary>
+        /// Složí služby hry: obsah (fail-fast), mody, galaxii, sprity. Veřejné
+        /// kvůli PlayMode testům, které skládají hru stejně jako Boot.
+        /// </summary>
+        public static GameServices CreateServices(ContentPaths paths, CommandLine commandLine)
+        {
+            // Demo mody nenačítá: ukázka má ukazovat hru tak, jak ji autor postavil.
+            IReadOnlyList<ModPackage> mods = Edition.IsDemo
+                ? Array.Empty<ModPackage>()
+                : ModCatalog.Discover(paths.ModsDirectory);
+            var content = new ContentLoader().LoadFrom(paths.DataDirectory, mods);
+            if (Edition.IsDemo)
+            {
+                content.EnableDemoEdition();
+            }
+
+            var galaxy = new GalaxyContent(paths.DataDirectory, mods, content);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            sprites.EnsurePlanets(galaxy.Catalog);
+            Debug.Log($"CivDle: obsah {content.Buildings.Count} budov, {content.Resources.Count} surovin, {sprites.Ids.Count} spritů, {mods.Count} modů.");
+            return new GameServices(paths, commandLine, content, galaxy, sprites);
+        }
+
+        /// <summary><c>--load</c> → hlavní save → nová hra. Save, který nejde načíst, se ohlásí a hraje se nová hra.</summary>
+        private static GameLaunch ChooseLaunch(GameServices services, CommandLine commandLine)
+        {
+            if (commandLine.LoadPath != null)
+            {
+                var loaded = new SaveStore(commandLine.LoadPath).TryLoad(services.Galaxy, out string? error);
+                if (loaded != null)
+                {
+                    return GameLaunch.FromSave(loaded, commandLine.LoadPath);
+                }
+
+                Debug.LogWarning($"CivDle: save '{commandLine.LoadPath}' nejde načíst ({error}) — začíná nová hra.");
+            }
+            else if (!commandLine.NewGame && services.Saves.HasSave)
+            {
+                var loaded = services.Saves.TryLoad(services.Galaxy, out string? error);
+                if (loaded != null)
+                {
+                    return GameLaunch.FromSave(loaded, services.Paths.MainSavePath);
+                }
+
+                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}) — začíná nová hra.");
+            }
+
+            return GameLaunch.NewGame(services.Content, commandLine.Seed);
+        }
+
+        private void EnterLoadedScene(GameLaunch launch)
+        {
+            var scene = SceneManager.GetSceneByName(GameSceneName);
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var entry = root.GetComponent<IGameSceneEntry>();
+                if (entry != null)
+                {
+                    entry.Enter(_services!, launch);
+                    return;
+                }
+            }
+
+            Debug.LogError($"CivDle: scéna '{GameSceneName}' nemá kořen s IGameSceneEntry — spusť CivDle ▸ Nastavit projekt.");
         }
 
         private static void Quit(int exitCode)

@@ -1,20 +1,21 @@
 ﻿<#
 .SYNOPSIS
-    Přeloží simulační jádro pro Unity a zkopíruje DLL do unity/Assets/CivDle/Plugins/Core.
+    Přeloží knihovny bez enginu (jádro, logiku, kresbu) pro Unity a zkopíruje DLL do unity/Assets/CivDle/Plugins/Core.
 
 .DESCRIPTION
-    Jádro (src/CivDle.Core) je C# 12 a Unity umí C# 9, proto ho Unity dostává
-    jako hotovou knihovnu přeloženou pro .NET Standard 2.1
-    (docs/unity/02-architektura.md §3). Skript:
+    Jádro (src/CivDle.Core), logika prezentace (src/CivDle.Logic) a kresba
+    (src/CivDle.Art) jsou C# 12 a Unity umí C# 9, proto je Unity dostává jako
+    hotové knihovny přeložené pro .NET Standard 2.1 (docs/unity/02-architektura.md
+    §3 a §4). Skript:
 
-      1. dotnet publish jádra pro netstandard2.1 (s PDB vedle DLL, aby šlo
-         v Unity krokovat do jádra),
+      1. dotnet publish kresby pro netstandard2.1 — vydá i logiku, jádro
+         a jejich závislosti (s PDB vedle DLL, aby šlo v Unity krokovat),
       2. zkopíruje DLL a PDB do Plugins/Core — jen ty, které se změnily
          (Unity jinak zbytečně reimportuje a překládá),
       3. smaže z Plugins/Core knihovny, které tam nemají co dělat (staré verze,
          nebo ty, které Unity už obsahuje — seznam $ProvidedByUnity).
 
-    DLL nejsou v gitu (rozhodnutí Q9); po klonu nebo změně jádra se spouští
+    DLL nejsou v gitu (rozhodnutí Q9); po klonu nebo změně knihoven se spouští
     tenhle skript, případně tools/build/open-unity.cmd nebo build.ps1, které
     ho volají samy.
 
@@ -34,23 +35,23 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$project = Join-Path $repo 'src\CivDle.Core\CivDle.Core.csproj'
-$staging = Join-Path $repo 'src\CivDle.Core\obj\unity-publish'
+$project = Join-Path $repo 'src\CivDle.Art\CivDle.Art.csproj'
+$staging = Join-Path $repo 'src\CivDle.Art\obj\unity-publish'
 $plugins = Join-Path $repo 'unity\Assets\CivDle\Plugins\Core'
 
 # Knihovny, které Unity (Mono, .NET Standard 2.1) obsahuje samo. Dvě kopie téhož
-# typu by skončily chybou překladu, proto se do Plugins nekopírují. Seznam je
-# výsledek spiku ve F0 (docs/unity/04-roadmapa.md).
+# typu by skončily chybou překladu, proto by se do Plugins nekopírovaly. Spike F0
+# ukázal, že Unity 6000.5 nepotřebuje vynechat nic (docs/unity/04-roadmapa.md).
 $ProvidedByUnity = @()
 
-Write-Host "Jádro pro Unity: dotnet publish ($Configuration, netstandard2.1)"
+Write-Host "Knihovny pro Unity (jádro, logika, kresba): dotnet publish ($Configuration, netstandard2.1)"
 if (Test-Path $staging) {
     Remove-Item $staging -Recurse -Force
 }
 
 & dotnet publish $project -f netstandard2.1 -c $Configuration -p:DebugType=portable -o $staging --nologo -v quiet
 if ($LASTEXITCODE -ne 0) {
-    throw "Překlad jádra pro netstandard2.1 selhal (dotnet publish, kód $LASTEXITCODE). Chyby jsou ve výpisu výše."
+    throw "Překlad knihoven pro netstandard2.1 selhal (dotnet publish, kód $LASTEXITCODE). Chyby jsou ve výpisu výše."
 }
 
 New-Item -ItemType Directory -Force -Path $plugins | Out-Null

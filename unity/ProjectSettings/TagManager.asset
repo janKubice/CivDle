@@ -41,6 +41,30 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Ground
+    uniqueID: 1656045982
+    locked: 0
+  - name: GroundOverlay
+    uniqueID: 721666342
+    locked: 0
+  - name: Roads
+    uniqueID: 1187709656
+    locked: 0
+  - name: Objects
+    uniqueID: 136869387
+    locked: 0
+  - name: Air
+    uniqueID: 364700087
+    locked: 0
+  - name: Weather
+    uniqueID: 1726658099
+    locked: 0
+  - name: Lights
+    uniqueID: 1176342516
+    locked: 0
+  - name: WorldUI
+    uniqueID: 1169190337
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []

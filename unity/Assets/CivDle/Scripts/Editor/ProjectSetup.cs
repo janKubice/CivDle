@@ -39,6 +39,7 @@ namespace CivDle.Editor
         {
             ApplyPlayerSettings();
             ApplyRendering();
+            EnsureSortingLayers();
             EnsureScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("CivDle: nastavení projektu použito.");
@@ -151,30 +152,106 @@ namespace CivDle.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// Vrstvy řazení světa zdola nahoru (docs/unity/02-architektura.md §7.4).
+        /// Unity kreslí vrstvy v pořadí, v jakém jsou v seznamu.
+        /// </summary>
+        public static readonly string[] SortingLayers =
+        {
+            "Ground", "GroundOverlay", "Roads", "Objects", "Air", "Weather", "Lights", "WorldUI",
+        };
+
+        private static void EnsureSortingLayers()
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = tagManager.FindProperty("m_SortingLayers");
+            foreach (string name in SortingLayers)
+            {
+                bool exists = false;
+                for (int i = 0; i < layers.arraySize; i++)
+                {
+                    if (layers.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == name)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (exists)
+                {
+                    continue;
+                }
+
+                layers.InsertArrayElementAtIndex(layers.arraySize);
+                var layer = layers.GetArrayElementAtIndex(layers.arraySize - 1);
+                layer.FindPropertyRelative("name").stringValue = name;
+                // Stabilní ID ze jména: stejné na každém stroji, bez náhody.
+                layer.FindPropertyRelative("uniqueID").longValue = StableId(name);
+                layer.FindPropertyRelative("locked").boolValue = false;
+            }
+
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static long StableId(string name)
+        {
+            uint hash = 2166136261;
+            foreach (char c in name)
+            {
+                hash = (hash ^ c) * 16777619;
+            }
+
+            return hash & 0x7FFFFFFF;
+        }
+
         private static void EnsureScenes()
         {
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "CivDle", "Scenes"));
             foreach (string name in Scenes)
             {
                 string path = $"{ScenesFolder}/{name}.unity";
-                if (File.Exists(Path.Combine(Application.dataPath, "..", path)))
+                var scene = File.Exists(Path.Combine(Application.dataPath, "..", path))
+                    ? EditorSceneManager.OpenScene(path, OpenSceneMode.Single)
+                    : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+                bool changed = !scene.IsValid() || string.IsNullOrEmpty(scene.path);
+                if (Object.FindAnyObjectByType<Camera>() == null)
                 {
-                    continue;
+                    CreateCamera();
+                    changed = true;
                 }
 
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                CreateCamera();
+                // Kořen scény, který převezme služby od Boot (IGameSceneEntry).
                 if (name == "Boot")
                 {
-                    new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
+                    changed |= EnsureRoot<GameBootstrap>("GameBootstrap");
+                }
+                else if (name == "Game")
+                {
+                    changed |= EnsureRoot<GameScene>("GameScene");
                 }
 
-                EditorSceneManager.SaveScene(scene, path);
+                if (changed)
+                {
+                    EditorSceneManager.SaveScene(scene, path);
+                }
             }
 
             EditorBuildSettings.scenes = Scenes
                 .Select(name => new EditorBuildSettingsScene($"{ScenesFolder}/{name}.unity", enabled: true))
                 .ToArray();
+        }
+
+        /// <summary>Založí kořenový objekt s komponentou, pokud ve scéně chybí; vrací, jestli něco přidal.</summary>
+        private static bool EnsureRoot<T>(string objectName) where T : Component
+        {
+            if (Object.FindAnyObjectByType<T>() != null)
+            {
+                return false;
+            }
+
+            new GameObject(objectName).AddComponent<T>();
+            return true;
         }
 
         private static void CreateCamera()

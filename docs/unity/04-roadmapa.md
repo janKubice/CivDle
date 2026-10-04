@@ -115,6 +115,30 @@ výsledky spiků jsou zapsané sem.
 takže se to dá ověřit přesně); tvůj save se načte a je vidět terén, po kterém
 jde jezdit a zoomovat.
 
+> **Výsledky F1 (4. 10. 2026)**
+>
+> * **Knihovny bez enginu** (rozhodnutí Q16): `src/CivDle.Logic` (`Rgba`,
+>   `RectI`, `MathUtil`, `Camera2D`, `SceneLight`, `SeasonGround`)
+>   a `src/CivDle.Art` (`SpriteCatalog`, `LookPainter`, `FaunaSprites`,
+>   `FieldSprite`, `GamePalette`, `PixelCanvas`, `TerrainPainter`,
+>   `TerrainChunkBaker`).
+> * **Shoda s MonoGame:** `Rgba`/`RectI` = `Color`/`Rectangle` na 20 000
+>   náhodných vstupech; **všech 516 spritů bit po bitu stejných** (reference
+>   z MonoGame přes nový přepínač `--dump-sprites`). Testy `CivDle.Art.Tests`:
+>   166 zelených (z toho 15 souborů přenesených z `CivDle.Ui.Tests`).
+> * **Unity:** `GameBootstrap` → `GameServices` → scéna `Game` (`GameScene`),
+>   `SimulationRunner`, `TileSpace`, `CameraRig`, `TerrainChunkSync` (pool,
+>   pečení, přepékání po období, strop 400), provizorní ovládání kamery,
+>   editorové okno *Galerie spritů* (náhled + export PNG), vrstvy řazení
+>   vytvářené kódem. Spuštění: `--load <save>`, `--new-game [seed]`, `--shot`.
+> * **Testy Unity:** EditMode 4/4 (souřadnice, převrácení textury, chunky,
+>   chunk pixel po pixelu = pekař), PlayMode 2/2 (nová hra a archivované
+>   město Riga se načtou, tikají a vykreslí terén; snímky v `dist/unity/logs`).
+> * **Antivirus:** Avast po spuštění okenního buildu dal `CivDle.exe`
+>   do karantény a blokuje jeho zápis do `dist\unity\win64`. Vizuální
+>   kontroly proto běží jako PlayMode testy v editoru; spouštění buildu
+>   vyžaduje výjimku v antiviru (nastavuje člověk).
+
 ## F2 — Svět (12–16 dní) → M1
 
 1. `RoadSync`: Tilemap + `RoadTile` (sousedé, povrch podle éry, křižovatky).
