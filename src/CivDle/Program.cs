@@ -13,7 +13,8 @@ bool automated = args.Contains("--smoke")
     || args.Contains("--perf")
     || args.Contains("--capture")
     || args.Contains("--capsules")
-    || args.Contains("--trailer");
+    || args.Contains("--trailer")
+    || args.Contains("--dump-sprites");
 
 try
 {
@@ -48,6 +49,15 @@ try
     bool smoke = args.Contains("--smoke");
     bool perf = args.Contains("--perf");
 
+    // --dump-sprites <soubor>: otisky všech procedurálních spritů pro test
+    // shody s Unity verzí (src/CivDle.Art) — viz Capture/SpriteDump.
+    string? spriteDump = null;
+    int dumpFlag = Array.IndexOf(args, "--dump-sprites");
+    if (dumpFlag >= 0 && dumpFlag + 1 < args.Length)
+    {
+        spriteDump = args[dumpFlag + 1];
+    }
+
     // Obsah se načítá TADY, ne až v LoadContent hry. Rozdíl je vidět jen když
     // jsou data rozbitá: dřív se chyba objevila ve chvíli, kdy okno už
     // existovalo, chybový dialog mu vzal fokus a MonoGame spadl podruhé
@@ -81,7 +91,7 @@ try
     var galaxy = new GalaxyContent(Path.Combine(AppContext.BaseDirectory, "data"), mods, content);
 
     using var game = new CivDleGame(
-        content, captureDirectory, capsuleDirectory, trailerDirectory, trailerPreview, smoke, perf, galaxy, secondSet);
+        content, captureDirectory, capsuleDirectory, trailerDirectory, trailerPreview, smoke, perf, galaxy, secondSet, spriteDump);
     game.Run();
     return 0;
 }

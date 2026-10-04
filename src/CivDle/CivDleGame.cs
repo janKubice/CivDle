@@ -37,6 +37,9 @@ public sealed class CivDleGame : Game
 
     /// <summary>Natáčí se druhá sada podkladů a snímků?</summary>
     private readonly bool _secondSet;
+
+    /// <summary>Kam zapsat otisky spritů (<c>--dump-sprites</c>); null = běžná hra.</summary>
+    private readonly string? _spriteDump;
     private readonly TrailerDirector? _trailer;
     private readonly GameContent _content;
 
@@ -98,9 +101,11 @@ public sealed class CivDleGame : Game
         bool smoke = false,
         bool perf = false,
         GalaxyContent? galaxy = null,
-        bool secondSet = false)
+        bool secondSet = false,
+        string? spriteDump = null)
     {
         _secondSet = secondSet;
+        _spriteDump = spriteDump;
         _content = content;
         _galaxy = galaxy ?? GalaxyContent.HomeOnly(content);
         _smoke = smoke;
@@ -186,7 +191,23 @@ public sealed class CivDleGame : Game
         WhitePixel = new Texture2D(GraphicsDevice, 1, 1);
         WhitePixel.SetData(new[] { Color.White });
         SoftShadow = new SoftShadow(GraphicsDevice);
+        var dump = _spriteDump is null ? null : new SpriteDump();
+        SpriteLibrary.Recorder = dump is null ? null : dump.Record;
         Sprites = new SpriteLibrary(GraphicsDevice, _content.Fauna, _content.Buildings.All);
+        if (dump is not null)
+        {
+            // Totéž, co hra dokreslí za běhu: obsah všech kolonií a ikony planet.
+            foreach (var world in _content.Galaxy.Colonies)
+            {
+                Sprites.EnsureContent(_galaxy.For(world.Id));
+            }
+
+            Sprites.EnsurePlanets(_galaxy.Catalog);
+            SpriteLibrary.Recorder = null;
+            dump.Write(_spriteDump!);
+            Exit();
+            return;
+        }
 
         // Obrázky z modů přebijí procedurální modely — bez toho by kreslítko
         // v tvůrci obsahu vyrábělo soubory, které nikdo nikdy neuvidí.
@@ -322,7 +343,7 @@ public sealed class CivDleGame : Game
     {
         WhitePixel.Dispose();
         Sprites.Dispose();
-        Sounds.Dispose();
+        Sounds?.Dispose(); // v režimu --dump-sprites se zvuky nezakládají
         _screens?.Friends.Dispose();
         _steam?.Dispose(); // Steamu se sluší říct, že končíme
         base.UnloadContent();

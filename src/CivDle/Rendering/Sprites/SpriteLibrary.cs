@@ -684,6 +684,13 @@ public sealed class SpriteLibrary : IDisposable
     /// </summary>
     private static readonly string[] OutlinedPrefixes = { "building.", "deco.", "attacker.", "landmark." };
 
+    /// <summary>
+    /// Dostane každý hotový sprite (po obrysu a srovnání na paletu) — jen pro
+    /// <c>--dump-sprites</c>, kterým se ověřuje, že přenesená kresba v Unity
+    /// (<c>CivDle.Art</c>) maluje bit po bitu totéž (docs/unity/04-roadmapa.md, F1).
+    /// </summary>
+    internal static Action<string, PixelCanvas>? Recorder { get; set; }
+
     private void Add(GraphicsDevice device, string id, int size, Action<PixelCanvas> draw) =>
         AddTall(device, id, size, size, draw);
 
@@ -743,6 +750,7 @@ public sealed class SpriteLibrary : IDisposable
         // tenhle jeden řádek zajistí, že se všechny trefí do téhož nádechu —
         // i ty, které někdo přidá zítra a na paletu vůbec nepomyslí.
         canvas.SnapToPalette();
+        Recorder?.Invoke(id, canvas);
         _sprites[id] = canvas.ToTexture(device);
     }
 

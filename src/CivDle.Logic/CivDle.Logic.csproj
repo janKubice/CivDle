@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Čistá logika prezentace bez enginu (docs/unity/02-architektura.md §4):
+    formátování a rozvržení UI, logika nástrojů, mozky ambientního života,
+    barvy denního světla, mapování vstupu, syntéza zvuku — a základní typy
+    (Rgba, RectI), které nahrazují MonoGame Color/Rectangle.
+
+    Nezná MonoGame ani Unity: render v Unity z ní jen čte výsledky. Dva cíle
+    stejně jako jádro — net8.0 pro testy, netstandard2.1 pro Unity (DLL se
+    kopíruje skriptem tools/build/sync-unity-plugins.ps1).
+  -->
+  <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <RootNamespace>CivDle.Logic</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CivDle.Core\CivDle.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CivDle.Logic.Tests" />
+  </ItemGroup>
+
+</Project>

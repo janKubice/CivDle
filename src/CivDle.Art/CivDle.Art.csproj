@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Procedurální kresba bez enginu (docs/unity/02-architektura.md §7.7):
+    sprity budov, ikony, fauna, agenti, planety — vše se maluje do pixelů
+    v kódu (PixelCanvas) podle dat obsahu. Výsledkem jsou obrázky
+    (SpriteImage), které Unity jen nahraje do textur a atlasu.
+
+    Algoritmy jsou přenesené z MonoGame verze beze změny (ověřuje to test
+    shody spritů); lepší pixel art přijde ve fázi F4b.
+  -->
+  <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <RootNamespace>CivDle.Art</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CivDle.Core\CivDle.Core.csproj" />
+    <ProjectReference Include="..\CivDle.Logic\CivDle.Logic.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CivDle.Art.Tests" />
+  </ItemGroup>
+
+</Project>
