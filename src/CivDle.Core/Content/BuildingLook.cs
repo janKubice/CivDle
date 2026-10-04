@@ -37,7 +37,7 @@ public sealed record BuildingLook(
         "stilts", "raft", "balloon", "mast", "column", "obelisk", "arch", "crystal", "bulb", "tree",
         "wall", "channel", "pool", "platform", "vortex", "ring", "mirrors", "pier", "rig", "pods",
         "plaza",
-    };
+    }.AsReadOnlySet();
 
     /// <summary>Prvky, které malíř umí přikreslit k tvaru.</summary>
     public static readonly IReadOnlySet<string> KnownFeatures = new HashSet<string>(StringComparer.Ordinal)
@@ -45,7 +45,7 @@ public sealed record BuildingLook(
         "windows", "chimney", "antenna", "flag", "lanterns", "glow", "plants", "snow", "pipes",
         "sails", "solar", "crystals", "stripes", "rings", "flat_roof", "dome_roof", "thatch_roof",
         "spire_top", "steam", "water", "sand", "arches", "tendrils", "rotor", "spark", "ropes",
-    };
+    }.AsReadOnlySet();
 
     /// <summary>Má vzhled daný prvek?</summary>
     public bool Has(string feature) => Features.Contains(feature, StringComparer.Ordinal);

@@ -269,17 +269,17 @@ public sealed class ResourceLedger
     /// <summary>Vyprázdní evidenci — po Vzestupu je předchozí ekonomika nezajímavá.</summary>
     public void Reset()
     {
-        Array.Clear(_producedTick);
-        Array.Clear(_wastedTick);
-        Array.Clear(_importedTick);
-        Array.Clear(_imported);
-        Array.Clear(_produced);
-        Array.Clear(_consumed);
-        Array.Clear(_wasted);
+        Array.Clear(_producedTick, 0, _producedTick.Length);
+        Array.Clear(_wastedTick, 0, _wastedTick.Length);
+        Array.Clear(_importedTick, 0, _importedTick.Length);
+        Array.Clear(_imported, 0, _imported.Length);
+        Array.Clear(_produced, 0, _produced.Length);
+        Array.Clear(_consumed, 0, _consumed.Length);
+        Array.Clear(_wasted, 0, _wasted.Length);
         for (int k = 0; k < KindCount; k++)
         {
-            Array.Clear(_consumedByKindTick[k]);
-            Array.Clear(_consumedByKind[k]);
+            Array.Clear(_consumedByKindTick[k], 0, _consumedByKindTick[k].Length);
+            Array.Clear(_consumedByKind[k], 0, _consumedByKind[k].Length);
         }
     }
 

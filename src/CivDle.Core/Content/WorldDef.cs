@@ -164,7 +164,7 @@ public sealed record WorldProfile(
     /// <summary>Profil Domoviny: vše jako v první kapitole.</summary>
     public static WorldProfile Home { get; } = new(
         WorldScope.HomeId, -1, -1, Array.Empty<ResourceAmount>(), Array.Empty<int>(), -1,
-        new Dictionary<string, string>(), new HashSet<string>());
+        new Dictionary<string, string>(), new HashSet<string>().AsReadOnlySet());
 
     /// <summary>Je to Domovina?</summary>
     public bool IsHome => Id == WorldScope.HomeId;
@@ -178,5 +178,5 @@ public sealed record WorldProfile(
         "npc-cities", "figures", "doctrines", "poi", "scenarios", "carillon", "chronicle", "frontier",
         "orbit", "grandwork", "faith", "seasons", "milestones", "elections", "citizens", "contracts",
         "challenges", "tutorial", "features", "landmarks", "ufo", "ambience",
-    };
+    }.AsReadOnlySet();
 }

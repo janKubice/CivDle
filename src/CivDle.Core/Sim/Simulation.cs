@@ -3118,7 +3118,7 @@ public sealed partial class Simulation
     }
 
     /// <summary>Ladicí: vyprázdní všechny sklady — na zkoušení nedostatku a guvernéra.</summary>
-    public void DebugEmptyStorages() => Array.Clear(_resources);
+    public void DebugEmptyStorages() => Array.Clear(_resources, 0, _resources.Length);
 
     /// <summary>
     /// Ladicí posun kalendáře ve dnech (cheat menu: denní doba, roční období).
@@ -4235,7 +4235,7 @@ public sealed partial class Simulation
             return;
         }
 
-        Array.Clear(invested);
+        Array.Clear(invested, 0, invested.Length);
         building.BuildTicksRemaining = def.BuildTicks - stageStart - ProjectRule.UnitsPerStage;
         ApplyProjectStageEffect(buildingIndex, def, project);
         if (building.BuildTicksRemaining > 0)
@@ -7977,7 +7977,7 @@ public sealed partial class Simulation
             }
         }
 
-        Array.Clear(_doctrineNodes);
+        Array.Clear(_doctrineNodes, 0, _doctrineNodes.Length);
         DoctrineIndex = -1;
     }
 
@@ -7990,7 +7990,7 @@ public sealed partial class Simulation
         }
 
         DoctrineIndex = index;
-        Array.Clear(_doctrineNodes);
+        Array.Clear(_doctrineNodes, 0, _doctrineNodes.Length);
         foreach (int node in ownedNodes)
         {
             if (node >= 0 && node < _doctrineNodes.Length)
@@ -9366,7 +9366,7 @@ public sealed partial class Simulation
             _producible = new bool[_content.Resources.Count];
         }
 
-        Array.Clear(_producible);
+        Array.Clear(_producible, 0, _producible.Length);
         for (int d = 0; d < _content.Buildings.Count; d++)
         {
             if (!_buildingUnlocked[d] || _content.Buildings[d].Recipe is not { } recipe)
@@ -10231,7 +10231,7 @@ public sealed partial class Simulation
         AscensionLevel = 0;
         PrestigePoints = 0;
         ScaleCapAnnounced = false; // nový strop, nová novinka
-        Array.Clear(_upgradeLevels);
+        Array.Clear(_upgradeLevels, 0, _upgradeLevels.Length);
 
         PeakPopulation = 0;
         ResetEra();
@@ -10797,7 +10797,7 @@ public sealed partial class Simulation
         _buildingCount = 0;
         LayoutRevision++;
 
-        Array.Clear(_techLevel);
+        Array.Clear(_techLevel, 0, _techLevel.Length);
         TechsResearched = 0; // nové měřítko se zkoumá od nuly, i cenami
         Array.Fill(_buildingUnlocked, true);
         foreach (var tech in _content.Techs.All)

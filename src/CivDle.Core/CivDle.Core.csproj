@@ -2,11 +2,27 @@
 
   <!--
     Herní jádro: content loader (JSON definice), generátor světa, simulace.
-    Záměrně BEZ závislosti na MonoGame — simulace nezná render (viz tech-stack.md),
-    díky čemuž jde celé jádro testovat headless unit testy.
+    Záměrně BEZ závislosti na MonoGame i Unity — simulace nezná render (viz
+    tech-stack.md), díky čemuž jde celé jádro testovat headless unit testy.
+
+    Dva cíle (docs/unity/02-architektura.md §3):
+      net8.0         testy, nástroj na balanc a MonoGame verze hry,
+      netstandard2.1 Unity (Mono) — DLL se kopíruje do unity/Assets/CivDle/Plugins
+                     skriptem tools/build/sync-unity-plugins.ps1.
+    Chybějící runtime typy pro netstandard2.1 doplňuje složka Polyfills/.
   -->
   <PropertyGroup>
+    <!-- Directory.Build.props nastavuje jeden cíl; tady se přebíjí víc cíli.
+         Prázdné TargetFramework je nutné, jinak by se vnější build tvářil jako
+         jednocílový build pro net8.0. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
     <RootNamespace>CivDle.Core</RootNamespace>
   </PropertyGroup>
+
+  <!-- V .NET 8 je System.Text.Json součástí runtime; pro Unity se přibalí z NuGetu. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
 
 </Project>

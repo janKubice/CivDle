@@ -94,7 +94,7 @@ public sealed class BulkBuilder
     public int PlanArea(int defIndex, int fromX, int fromY, int toX, int toY, List<BulkSlot> into)
     {
         into.Clear();
-        Array.Clear(_spent);
+        Array.Clear(_spent, 0, _spent.Length);
 
         var def = _content.Buildings[defIndex];
         int stepX = Math.Max(1, def.FootprintWidth);
@@ -160,7 +160,7 @@ public sealed class BulkBuilder
     public int PlanNear(int defIndex, int anchorX, int anchorY, int count, List<BulkSlot> into)
     {
         into.Clear();
-        Array.Clear(_spent);
+        Array.Clear(_spent, 0, _spent.Length);
 
         count = Math.Min(count, Config.MaxPerAction);
         if (count <= 0)

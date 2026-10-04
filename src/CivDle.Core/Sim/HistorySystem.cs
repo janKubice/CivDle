@@ -63,7 +63,7 @@ internal sealed class HistorySystem
             Array.Fill(_cellValueOfDef, -1);
         }
 
-        Array.Clear(_cells);
+        Array.Clear(_cells, 0, _cells.Length);
 
         // Silnice první, aby je zástavba mohla přepsat: na křižovatce budovy
         // a cesty patří buňka budově. Bez silnic vypadala přehrávka jako ostrůvky

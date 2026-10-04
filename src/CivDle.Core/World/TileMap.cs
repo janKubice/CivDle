@@ -70,7 +70,7 @@ public sealed class TileMap
     public void Clear()
     {
         _chunks.Clear();
-        Array.Clear(_recent);
+        Array.Clear(_recent, 0, _recent.Length);
         Count = 0;
     }
 

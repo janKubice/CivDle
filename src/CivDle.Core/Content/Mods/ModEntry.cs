@@ -172,9 +172,14 @@ public static class ModEntryWriter
     /// <summary>Rozdělí seznam psaný čárkami; prázdné položky se zahodí.</summary>
     public static IEnumerable<string> Split(string text)
     {
-        foreach (string part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        // Ořez ručně: StringSplitOptions.TrimEntries v .NET Standard 2.1 (Unity) není.
+        foreach (string raw in text.Split(','))
         {
-            yield return part;
+            string part = raw.Trim();
+            if (part.Length > 0)
+            {
+                yield return part;
+            }
         }
     }
 

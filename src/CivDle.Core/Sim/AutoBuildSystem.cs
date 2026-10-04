@@ -928,7 +928,7 @@ internal sealed class AutoBuildSystem
             return _materials.Length;
         }
 
-        Array.Clear(_materialMask);
+        Array.Clear(_materialMask, 0, _materialMask.Length);
         int food = _content.Gameplay.FoodResourceIndex;
         if (food >= 0)
         {

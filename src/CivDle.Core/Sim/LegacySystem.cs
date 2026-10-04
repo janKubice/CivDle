@@ -233,7 +233,7 @@ public sealed class LegacySystem
     {
         Depth = Math.Max(0, depth);
         Points = Math.Max(0, points);
-        Array.Clear(_levels);
+        Array.Clear(_levels, 0, _levels.Length);
     }
 
     /// <summary>Obnova jedné úrovně upgradu ze savu (sav zapisuje ID jednou za každou úroveň).</summary>

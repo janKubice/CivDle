@@ -66,7 +66,7 @@ public sealed class ConstructionClaim
         }
 
         DefIndex = defIndex;
-        Array.Clear(_amounts);
+        Array.Clear(_amounts, 0, _amounts.Length);
         for (int i = 0; i < cost.Count; i++)
         {
             int index = cost[i].ResourceIndex;
@@ -79,7 +79,7 @@ public sealed class ConstructionClaim
     {
         DefIndex = -1;
         SinceTick = 0;
-        Array.Clear(_amounts);
+        Array.Clear(_amounts, 0, _amounts.Length);
     }
 
     /// <summary>Obnoví rezervu ze savu.</summary>

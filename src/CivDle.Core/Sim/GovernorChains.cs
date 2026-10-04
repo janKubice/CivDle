@@ -42,7 +42,7 @@ internal sealed class GovernorChains
     }
 
     /// <summary>Zapomene odpovědi z minulého kola (mezitím se mohlo něco odemknout).</summary>
-    public void BeginRound() => Array.Clear(_state);
+    public void BeginRound() => Array.Clear(_state, 0, _state.Length);
 
     /// <summary>
     /// Smí guvernér tuhle budovu postavit, aby nakrmil řetězec? Kromě budov

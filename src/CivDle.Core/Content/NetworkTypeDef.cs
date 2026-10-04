@@ -52,7 +52,7 @@ public sealed record NetworkTypeDef(
 
     /// <summary>Známé vzhledy výpadku — loader jiné odmítne.</summary>
     public static IReadOnlySet<string> ShortageLooks { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { PlainLook, FrostLook, SinkLook };
+        new HashSet<string>(StringComparer.Ordinal) { PlainLook, FrostLook, SinkLook }.AsReadOnlySet();
 
     /// <summary>
     /// Přírodní zdroje: dlaždice biomu, které do sítě dodávají samy (oáza na

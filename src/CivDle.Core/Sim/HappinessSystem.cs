@@ -313,7 +313,7 @@ internal sealed class HappinessSystem
         _byReach = false;
         if (sim.Population <= config.FreePopulation)
         {
-            Array.Clear(_unreached);
+            Array.Clear(_unreached, 0, _unreached.Length);
             return (1.0, 1.0);
         }
 

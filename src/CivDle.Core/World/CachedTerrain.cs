@@ -105,7 +105,7 @@ public sealed class CachedTerrain : ITerrain
             if (_chunks.Count >= MaxChunks)
             {
                 _chunks.Clear();
-                Array.Clear(_recent);
+                Array.Clear(_recent, 0, _recent.Length);
             }
 
             chunk = new byte[ChunkArea];

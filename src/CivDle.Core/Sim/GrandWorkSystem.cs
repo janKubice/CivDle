@@ -76,7 +76,7 @@ public sealed class GrandWorkSystem
     public GrandWorkStage AdvanceStage()
     {
         var finished = _config.StageAt(Stage);
-        Array.Clear(_invested);
+        Array.Clear(_invested, 0, _invested.Length);
         Stage++;
         return finished;
     }

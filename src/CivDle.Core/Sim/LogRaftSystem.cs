@@ -181,12 +181,12 @@ public sealed class LogRaftSystem
     }
 
     /// <summary>Vyprázdní řeku (Vzestup, nový svět).</summary>
-    public void Reset() => Array.Clear(_logs);
+    public void Reset() => Array.Clear(_logs, 0, _logs.Length);
 
     /// <summary>Obnova ze savu.</summary>
     public void Restore(IEnumerable<FloatingLog> logs)
     {
-        Array.Clear(_logs);
+        Array.Clear(_logs, 0, _logs.Length);
         int slot = 0;
         foreach (var log in logs)
         {

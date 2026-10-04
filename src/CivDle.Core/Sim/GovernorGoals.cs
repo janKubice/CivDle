@@ -49,7 +49,7 @@ internal sealed class GovernorGoals
             new JobsGoal(needs),
         };
 
-        _byNeed = new IGovernorGoal?[Enum.GetValues<CityNeed>().Length];
+        _byNeed = new IGovernorGoal?[Enum.GetValues(typeof(CityNeed)).Length];
         foreach (var goal in _goals)
         {
             _byNeed[(int)goal.Need] = goal;

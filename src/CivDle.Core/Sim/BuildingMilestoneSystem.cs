@@ -81,7 +81,7 @@ internal sealed class BuildingMilestoneSystem
             return;
         }
 
-        Array.Clear(_counts);
+        Array.Clear(_counts, 0, _counts.Length);
 
         var buildings = sim.BuildingsMutable;
         for (int i = 0; i < buildings.Length; i++)

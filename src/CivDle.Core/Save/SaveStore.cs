@@ -141,7 +141,7 @@ public sealed class SaveStore
                 _serializer.Write(stream, simulation, metadata, galaxy);
             }
 
-            File.Move(tempPath, _filePath, overwrite: true);
+            ReplaceFile(tempPath, _filePath);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -182,5 +182,29 @@ public sealed class SaveStore
             error = ex.Message;
             return null;
         }
+    }
+
+    /// <summary>
+    /// Přesune hotový dočasný soubor na místo savu a starý přepíše.
+    ///
+    /// <para>V .NET 8 to umí <c>File.Move(…, overwrite: true)</c>. V .NET
+    /// Standard 2.1 (Unity) přetížení s přepsáním chybí; <c>File.Replace</c>
+    /// dělá totéž jednou operací souborového systému, takže pád uprostřed
+    /// nezanechá rozbitý save — ani tam se nekopíruje bajt po bajtu.</para>
+    /// </summary>
+    private static void ReplaceFile(string source, string destination)
+    {
+#if NETSTANDARD2_1
+        if (File.Exists(destination))
+        {
+            File.Replace(source, destination, destinationBackupFileName: null);
+        }
+        else
+        {
+            File.Move(source, destination);
+        }
+#else
+        File.Move(source, destination, overwrite: true);
+#endif
     }
 }

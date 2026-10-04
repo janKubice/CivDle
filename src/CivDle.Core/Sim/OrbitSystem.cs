@@ -146,7 +146,7 @@ public sealed class OrbitSystem
     /// <summary>Vyprázdní dráhu. Vzestup je nový svět, ne pokračování.</summary>
     public void Reset()
     {
-        Array.Clear(_launched);
+        Array.Clear(_launched, 0, _launched.Length);
         CancelConstruction();
     }
 
@@ -163,18 +163,18 @@ public sealed class OrbitSystem
     {
         var def = _catalog[satelliteIndex];
         double seconds = tick / Math.Max(1.0, ticksPerSecond);
-        double spread = Math.Tau * ordinal / Math.Max(1, def.MaxCount);
+        double spread = (2 * Math.PI) * ordinal / Math.Max(1, def.MaxCount);
 
         // Sudé dráhy obíhají opačným směrem — jinak se všechny družice hýbou
         // jako jeden kus a obrázek působí jako otáčející se tapeta.
         double direction = satelliteIndex % 2 == 0 ? 1.0 : -1.0;
-        return (seconds * def.Speed * Math.Tau * direction) + spread + (satelliteIndex * 0.7);
+        return (seconds * def.Speed * (2 * Math.PI) * direction) + spread + (satelliteIndex * 0.7);
     }
 
     /// <summary>Obnoví stav ze savu.</summary>
     public void Restore(IReadOnlyList<int> counts, int buildingIndex, int ticksLeft)
     {
-        Array.Clear(_launched);
+        Array.Clear(_launched, 0, _launched.Length);
         for (int i = 0; i < _launched.Length && i < counts.Count; i++)
         {
             _launched[i] = Math.Max(0, Math.Min(counts[i], _catalog[i].MaxCount));

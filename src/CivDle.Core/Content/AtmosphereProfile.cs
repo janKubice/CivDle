@@ -43,7 +43,7 @@ public sealed record AtmosphereProfile(
 {
     /// <summary>Známé druhy částic — render je umí nakreslit, loader jiné odmítne.</summary>
     public static IReadOnlySet<string> ParticleKinds { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "none", "sand", "snow", "ash", "spores", "pollen", "mist" };
+        new HashSet<string>(StringComparer.Ordinal) { "none", "sand", "snow", "ash", "spores", "pollen", "mist" }.AsReadOnlySet();
 
     /// <summary>
     /// Vzhled Domoviny přesně podle dřívějších konstant — obsah bez

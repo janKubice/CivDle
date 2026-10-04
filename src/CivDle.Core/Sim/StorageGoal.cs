@@ -159,7 +159,7 @@ internal sealed class StorageGoal : IGovernorGoal
     /// </summary>
     private int Overflowing(Simulation sim)
     {
-        Array.Clear(_blocked);
+        Array.Clear(_blocked, 0, _blocked.Length);
         var buildings = sim.Buildings;
         for (int i = 0; i < buildings.Length; i++)
         {

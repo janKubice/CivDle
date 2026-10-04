@@ -67,7 +67,7 @@ public sealed class ContentLoader
         if (worldId != WorldScope.HomeId)
         {
             // Sdíleným skladům se odříznou kapacity pro suroviny, které kolonie nemá.
-            _knownResources = new HashSet<string>(resources.All.Select(r => r.Id), StringComparer.Ordinal);
+            _knownResources = new HashSet<string>(resources.All.Select(r => r.Id), StringComparer.Ordinal).AsReadOnlySet();
         }
         var biomes = LoadBiomes(Path.Combine(dataDirectory, "biomes.json"), resources);
         // Žebříček sídel před budovami: budova může vyžadovat stupeň sídla,
@@ -429,7 +429,7 @@ public sealed class ContentLoader
         var profile = new WorldProfile(
             worldId, preset, landing, kit, exports, port,
             dto.Substitutes ?? new Dictionary<string, string>(),
-            new HashSet<string>(dto.WithoutSystems ?? new List<string>(), StringComparer.Ordinal),
+            new HashSet<string>(dto.WithoutSystems ?? new List<string>(), StringComparer.Ordinal).AsReadOnlySet(),
             ParsePlatform(path, worldId, dto.Platform, biomes, terraform, buildings[landing]));
         CheckWorldStarts(path, profile, resources, buildings, techs, gameplay);
         return profile;
@@ -1448,7 +1448,7 @@ public sealed class ContentLoader
                     throw new ContentLoadException(
                         path,
                         $"Scénář '{id}': neznámé pravidlo '{name}' "
-                        + $"(známá: {string.Join(", ", Enum.GetNames<ScenarioRule>())}).");
+                        + $"(známá: {string.Join(", ", Enum.GetNames(typeof(ScenarioRule)))}).");
                 }
 
                 rules.Add(rule);
@@ -1678,7 +1678,7 @@ public sealed class ContentLoader
                 throw new ContentLoadException(
                     path,
                     $"Věta kroniky '{id}': neznámý okamžik '{dto.Moment}' "
-                    + $"(známé: {string.Join(", ", Enum.GetNames<ChronicleMoment>())}).");
+                    + $"(známé: {string.Join(", ", Enum.GetNames(typeof(ChronicleMoment)))}).");
             }
 
             // Spokojenost i špína jsou podíly 0–1. Práh 50 by znamenal větu,
@@ -4522,7 +4522,7 @@ public sealed class ContentLoader
             throw new ContentLoadException(
                 path,
                 $"Budova '{id}': neznámý zvuk '{dto.Loop}' "
-                + $"(známé: {string.Join(", ", Enum.GetNames<SoundLoop>())}).");
+                + $"(známé: {string.Join(", ", Enum.GetNames(typeof(SoundLoop)))}).");
         }
 
         // Nulový dosah nebo hlasitost = budova, která se tváří, že zní, a mlčí.
@@ -6533,7 +6533,7 @@ public sealed class ContentLoader
             if (!Enum.TryParse<RoadSurfaceKind>(dto.Kind, ignoreCase: true, out var kind))
             {
                 throw new ContentLoadException(path,
-                    $"'roads.surfaces': neznámý druh povrchu '{dto.Kind}'. Známé: {string.Join(", ", Enum.GetNames<RoadSurfaceKind>()).ToLowerInvariant()}.");
+                    $"'roads.surfaces': neznámý druh povrchu '{dto.Kind}'. Známé: {string.Join(", ", Enum.GetNames(typeof(RoadSurfaceKind))).ToLowerInvariant()}.");
             }
 
             if (dto.FromEra < 0)
@@ -7406,7 +7406,7 @@ public sealed class ContentLoader
         if (!BuildingLook.KnownShapes.Contains(shape))
         {
             throw new ContentLoadException(path,
-                $"Budova '{id}': neznámý tvar vzhledu '{dto.Shape}' (povoleno: {string.Join(", ", BuildingLook.KnownShapes.Order())}).");
+                $"Budova '{id}': neznámý tvar vzhledu '{dto.Shape}' (povoleno: {string.Join(", ", BuildingLook.KnownShapes.OrderBy(name => name))}).");
         }
 
         var features = new List<string>();
@@ -7416,7 +7416,7 @@ public sealed class ContentLoader
             if (!BuildingLook.KnownFeatures.Contains(feature))
             {
                 throw new ContentLoadException(path,
-                    $"Budova '{id}': neznámý prvek vzhledu '{raw}' (povoleno: {string.Join(", ", BuildingLook.KnownFeatures.Order())}).");
+                    $"Budova '{id}': neznámý prvek vzhledu '{raw}' (povoleno: {string.Join(", ", BuildingLook.KnownFeatures.OrderBy(name => name))}).");
             }
 
             features.Add(feature);

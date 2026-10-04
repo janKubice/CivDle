@@ -47,7 +47,7 @@ public sealed record ProjectRule(
     public static readonly IReadOnlySet<string> KnownStageEffects = new HashSet<string>(StringComparer.Ordinal)
     {
         DrainBand,
-    };
+    }.AsReadOnlySet();
 
     /// <summary>Kolik „tiků stavby" připadá na stupeň — jen měřítko postupu, ne čas.</summary>
     public const int UnitsPerStage = 1000;
@@ -66,7 +66,7 @@ public sealed record ProjectRule(
     {
         GateOpened,
         GalaxyUnited,
-    };
+    }.AsReadOnlySet();
 
     /// <summary>Celková „doba stavby" v jednotkách postupu.</summary>
     public int TotalUnits => Stages.Count * UnitsPerStage;

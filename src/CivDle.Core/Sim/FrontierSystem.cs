@@ -221,7 +221,7 @@ public sealed class FrontierSystem
     {
         EnsureCapacity(_count + 1);
 
-        double waveAngle = Hash(_nextWave) * Math.Tau;
+        double waveAngle = Hash(_nextWave) * (2 * Math.PI);
         double spread = (ordinal - (total - 1) / 2.0) * 0.06;
         double angle = waveAngle + spread;
 

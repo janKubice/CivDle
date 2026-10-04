@@ -96,7 +96,7 @@ internal sealed class ColonySystem
 
         // Deterministický směr: hash (seed, tik) → úhel; vzdálenost dle politiky.
         var rng = new SplitMix64(unchecked((ulong)_seed ^ ((ulong)sim.TickCount * 0xD1B54A32D192ED03UL)));
-        double angle = (rng.Next() % 3600) / 3600.0 * Math.Tau;
+        double angle = (rng.Next() % 3600) / 3600.0 * (2 * Math.PI);
         int distance = sim.ColonyDistance;
 
         int targetX = centerX + (int)Math.Round(Math.Cos(angle) * distance);

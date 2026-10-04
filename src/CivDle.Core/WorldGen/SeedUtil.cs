@@ -27,9 +27,16 @@ public static class SeedUtil
     }
 
     /// <summary>
+    /// Zdroj náhodných seedů. Vlastní instance místo <c>Random.Shared</c>, který
+    /// v .NET Standard 2.1 (Unity) není. Volá se jen z hlavního vlákna (nová hra),
+    /// takže sdílená instance nevadí.
+    /// </summary>
+    private static readonly Random SeedSource = new();
+
+    /// <summary>
     /// Náhodný seed. Záměrně jen 9 číslic — hráč si ho snadno opíše a nasdílí.
     /// </summary>
-    public static long NewRandom() => Random.Shared.Next(1, 1_000_000_000);
+    public static long NewRandom() => SeedSource.Next(1, 1_000_000_000);
 
     private static long Fnv1a64(string text)
     {
