@@ -1,0 +1,33 @@
+# Unity — generované složky (docs/unity/02-architektura.md §2)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/MemoryCaptures/
+/Recordings/
+
+# Simulační jádro jako DLL — generuje tools/build/sync-unity-plugins.ps1 (rozhodnutí Q9)
+/Assets/CivDle/Plugins/Core/
+/Assets/CivDle/Plugins/Core.meta
+
+# Soubory IDE generované Unity
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.suo
+*.userprefs
+.vs/
+.idea/
+.vscode/
+
+# Crash reporty a dočasné soubory Unity
+sysinfo.txt
+crashlytics-build.properties
+*.pdb.meta
+*.mdb.meta

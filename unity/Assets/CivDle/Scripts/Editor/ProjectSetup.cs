@@ -1,0 +1,190 @@
+#nullable enable
+using System.IO;
+using System.Linq;
+using CivDle.App;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Rendering;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace CivDle.Editor
+{
+    /// <summary>
+    /// Nastavení Unity projektu jako kód — co je tady, platí; ručně v Project
+    /// Settings se to nemění.
+    ///
+    /// <para><b>Proč kódem:</b> nastavení je rozhodnutí (docs/unity/02-architektura.md
+    /// §5.1) a má být čitelné a zopakovatelné, ne schované v YAML souborech.
+    /// Metoda je idempotentní: druhé spuštění nic nezmění. Spouští se z menu
+    /// <c>CivDle ▸ Nastavit projekt</c> nebo z příkazové řádky
+    /// (<c>-executeMethod CivDle.Editor.ProjectSetup.ApplyFromCommandLine</c>).</para>
+    /// </summary>
+    public static class ProjectSetup
+    {
+        private const string RenderingFolder = "Assets/CivDle/Rendering";
+        private const string ScenesFolder = "Assets/CivDle/Scenes";
+
+        /// <summary>Scény v pořadí, v jakém jdou do buildu; první se spouští.</summary>
+        public static readonly string[] Scenes = { "Boot", "Menu", "Game", "Galaxy" };
+
+        /// <summary>Barva pod scénou — stejná jako v MonoGame verzi (24, 26, 32).</summary>
+        private static readonly Color Background = new Color32(24, 26, 32, 255);
+
+        [MenuItem("CivDle/Nastavit projekt")]
+        public static void Apply()
+        {
+            ApplyPlayerSettings();
+            ApplyRendering();
+            EnsureScenes();
+            AssetDatabase.SaveAssets();
+            Debug.Log("CivDle: nastavení projektu použito.");
+        }
+
+        /// <summary>Vstup pro <c>-executeMethod</c>; ukončí editor s návratovým kódem.</summary>
+        public static void ApplyFromCommandLine()
+        {
+            try
+            {
+                Apply();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void ApplyPlayerSettings()
+        {
+            PlayerSettings.companyName = "Star Software";
+            PlayerSettings.productName = "CivDle";
+
+            // Linear + HDR: Bloom z emisivních oken (02 §5.1).
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+
+            // Idle hra tiká i bez fokusu — MonoGame verze běží dál i v neaktivním okně.
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.visibleInBackground = true;
+
+            // Okno: výchozí 1280×720 v okně, měnitelná velikost. Skutečné rozlišení
+            // nastavuje hra z GameSettings, ne Unity z registru.
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultIsNativeResolution = false;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.allowFullscreenSwitch = true;
+            PlayerSettings.forceSingleInstance = false;
+            PlayerSettings.usePlayerLog = true;
+
+            // Unity 6 Personal úvodní obrazovku nevyžaduje.
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+
+            // Mono + .NET Standard 2.1: jádro je DLL pro netstandard2.1 a System.Text.Json
+            // serializuje přes reflexi (02 §3.2).
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
+
+            // Jen nový Input System (02 §9.1). Hodnota 1 = Input System Package.
+            // Unity na to nemá veřejné API; stejnou cestou to nastavuje i balíček Input System.
+            var playerSettings = Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings");
+            var serialized = new SerializedObject(playerSettings);
+            var inputHandler = serialized.FindProperty("activeInputHandler");
+            if (inputHandler != null && inputHandler.intValue != 1)
+            {
+                inputHandler.intValue = 1;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            string icon = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "src", "CivDle", "Icon.png"));
+            if (File.Exists(icon) && !File.Exists(Path.Combine(Application.dataPath, "CivDle", "Icon.png")))
+            {
+                File.Copy(icon, Path.Combine(Application.dataPath, "CivDle", "Icon.png"));
+                AssetDatabase.ImportAsset("Assets/CivDle/Icon.png");
+            }
+
+            var iconTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/CivDle/Icon.png");
+            if (iconTexture != null)
+            {
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iconTexture }, IconKind.Any);
+            }
+        }
+
+        private static void ApplyRendering()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>($"{RenderingFolder}/UniversalRP.asset");
+            var renderer = AssetDatabase.LoadAssetAtPath<ScriptableObject>($"{RenderingFolder}/Renderer2D.asset");
+            // Typ UniversalRenderPipelineGlobalSettings je v URP interní; stačí veřejný předek.
+            var globalSettings = AssetDatabase.LoadAssetAtPath<RenderPipelineGlobalSettings>(
+                $"{RenderingFolder}/UniversalRenderPipelineGlobalSettings.asset");
+            if (pipeline == null || renderer == null)
+            {
+                throw new FileNotFoundException(
+                    $"Chybí nastavení URP v {RenderingFolder} (UniversalRP.asset, Renderer2D.asset).");
+            }
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            int current = QualitySettings.GetQualityLevel();
+            for (int level = 0; level < QualitySettings.names.Length; level++)
+            {
+                QualitySettings.SetQualityLevel(level, applyExpensiveChanges: false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+
+            QualitySettings.SetQualityLevel(current, applyExpensiveChanges: false);
+
+            if (globalSettings != null)
+            {
+                EditorGraphicsSettings.SetRenderPipelineGlobalSettingsAsset<UniversalRenderPipeline>(globalSettings);
+            }
+
+            // Řazení podle osy Y: budova s pivotem na jižní hraně zakryje, co stojí za ní (02 §5.1).
+            var serialized = new SerializedObject(renderer);
+            serialized.FindProperty("m_TransparencySortMode").intValue = (int)TransparencySortMode.CustomAxis;
+            serialized.FindProperty("m_TransparencySortAxis").vector3Value = new Vector3(0f, 1f, 0f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void EnsureScenes()
+        {
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "CivDle", "Scenes"));
+            foreach (string name in Scenes)
+            {
+                string path = $"{ScenesFolder}/{name}.unity";
+                if (File.Exists(Path.Combine(Application.dataPath, "..", path)))
+                {
+                    continue;
+                }
+
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                CreateCamera();
+                if (name == "Boot")
+                {
+                    new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
+                }
+
+                EditorSceneManager.SaveScene(scene, path);
+            }
+
+            EditorBuildSettings.scenes = Scenes
+                .Select(name => new EditorBuildSettingsScene($"{ScenesFolder}/{name}.unity", enabled: true))
+                .ToArray();
+        }
+
+        private static void CreateCamera()
+        {
+            var camera = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 12f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Background;
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+        }
+    }
+}

@@ -69,6 +69,33 @@ pohled.
 vedle sebe nastartuje, odtiká a skončí 0; `dotnet test` je zelený (1 942);
 výsledky spiků jsou zapsané sem.
 
+> **Výsledky F0 (4. 10. 2026)**
+>
+> * **Jádro pro netstandard2.1:** přeloženo bez chyb i varování. Kromě
+>   předpokládaných 5 míst chyběla ještě `Array.Clear(pole)` (34×),
+>   `Math.Tau` (4×), generické `Enum.GetNames/GetValues/IsDefined` a
+>   `File.Move(…, overwrite)` — nahrazeno významově shodným kódem.
+>   Testy po změně: 1 942 + 714 zelených.
+> * **JSON v Unity: funguje.** Unity 6000.5 (Mono 6.13) vzalo System.Text.Json
+>   8.0.5 se **všemi** závislostmi bez konfliktu; žádnou DLL není potřeba
+>   vynechat, Newtonsoft není potřeba. Obsah Domoviny i všech 6 světů se
+>   načte za ~0,4 s.
+> * **Determinismus: bit po bitu shodný.** Sonda (Duna, seed 20261004,
+>   6 000 tiků) dává v Unity i na .NET 8 stejný otisk
+>   (`pop=12d6befcd0541a16 zasoby=03c2026cb00267e1 budovy=433df6d4c6a33757
+>   silnice=69dd3c8d221d3490`). Testy jádra tedy ověřují přesně to, co běží
+>   ve hře.
+> * **Savy oběma směry: fungují.** Save uložený v Unity se načte v .NET 8
+>   se stejným otiskem; Unity načte hráčovy savy z MonoGame verze (výzva,
+>   archiv — mj. město Riga se 7 445 budovami a 75 420 obyvateli).
+> * **Nalezená chyba (mimo převod):** hlavní save hráče má v hlavičce svět
+>   „dune" a terén „xeno", takže ho nenačte ani MonoGame verze. Vznikl
+>   v MonoGame hře (zápis savu v galaxii); oprava je samostatný úkol, převod
+>   na ní nezávisí.
+> * **Build:** `build.ps1` postaví plnou hru (101 MB) i demo (bez modů,
+>   define `DEMO`), smoke test hotového exe projde; inkrementální build
+>   trvá ~20–40 s.
+
 ## F1 — Kresba a kostra světa (6–8 dní)
 
 1. `CivDle.Logic`: první várka čisté logiky (barvy světla, `DetailLevel`,

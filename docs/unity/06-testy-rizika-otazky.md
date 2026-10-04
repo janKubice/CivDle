@@ -60,8 +60,8 @@ Unity testy jdou spustit i z editoru (Window ▸ General ▸ Test Runner).
 
 | # | Riziko | Pravděp. | Dopad | Prevence / řešení | Ukáže se |
 |---|---|---|---|---|---|
-| R1 | `System.Text.Json` a jeho závislosti se v Unity přou s vestavěnými DLL | střední | střední | spike ve F0; vynechat duplicitní DLL; záloha Newtonsoft (+2–3 dny) | F0 |
-| R2 | Mono a CoreCLR dají v posledních bitech jiné výsledky `Math.*` → simulace ve hře se liší od toho, co ověřují testy | nízká–střední | střední | porovnání otisků ve F0; rozdíl se **přijímá** (rozhodnuto), jen se změří a zapíše | F0 |
+| R1 | ~~`System.Text.Json` a jeho závislosti se v Unity přou s vestavěnými DLL~~ **vyřešeno ve F0:** funguje bez konfliktu | — | — | — | F0 ✔ |
+| R2 | ~~Mono a CoreCLR dají v posledních bitech jiné výsledky~~ **vyřešeno ve F0:** otisky bit po bitu shodné | — | — | sonda determinismu zůstává v testech | F0 ✔ |
 | R3 | **Výkon GameObjectů**: tisíce `SpriteRenderer` u kamery (budovy, stromy, chodci) a jejich synchronizace | střední | vysoký | pooly se stropem z `DetailLevel`, synchronizace jen viditelného a jen změn, atlas (batching), agregát z výšky; měřit Profilerem hned ve F2 na 25 000 budovách | F2 |
 | R4 | **Vzhled se změní** (Linear, Light2D, Bloom, Shader Graph) a nebude se líbit | střední | střední | malíři se nejdřív přenesou beze změny (ověřeno bit po bitu), kontrolní body vzhledu A, B a C, rozhoduješ ty; parametry světla v datech atmosfér | F2/F4/F4b |
 | R5 | Řazení s falešnou výškou (vysoké budovy, stromy, chodci za domem) a Custom Axis | střední | střední | pivot na jižní hraně, testy výběru a řazení, záběry s vysokými budovami v referenční sadě | F2 |

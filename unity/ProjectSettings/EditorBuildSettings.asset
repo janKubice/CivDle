@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/CivDle/Scenes/Boot.unity
+    guid: 1a04009afd2a14248bd6817e08c9a034
+  - enabled: 1
+    path: Assets/CivDle/Scenes/Menu.unity
+    guid: 3f79da60806a71140b8533851abe75a4
+  - enabled: 1
+    path: Assets/CivDle/Scenes/Game.unity
+    guid: 2caebb4318ccd044890d498c78156f7c
+  - enabled: 1
+    path: Assets/CivDle/Scenes/Galaxy.unity
+    guid: 1e45897244a2d0942abe42cb50596f23
+  m_configObjects: {}
