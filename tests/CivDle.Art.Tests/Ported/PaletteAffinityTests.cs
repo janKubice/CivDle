@@ -1,7 +1,6 @@
 using CivDle.Core.Content;
 using CivDle.Art;
 using CivDle.Logic.Scene;
-using CivDle.Art;
 using CivDle.Logic.Primitives;
 using Xunit;
 
