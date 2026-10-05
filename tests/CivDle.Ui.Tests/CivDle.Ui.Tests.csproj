@@ -33,6 +33,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CivDle\CivDle.csproj" />
     <ProjectReference Include="..\..\src\CivDle.Logic\CivDle.Logic.csproj" />
+    <ProjectReference Include="..\..\src\CivDle.Art\CivDle.Art.csproj" />
   </ItemGroup>
 
   <ItemGroup>
