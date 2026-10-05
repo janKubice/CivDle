@@ -158,39 +158,54 @@ namespace CivDle.Editor
         /// </summary>
         public static readonly string[] SortingLayers =
         {
-            "Ground", "GroundOverlay", "Roads", "Objects", "Air", "Weather", "Lights", "WorldUI",
+            "Ground", "GroundOverlay", "Roads", "Shadows", "Objects", "Air", "Weather", "Lights", "WorldUI",
         };
 
+        /// <summary>
+        /// Založí chybějící vrstvy a srovná pořadí podle <see cref="SortingLayers"/>
+        /// (hned za <c>Default</c>). Pořadí je to, podle čeho Unity kreslí, takže
+        /// nová vrstva nesmí skončit na konci seznamu. ID vrstev se nemění.
+        /// </summary>
         private static void EnsureSortingLayers()
         {
             var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             var layers = tagManager.FindProperty("m_SortingLayers");
-            foreach (string name in SortingLayers)
+            for (int target = 0; target < SortingLayers.Length; target++)
             {
-                bool exists = false;
-                for (int i = 0; i < layers.arraySize; i++)
+                string name = SortingLayers[target];
+                int wanted = target + 1; // za Default
+                int index = IndexOfLayer(layers, name);
+                if (index < 0)
                 {
-                    if (layers.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == name)
-                    {
-                        exists = true;
-                        break;
-                    }
+                    layers.InsertArrayElementAtIndex(layers.arraySize);
+                    index = layers.arraySize - 1;
+                    var layer = layers.GetArrayElementAtIndex(index);
+                    layer.FindPropertyRelative("name").stringValue = name;
+                    // Stabilní ID ze jména: stejné na každém stroji, bez náhody.
+                    layer.FindPropertyRelative("uniqueID").longValue = StableId(name);
+                    layer.FindPropertyRelative("locked").boolValue = false;
                 }
 
-                if (exists)
+                if (index != wanted)
                 {
-                    continue;
+                    layers.MoveArrayElement(index, wanted);
                 }
-
-                layers.InsertArrayElementAtIndex(layers.arraySize);
-                var layer = layers.GetArrayElementAtIndex(layers.arraySize - 1);
-                layer.FindPropertyRelative("name").stringValue = name;
-                // Stabilní ID ze jména: stejné na každém stroji, bez náhody.
-                layer.FindPropertyRelative("uniqueID").longValue = StableId(name);
-                layer.FindPropertyRelative("locked").boolValue = false;
             }
 
             tagManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static int IndexOfLayer(SerializedProperty layers, string name)
+        {
+            for (int i = 0; i < layers.arraySize; i++)
+            {
+                if (layers.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == name)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         private static long StableId(string name)

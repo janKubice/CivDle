@@ -311,10 +311,23 @@ chodce podle `DetailLevel`.
 ### 7.4 Řazení (Sorting Layers)
 
 `Ground` (terén, stopa sítí, zpevněná zem) → `GroundOverlay` (zóny, sítě,
-podmoří, čtvrti) → `Roads` → `Objects` (budovy, stromy, chodci, fauna,
-řazeno podle Y) → `Air` (ptáci, letadla, balony, UFO) → `Weather` (stíny
-mraků, déšť, mraky nad městem) → `Lights` (emisivní okna a lampy) →
-`WorldUI` (popisky, duchové nástrojů, ukazatel průvodce).
+podmoří, čtvrti) → `Roads` → `Shadows` (měkké stíny a odrazy ve vodě —
+pod všemi objekty, aby stín nepadal na sousední střechy) → `Objects`
+(budovy, stromy, chodci, fauna, řazeno podle Y) → `Air` (ptáci, letadla,
+balony, UFO) → `Weather` (stíny mraků, déšť, mraky nad městem) → `Lights`
+(emisivní okna a lampy) → `WorldUI` (popisky, duchové nástrojů, ukazatel
+průvodce).
+
+Budova (a cokoli složeného z víc dílů) je `SortingGroup` na jižní hraně
+půdorysu, takže se řadí jako celek. Pořadí vrstev drží
+`ProjectSetup.SortingLayers` — nastavení projektu ho vynucuje, ne jen
+doplňuje chybějící.
+
+**Alfa:** kresba (`PixelCanvas`) ukládá poloprůhledné pixely
+předvynásobeně jako MonoGame; sprite materiály Unity míchají s přímou
+alfou. Převod je na jednom místě (`RuntimeTextures.ToStraight`, používá ho
+terén, atlas i galerie) a průsvitné barvy rendererů se píšou jako
+`WorldDraw.Faded` (MonoGame `barva * krytí`).
 
 ### 7.5 Světlo, den a noc
 

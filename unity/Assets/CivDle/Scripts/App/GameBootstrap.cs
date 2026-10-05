@@ -132,6 +132,8 @@ namespace CivDle.App
             Debug.LogError($"CivDle: scéna '{GameSceneName}' nemá kořen s IGameSceneEntry — spusť CivDle ▸ Nastavit projekt.");
         }
 
+        private void OnDestroy() => _services?.Dispose();
+
         private static void Quit(int exitCode)
         {
 #if UNITY_EDITOR

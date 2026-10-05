@@ -161,6 +161,38 @@ jde jezdit a zoomovat.
 s překryvy), výběr budovy kliknutím funguje, 60 FPS na referenčním městě;
 EditMode testy synchronizátorů a poolů zelené.
 
+> **Průběh F2**
+>
+> * **Budovy (bod 2) — 5. 10. 2026.** `BuildingSync` (jen viditelné přes
+>   prostorový index, výřez dole prodloužený o nejvyšší přerůstání, klíč =
+>   dlaždice počátku, pool) a `BuildingView` — věrný převod
+>   `BuildingRenderer`: tělo s variací (odstín, zrcadlení, posun o pixel,
+>   přístavky), nádech prosperity a stylu čtvrti, falešná výška, měkký stín
+>   (i od druhého slunce), odraz ve vodě, sníh na střechách, staveniště
+>   (základy, růst ze země nebo fáze divu, lešení, jeřáb, prach, ukazatel),
+>   balon, velké dílo po stupních; z dálky barevné obdélníky, pod
+>   přiblížením 0,5 nic (přebírá pohled z výšky). Řazení: `SortingGroup` na
+>   jižní hraně budovy ve vrstvě `Objects`, stíny a odrazy v nové vrstvě
+>   `Shadows` pod ní.
+> * **Atlas:** převádí předvynásobenou alfu kresby na přímou (poloprůhledné
+>   okraje by jinak vyšly dvakrát ztmavené), k budovám rovnou přibalí
+>   sněhové čepice a pamatuje si výřezy staveniště. Atlas je služba hry
+>   (`GameServices.Atlas`), ne scény.
+> * **Oproti MonoGame:** sníh patří k budově (v MonoGame samostatný průchod
+>   nad všemi budovami — prosvítal přes věž před ní) a stín staveniště leží
+>   ve vrstvě stínů jako u hotové budovy. Stavy budov (zasypaná, zamrzlá,
+>   zaplavená) kreslí v MonoGame `HazardRenderer`, přijdou s jevy světů (F4).
+> * **Past při focení:** nově vzniklé `SortingGroup` Unity registruje až
+>   v herní smyčce; ruční `Camera.Render()` (fotky, testy) musí napřed
+>   zavolat `SortingGroup.UpdateAllSortingGroups()`, jinak budovy na okraji
+>   fotky chybí.
+> * **Testy:** `CivDle.Art.Tests` 183 (+ přenesené testy odrazu a vysokých
+>   budov, měkký stín, práh pohledu z výšky); Unity EditMode 12/12
+>   (`BuildingSyncTests`: pohled ke každé budově, pool bez nových objektů,
+>   klíč přežije bourání, obdélníky z dálky, staveniště, přímá alfa,
+>   sněhové čepice, výřezy), PlayMode 2/2 — archivované město (7 445 budov)
+>   se vykreslí se stíny, odrazy a sněhem.
+
 ## F3 — Hratelnost (8–10 dní) → M2
 
 1. Input System: `CivDle.inputactions`, `InputService`, `InputTracker`,

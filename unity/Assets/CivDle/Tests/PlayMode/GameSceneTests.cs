@@ -28,7 +28,7 @@ namespace CivDle.Tests.PlayMode
         public IEnumerator ANewGameRendersTerrainAroundTheStart()
         {
             var services = GameBootstrap.CreateServices(ContentPaths.Resolve(), CommandLine.Parse(Array.Empty<string>()));
-            yield return PlayAndShoot(services, GameLaunch.NewGame(services.Content), "playmode-new-game.png");
+            yield return PlayAndShoot(services, GameLaunch.NewGame(services.Content), "playmode-new-game.png", expectBuildings: false);
         }
 
         [UnityTest]
@@ -46,10 +46,22 @@ namespace CivDle.Tests.PlayMode
 
             var loaded = new SaveStore(save).TryLoad(services.Galaxy, out string error);
             Assert.IsNotNull(loaded, $"archivované město nejde načíst: {error}");
-            yield return PlayAndShoot(services, GameLaunch.FromSave(loaded, save), "playmode-archive.png");
+            yield return PlayAndShoot(services, GameLaunch.FromSave(loaded, save), "playmode-archive.png", expectBuildings: true);
         }
 
-        private static IEnumerator PlayAndShoot(GameServices services, GameLaunch launch, string fileName)
+        private static IEnumerator PlayAndShoot(GameServices services, GameLaunch launch, string fileName, bool expectBuildings)
+        {
+            yield return PlayAndShootScene(services, launch, fileName, expectBuildings);
+
+            // Atlas se uvolní až po scéně — jinak by ji ještě jeden LateUpdate
+            // kreslil z uvolněných textur.
+            var empty = SceneManager.CreateScene("Empty after test");
+            SceneManager.SetActiveScene(empty);
+            yield return SceneManager.UnloadSceneAsync("Game");
+            services.Dispose();
+        }
+
+        private static IEnumerator PlayAndShootScene(GameServices services, GameLaunch launch, string fileName, bool expectBuildings)
         {
             yield return SceneManager.LoadSceneAsync("Game");
             var entry = SceneManager.GetActiveScene().GetRootGameObjects()
@@ -67,6 +79,10 @@ namespace CivDle.Tests.PlayMode
             int ticks = launch.Simulation.TickCount > 0 ? (int)launch.Simulation.TickCount : 0;
             Assert.That(ticks, Is.GreaterThan(0), "simulace musí tikat");
             Assert.That(GameObject.Find("Terrain")?.transform.childCount ?? 0, Is.GreaterThan(0), "terén musí mít chunky");
+            if (expectBuildings)
+            {
+                Assert.That(GameObject.Find("Buildings")?.transform.childCount ?? 0, Is.GreaterThan(0), "město musí mít budovy u kamery");
+            }
 
             // Bez WaitForEndOfFrame: v batchmode se konec snímku nikdy neohlásí.
             // Scéna vykreslí kameru hned, ve výřezu podle rozlišení fotky.

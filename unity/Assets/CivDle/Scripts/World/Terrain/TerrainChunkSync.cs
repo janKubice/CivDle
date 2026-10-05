@@ -252,22 +252,9 @@ namespace CivDle.World.Terrain
 
             public void Destroy()
             {
-                Release(_gameObject);
-                Release(_sprite);
-                Release(Texture);
-            }
-
-            /// <summary>Destroy za hry, DestroyImmediate v editoru (EditMode testy, nástroje).</summary>
-            private static void Release(UnityEngine.Object target)
-            {
-                if (Application.isPlaying)
-                {
-                    UnityEngine.Object.Destroy(target);
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(target);
-                }
+                UnityObjects.Release(_gameObject);
+                UnityObjects.Release(_sprite);
+                UnityObjects.Release(Texture);
             }
         }
     }

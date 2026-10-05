@@ -2,6 +2,7 @@
 using System.Collections;
 using CivDle.Logic.Scene;
 using CivDle.World;
+using CivDle.World.Buildings;
 using CivDle.World.Terrain;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,8 +13,8 @@ namespace CivDle.App
     /// Kořen herní scény (<c>Game</c>): převezme služby a simulaci, tiká ji
     /// a nechává svět promítnout do scény.
     ///
-    /// <para><b>Stav F1:</b> terén po chuncích, kamera s provizorním ovládáním.
-    /// Budovy, silnice a další synchronizátory <c>WorldPresenter</c> přibývají
+    /// <para><b>Stav F2:</b> terén po chuncích, budovy (hráčovy i cizích měst),
+    /// kamera s provizorním ovládáním. Silnice a další synchronizátory přibývají
     /// ve F2, HUD ve F3 (docs/unity/04-roadmapa.md).</para>
     ///
     /// <para>Spuštěná rovnou (Play ve scéně Game) si načte <c>Boot</c> — služby
@@ -27,6 +28,7 @@ namespace CivDle.App
         private readonly Camera2D _camera = new Camera2D();
         private SimulationRunner? _runner;
         private TerrainChunkSync? _terrain;
+        private BuildingSync? _buildings;
         private Camera? _unityCamera;
         private bool _entered;
 
@@ -40,6 +42,13 @@ namespace CivDle.App
             var terrainRoot = new GameObject("Terrain").transform;
             terrainRoot.SetParent(transform, worldPositionStays: false);
             _terrain = new TerrainChunkSync(simulation.Content.Biomes, simulation.Seed, terrainRoot, GroundLayer);
+
+            // Kolonie má budovy, které knihovna kreslí z dat až při vstupu na svět.
+            services.Sprites.EnsureContent(simulation.Content);
+            services.Atlas.Sync();
+            var buildingRoot = new GameObject("Buildings").transform;
+            buildingRoot.SetParent(transform, worldPositionStays: false);
+            _buildings = new BuildingSync(simulation.Content, services.Atlas, buildingRoot);
 
             // Pohled na město (u nové hry na místo startu), přiblížení jako MonoGame verze.
             _camera.SetViewport(Screen.width, Screen.height);
@@ -83,20 +92,27 @@ namespace CivDle.App
 
         private void LateUpdate()
         {
-            if (_runner == null || _terrain == null || _unityCamera == null)
+            if (_runner == null || _unityCamera == null)
             {
                 return;
             }
 
-            var simulation = _runner.Simulation;
             _camera.SetViewport(Screen.width, Screen.height);
             CameraRig.Apply(_camera, _unityCamera);
-            _terrain.Present(
+            PresentWorld(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Srovná synchronizátory světa s kamerou (jednou za snímek).</summary>
+        private void PresentWorld(float deltaTime)
+        {
+            var simulation = _runner!.Simulation;
+            _terrain?.Present(
                 simulation.Terrain,
                 simulation.BiomeOverrideMap,
                 simulation.TerrainRevision,
                 SeasonGround.From(simulation.CurrentSeason),
                 CameraRig.VisibleTiles(_camera));
+            _buildings?.Present(simulation, _camera, deltaTime);
         }
 
         /// <summary>
@@ -106,17 +122,19 @@ namespace CivDle.App
         /// </summary>
         public void RenderTo(RenderTexture target)
         {
-            if (_runner == null || _terrain == null || _unityCamera == null)
+            if (_runner == null || _unityCamera == null)
             {
                 return;
             }
 
-            var simulation = _runner.Simulation;
             _camera.SetViewport(target.width, target.height);
             CameraRig.Apply(_camera, _unityCamera);
-            _terrain.Present(
-                simulation.Terrain, simulation.BiomeOverrideMap, simulation.TerrainRevision,
-                SeasonGround.From(simulation.CurrentSeason), CameraRig.VisibleTiles(_camera));
+            PresentWorld(deltaTime: 0f);
+
+            // Pohledy, které vznikly právě teď (fotka je větší než okno), mají
+            // nové SortingGroup — ty Unity registruje až v herní smyčce před
+            // vykreslením. Bez tohohle by se ruční render bez nich obešel.
+            UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
 
             var previous = _unityCamera.targetTexture;
             _unityCamera.targetTexture = target;
@@ -127,6 +145,10 @@ namespace CivDle.App
             CameraRig.Apply(_camera, _unityCamera);
         }
 
-        private void OnDestroy() => _terrain?.Dispose();
+        private void OnDestroy()
+        {
+            _terrain?.Dispose();
+            _buildings?.Dispose();
+        }
     }
 }

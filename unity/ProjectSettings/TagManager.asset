@@ -50,6 +50,9 @@ TagManager:
   - name: Roads
     uniqueID: 1187709656
     locked: 0
+  - name: Shadows
+    uniqueID: 1645016310
+    locked: 0
   - name: Objects
     uniqueID: 136869387
     locked: 0

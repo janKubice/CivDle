@@ -2,6 +2,7 @@
 using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Save;
+using CivDle.World;
 
 namespace CivDle.App
 {
@@ -15,7 +16,7 @@ namespace CivDle.App
     /// CLAUDE.md. Služby přibývají s fázemi převodu (lokalizace, audio,
     /// platforma…).</para>
     /// </summary>
-    public sealed class GameServices
+    public sealed class GameServices : System.IDisposable
     {
         public GameServices(ContentPaths paths, CommandLine commandLine, GameContent content, GalaxyContent galaxy, SpriteCatalog sprites)
         {
@@ -24,6 +25,7 @@ namespace CivDle.App
             Content = content;
             Galaxy = galaxy;
             Sprites = sprites;
+            Atlas = new RuntimeSpriteAtlas(sprites);
             Saves = new SaveStore(paths.MainSavePath);
         }
 
@@ -42,7 +44,17 @@ namespace CivDle.App
         /// <summary>Procedurální sprity (kresba bez enginu); Unity z nich skládá atlas.</summary>
         public SpriteCatalog Sprites { get; }
 
+        /// <summary>
+        /// Sprity knihovny složené do textur Unity. Jeden na celou hru: stránky
+        /// mají po 16 MB a skládat je při každém vstupu do scény by zdrželo.
+        /// Po doplnění knihovny (obsah kolonie) se volá <see cref="RuntimeSpriteAtlas.Sync"/>.
+        /// </summary>
+        public RuntimeSpriteAtlas Atlas { get; }
+
         /// <summary>Hlavní slot savu.</summary>
         public SaveStore Saves { get; }
+
+        /// <summary>Uvolní textury atlasu (konec hry, konec testu).</summary>
+        public void Dispose() => Atlas.Dispose();
     }
 }
