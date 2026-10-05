@@ -40,6 +40,7 @@ namespace CivDle.Editor
             ApplyPlayerSettings();
             ApplyRendering();
             EnsureSortingLayers();
+            EnsureAlwaysIncludedShaders();
             EnsureScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("CivDle: nastavení projektu použito.");
@@ -158,7 +159,7 @@ namespace CivDle.Editor
         /// </summary>
         public static readonly string[] SortingLayers =
         {
-            "Ground", "GroundOverlay", "Roads", "Shadows", "Objects", "Air", "Weather", "Lights", "WorldUI",
+            "Ground", "GroundOverlay", "Roads", "Shadows", "Objects", "Air", "Weather", "Overlay", "Lights", "WorldUI",
         };
 
         /// <summary>
@@ -206,6 +207,44 @@ namespace CivDle.Editor
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// Shadery, které hra hledá podle jména (<c>Shader.Find</c>) a nepoužívá je
+        /// žádný materiál v assetech — bez tohohle by v buildu chyběly.
+        /// </summary>
+        public static readonly string[] AlwaysIncludedShaders = { "CivDle/SpriteAdditive" };
+
+        private static void EnsureAlwaysIncludedShaders()
+        {
+            var graphics = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+            var list = graphics.FindProperty("m_AlwaysIncludedShaders");
+            foreach (string name in AlwaysIncludedShaders)
+            {
+                var shader = Shader.Find(name);
+                if (shader == null)
+                {
+                    throw new System.InvalidOperationException($"Shader {name} se nenašel — chybí soubor v Assets/CivDle/Shaders?");
+                }
+
+                bool present = false;
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                    {
+                        present = true;
+                        break;
+                    }
+                }
+
+                if (!present)
+                {
+                    list.InsertArrayElementAtIndex(list.arraySize);
+                    list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+                }
+            }
+
+            graphics.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static long StableId(string name)

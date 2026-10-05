@@ -3,6 +3,7 @@ using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Save;
 using CivDle.World;
+using CivDle.World.Meshes;
 
 namespace CivDle.App
 {
@@ -26,6 +27,7 @@ namespace CivDle.App
             Galaxy = galaxy;
             Sprites = sprites;
             Atlas = new RuntimeSpriteAtlas(sprites);
+            Materials = new WorldMaterials();
             Saves = new SaveStore(paths.MainSavePath);
         }
 
@@ -51,10 +53,17 @@ namespace CivDle.App
         /// </summary>
         public RuntimeSpriteAtlas Atlas { get; }
 
+        /// <summary>Materiály sítí světa (jeden na stránku atlasu, záře).</summary>
+        public WorldMaterials Materials { get; }
+
         /// <summary>Hlavní slot savu.</summary>
         public SaveStore Saves { get; }
 
         /// <summary>Uvolní textury atlasu (konec hry, konec testu).</summary>
-        public void Dispose() => Atlas.Dispose();
+        public void Dispose()
+        {
+            Materials.Dispose();
+            Atlas.Dispose();
+        }
     }
 }

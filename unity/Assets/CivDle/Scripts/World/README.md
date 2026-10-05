@@ -12,6 +12,17 @@ Simulaci jen **čte** — nic do ní nezapisuje.
 | `WorldDraw` | barvy hry → Unity (`Faded` = MonoGame `barva * krytí`) a sprite na obdélník ve world pixelech |
 | `UnityObjects` | uvolnění objektů za hry i v editoru (`Destroy` / `DestroyImmediate`) |
 | `Terrain/TerrainChunkSync` | terén po chuncích 32×32: pool objektů a textur, pečení přes `TerrainChunkBaker`, přepékání po období/terraformaci, strop 400 chunků |
+| `WorldPresenter` | drží všechny synchronizátory jednoho světa, jednou za snímek je srovná s kamerou; přepíná zblízka ↔ pohled z výšky |
+| `SortingLayers` | jména vrstev řazení (pořadí drží `ProjectSetup`) |
+| `Meshes/QuadBatch` | příjemce malířů scény (`IQuadSink`) → síť; obdoba `SpriteBatch` |
+| `Meshes/ChunkMeshLayer` | vrstva sítí po čtvercích dlaždic: kreslí při změně revize, s rozpočtem za snímek, pool, strop |
+| `Meshes/ImmediateLayer` | vrstva kreslená každý snímek (překryvy, animované značky) |
+| `Meshes/WorldMaterials`, `TexturedQuad` | materiály sítí (výchozí sprite, aditivní záře), jedna textura na obdélníku |
+| `Ground/GroundSync` | dekorace a zpevněná zem (vrstva `Ground`) |
+| `Ground/PropSync` | stromy a kameny (i naklikané), landmarky, nálezy, zvláštní místa |
+| `Roads/RoadSync` | silnice zblízka (po dlaždicích) a z výšky (síť ze seznamu silnic) |
+| `Overlays/OverlaySync`, `WorldOverlays` | zóny, podmoří, sítě, čtvrti, cizí města, znečištění, hrdla, mlha; stav zapnutých překryvů |
+| `Aggregate/AggregateViewSync` | pohled z výšky: upečená hustota den/reliéf/noční záře |
 | `Buildings/BuildingSync` | budovy u kamery: dotaz na prostorový index, pool pohledů, klíč = dlaždice počátku, práh pohledu z výšky |
 | `Buildings/BuildingView` | jedna budova: tělo, stín, odraz, sníh, přístavky, prosperita, staveniště, balon, velké dílo (převod MonoGame `BuildingRenderer`) |
 | `Buildings/BuildingDrawContext` | stav snímku společný všem budovám, sprity předem vyhledané podle typu (bez skládání řetězců za snímek) |
@@ -21,5 +32,7 @@ Simulaci jen **čte** — nic do ní nezapisuje.
 půdorysu (Custom Axis 0,1,0 → řazení od severu k jihu jako v MonoGame);
 stíny a odrazy jsou ve vrstvě `Shadows` pod všemi budovami.
 
-Přibývá ve F2: silnice (Tilemap), dekorace, popisky, agregátní pohled,
-překryvy — každý jako samostatný synchronizátor.
+Kresba („co kde je") je v `CivDle.Art/Scene` bez enginu a testovaná proti
+MonoGame; tady je jen „jak to dostat do Unity".
+
+Přibývá ve F2: popisky (UI Toolkit), výběr myší.

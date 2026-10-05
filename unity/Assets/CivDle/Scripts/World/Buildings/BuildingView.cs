@@ -36,10 +36,10 @@ namespace CivDle.World.Buildings
     internal sealed class BuildingView
     {
         /// <summary>Vrstva tělesa budov (ProjectSetup.SortingLayers).</summary>
-        public const string ObjectsLayer = "Objects";
+        public const string ObjectsLayer = SortingLayers.Objects;
 
         /// <summary>Vrstva odrazů a stínů pod budovami.</summary>
-        public const string ShadowsLayer = "Shadows";
+        public const string ShadowsLayer = SortingLayers.Shadows;
 
         private const int Inset = 2;
         private const int ExtraMinPixels = 2 * BuildingGeometry.TileSize;

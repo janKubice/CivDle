@@ -64,7 +64,11 @@ namespace CivDle.World
         /// Přepíše obsah textury pixely z kresby.
         /// </summary>
         /// <param name="scratch">Pracovní pole o velikosti šířka × výška — volající ho drží, aby se nealokovalo při každém nahrání.</param>
-        public static void Upload(Texture2D texture, Rgba[] pixels, int width, int height, Color32[] scratch)
+        /// <param name="premultiplied">
+        /// Nechat alfu předvynásobenou (bez <see cref="ToStraight"/>) — pro textury,
+        /// které míchá aditivní shader záře stejně jako MonoGame.
+        /// </param>
+        public static void Upload(Texture2D texture, Rgba[] pixels, int width, int height, Color32[] scratch, bool premultiplied = false)
         {
             for (int y = 0; y < height; y++)
             {
@@ -72,7 +76,8 @@ namespace CivDle.World
                 int target = (height - 1 - y) * width;
                 for (int x = 0; x < width; x++)
                 {
-                    scratch[target + x] = ToStraight(pixels[source + x]);
+                    var pixel = pixels[source + x];
+                    scratch[target + x] = premultiplied ? new Color32(pixel.R, pixel.G, pixel.B, pixel.A) : ToStraight(pixel);
                 }
             }
 

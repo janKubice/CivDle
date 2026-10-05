@@ -1,0 +1,122 @@
+#nullable enable
+using System;
+using CivDle.Art;
+using CivDle.Core.Sim;
+using CivDle.Logic.Scene;
+using CivDle.World.Aggregate;
+using CivDle.World.Buildings;
+using CivDle.World.Ground;
+using CivDle.World.Meshes;
+using CivDle.World.Overlays;
+using CivDle.World.Roads;
+using CivDle.World.Terrain;
+using UnityEngine;
+
+namespace CivDle.World
+{
+    /// <summary>
+    /// Promítnutí jedné simulace do scény (docs/unity/02-architektura.md §7.2) —
+    /// drží všechny synchronizátory světa a jednou za snímek je srovná
+    /// s kamerou. Simulaci jen čte.
+    ///
+    /// <para><b>Úrovně pohledu</b> (MonoGame <c>GameplayScreen.Draw</c>):
+    /// zblízka jednotlivci (budovy, stromy, silnice po dlaždicích, značky),
+    /// pod <see cref="WorldLod.AggregateZoom"/> pohled z výšky (upečená
+    /// hustota a síť silnic). Zem, překryvy a mlha se kreslí vždycky.</para>
+    ///
+    /// <para>Jeden presenter = jeden svět. Přepnutí světa (galaxie) staví nový
+    /// — obsah, seed i terén se liší.</para>
+    /// </summary>
+    public sealed class WorldPresenter : IDisposable
+    {
+        private readonly Transform _root;
+        private readonly QuadBatch _batch;
+        private float _time;
+
+        /// <param name="simulation">Simulace, kterou bude kreslit (obsah a seed světa).</param>
+        /// <param name="sprites">Knihovna kresby (malíři z ní berou rozměry spritů).</param>
+        /// <param name="atlas">Sprity v texturách (sdílené celou hrou).</param>
+        /// <param name="materials">Materiály sítí (sdílené celou hrou).</param>
+        /// <param name="parent">Rodič všech objektů světa ve scéně.</param>
+        public WorldPresenter(Simulation simulation, SpriteCatalog sprites, RuntimeSpriteAtlas atlas, WorldMaterials materials, Transform parent)
+        {
+            _root = new GameObject("World").transform;
+            _root.SetParent(parent, worldPositionStays: false);
+            _batch = new QuadBatch(atlas);
+            var content = simulation.Content;
+
+            Terrain = new TerrainChunkSync(content.Biomes, simulation.Seed, Child("Terrain"), SortingLayers.Ground);
+            Ground = new GroundSync(content, simulation.Seed, sprites, Child("Ground"), _batch, materials);
+            Props = new PropSync(content, sprites, Child("Props"), _batch, materials);
+            Roads = new RoadSync(content, Child("Roads"), SortingLayers.Roads, _batch, materials);
+            Buildings = new BuildingSync(content, atlas, Child("Buildings"));
+            Overlays = new OverlaySync(content, sprites, Child("Overlays"), _batch, materials);
+            Aggregate = new AggregateViewSync(content, Child("Aggregate"), materials);
+        }
+
+        /// <summary>Které překryvy hráč zapnul (nastavuje ovládání).</summary>
+        public WorldOverlays OverlayState { get; } = new WorldOverlays();
+
+        public TerrainChunkSync Terrain { get; }
+
+        public GroundSync Ground { get; }
+
+        public PropSync Props { get; }
+
+        public RoadSync Roads { get; }
+
+        public BuildingSync Buildings { get; }
+
+        public OverlaySync Overlays { get; }
+
+        public AggregateViewSync Aggregate { get; }
+
+        /// <summary>Srovná svět s kamerou; volat jednou za snímek po posunu simulace.</summary>
+        /// <param name="deltaTime">Skutečný čas od minula (animace běží i při pauze).</param>
+        public void Present(Simulation simulation, Camera2D camera, float deltaTime)
+        {
+            _time += deltaTime;
+            OverlayState.Advance(deltaTime);
+
+            Terrain.Present(
+                simulation.Terrain,
+                simulation.BiomeOverrideMap,
+                simulation.TerrainRevision,
+                SeasonGround.From(simulation.CurrentSeason),
+                CameraRig.VisibleTiles(camera));
+            Ground.Present(simulation, camera, deltaTime);
+            Overlays.Present(simulation, camera, OverlayState);
+            Props.Present(simulation, camera, _time, deltaTime);
+            Roads.Present(simulation, camera);
+            Buildings.Present(simulation, camera, deltaTime);
+
+            if (WorldLod.ShowsIndividuals(camera.Zoom))
+            {
+                Aggregate.Hide();
+            }
+            else
+            {
+                Aggregate.Present(simulation, camera, DayNightCycle.NightFactor(simulation.TimeOfDay01));
+            }
+        }
+
+        public void Dispose()
+        {
+            Terrain.Dispose();
+            Ground.Dispose();
+            Props.Dispose();
+            Roads.Dispose();
+            Buildings.Dispose();
+            Overlays.Dispose();
+            Aggregate.Dispose();
+            UnityObjects.Release(_root.gameObject);
+        }
+
+        private Transform Child(string name)
+        {
+            var child = new GameObject(name).transform;
+            child.SetParent(_root, worldPositionStays: false);
+            return child;
+        }
+    }
+}

@@ -1,0 +1,191 @@
+#nullable enable
+using System.IO;
+using CivDle.Art;
+using CivDle.Art.Scene;
+using CivDle.Core.Content;
+using CivDle.Core.Sim;
+using CivDle.Core.World;
+using CivDle.Logic.Primitives;
+using CivDle.Logic.Scene;
+using CivDle.World;
+using CivDle.World.Meshes;
+using CivDle.World.Overlays;
+using CivDle.World.Roads;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CivDle.Tests.EditMode
+{
+    /// <summary>
+    /// Sítě světa (docs/unity/04-roadmapa.md, F2): příjemce malířů, vrstvy po
+    /// čtvercích a okamžité vrstvy, silnice, prolnutí překryvů.
+    /// </summary>
+    public sealed class WorldLayersTests
+    {
+        private GameContent _content = null!;
+        private RuntimeSpriteAtlas _atlas = null!;
+        private WorldMaterials _materials = null!;
+        private Transform _root = null!;
+
+        [OneTimeSetUp]
+        public void LoadContent()
+        {
+            _content = new ContentLoader().LoadFrom(DataDirectory);
+            _atlas = new RuntimeSpriteAtlas(new SpriteCatalog(_content.Fauna, _content.Buildings.All));
+            _materials = new WorldMaterials();
+        }
+
+        [OneTimeTearDown]
+        public void Release()
+        {
+            _materials.Dispose();
+            _atlas.Dispose();
+        }
+
+        [SetUp]
+        public void CreateRoot() => _root = new GameObject("Layers test").transform;
+
+        [TearDown]
+        public void DestroyRoot() => Object.DestroyImmediate(_root.gameObject);
+
+        [Test]
+        public void AFilledQuadRendersInItsColour()
+        {
+            // Sítě kreslí výchozí sprite materiál přes MeshRenderer — barva musí
+            // jít z vrcholů, jinak by silnice a překryvy byly bílé nebo neviditelné.
+            var batch = new QuadBatch(_atlas);
+            var layer = new ImmediateLayer("Quad", _root, "Default", 0, batch, _materials);
+            var sink = layer.Begin(Vector2Int.zero);
+            sink.Fill(new RectI(-16, -16, 32, 32), new Rgba(220, 40, 30));
+            layer.End();
+
+            var pixel = RenderCenter(new Vector3(0f, 0f, -10f));
+
+            Assert.That(pixel.r, Is.GreaterThan(180), $"barva {pixel}");
+            Assert.That(pixel.g, Is.LessThan(90), $"barva {pixel}");
+            Assert.That(pixel.b, Is.LessThan(90), $"barva {pixel}");
+            layer.Dispose();
+        }
+
+        [Test]
+        public void PremultipliedColoursBecomeStraightInTheVertices()
+        {
+            var batch = new QuadBatch(_atlas);
+            batch.Begin(Vector2.zero);
+            batch.Fill(new RectI(0, 0, 16, 16), new Rgba(200, 100, 50) * 0.5f);
+            var mesh = new Mesh();
+            var materials = new System.Collections.Generic.List<Material>();
+            batch.WriteTo(mesh, _materials, materials);
+
+            Color32 color = mesh.colors[0].gamma;
+            Assert.AreEqual(127, color.a);
+            Assert.That(color.r, Is.InRange(197, 203));
+            Assert.That(color.g, Is.InRange(97, 103));
+            Assert.AreEqual(1, materials.Count);
+
+            // Dlaždice (0, 0) leží v Unity od y = 0 dolů k −1.
+            Assert.AreEqual(new Vector3(0f, -1f, 0f), mesh.vertices[0]);
+            Assert.AreEqual(new Vector3(1f, 0f, 0f), mesh.vertices[2]);
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void ChunksArePaintedAtOnceRepaintedWithinBudgetAndEvicted()
+        {
+            var painter = new CountingPainter();
+            var layer = new ChunkMeshLayer("Chunks", _root, "Default", 0, chunkTiles: 8, maxChunks: 6, new QuadBatch(_atlas), _materials);
+            var view = new RectInt(0, 0, 15, 15); // 2×2 čtverce
+
+            layer.Present(view, revision: 1, painter, budget: 1);
+            Assert.AreEqual(4, painter.Calls, "nové čtverce se kreslí hned, bez ohledu na rozpočet");
+
+            layer.Present(view, revision: 1, painter, budget: 1);
+            Assert.AreEqual(4, painter.Calls, "bez změny se nic nepřekresluje");
+
+            layer.Present(view, revision: 2, painter, budget: 1);
+            Assert.AreEqual(5, painter.Calls, "změna revize překreslí jen tolik, kolik dovolí rozpočet");
+
+            layer.Present(new RectInt(96, 96, 15, 15), revision: 2, painter, budget: 1); // jiné 2×2
+            Assert.AreEqual(6, layer.ChunkCount, "nad stropem se neviditelné čtverce vrátí do poolu");
+            layer.Dispose();
+        }
+
+        [Test]
+        public void RoadsGetMeshesCloseUpAndANetworkFromAfar()
+        {
+            var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            sim.SkipTutorial();
+            for (int x = 0; x < 20; x++)
+            {
+                Assert.AreEqual(PlacementResult.Ok, sim.TryBuildRoad(x, 5));
+            }
+
+            var roads = new RoadSync(_content, _root, "Default", new QuadBatch(_atlas), _materials);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
+
+            roads.Present(sim, camera);
+            Assert.That(roads.Tiles.VisibleQuads, Is.GreaterThanOrEqualTo(20 * 2), "zblízka obrubník a vozovka na každé dlaždici");
+
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), WorldLod.AggregateZoom * 0.5f);
+            roads.Present(sim, camera);
+            Assert.AreEqual(20, roads.Network.VisibleQuads, "z výšky jedna plná dlaždice na silnici");
+            roads.Dispose();
+        }
+
+        [Test]
+        public void OverlaysFadeInAndOut()
+        {
+            var overlays = new WorldOverlays { Network = 0 };
+            overlays.Advance(0.1f);
+            Assert.That(overlays.NetworkFade, Is.EqualTo(0.5f).Within(0.001f));
+            overlays.Advance(1f);
+            Assert.AreEqual(1f, overlays.NetworkFade);
+
+            overlays.Network = -1;
+            overlays.Advance(0.1f);
+            Assert.That(overlays.NetworkFade, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.AreEqual(0, overlays.ShownNetwork, "zhasínající překryv kreslí dál poslední síť");
+        }
+
+        /// <summary>Vyrenderuje 32×32 kolem bodu a vrátí prostřední pixel.</summary>
+        private Color32 RenderCenter(Vector3 cameraPosition)
+        {
+            var cameraObject = new GameObject("Test camera");
+            cameraObject.transform.SetParent(_root, worldPositionStays: false);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 1f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.transform.position = cameraPosition;
+            var target = new RenderTexture(32, 32, 24);
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            var image = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+            image.ReadPixels(new Rect(0, 0, 32, 32), 0, 0);
+            image.Apply();
+            RenderTexture.active = null;
+            var pixel = image.GetPixel(16, 16);
+            camera.targetTexture = null;
+            Object.DestroyImmediate(image);
+            Object.DestroyImmediate(target);
+            return pixel;
+        }
+
+        private sealed class CountingPainter : IChunkPainter
+        {
+            public int Calls { get; private set; }
+
+            public void Paint(int minTileX, int minTileY, int tiles, IQuadSink sink)
+            {
+                Calls++;
+                sink.Fill(new RectI(minTileX * 16, minTileY * 16, 16, 16), Rgba.White);
+            }
+        }
+
+        private static string DataDirectory => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data"));
+    }
+}

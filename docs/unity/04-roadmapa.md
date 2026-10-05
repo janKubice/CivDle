@@ -186,8 +186,28 @@ EditMode testy synchronizátorů a poolů zelené.
 >   v herní smyčce; ruční `Camera.Render()` (fotky, testy) musí napřed
 >   zavolat `SortingGroup.UpdateAllSortingGroups()`, jinak budovy na okraji
 >   fotky chybí.
-> * **Testy:** `CivDle.Art.Tests` 183 (+ přenesené testy odrazu a vysokých
->   budov, měkký stín, práh pohledu z výšky); Unity EditMode 12/12
+> * **Silnice, zem, objekty, překryvy, pohled z výšky (body 1, 3, 5, 6) —
+>   5. 10. 2026.** Malíři scény bez enginu v `CivDle.Art/Scene` (silnice,
+>   dekorace, stromy a kameny, zpevněná zem, landmarky, značky, zóny,
+>   podmoří, sítě, čtvrti, cizí města, znečištění, hrdla, mlha, pečení
+>   hustoty) kreslí do `IQuadSink`; Unity z toho skládá sítě —
+>   `ChunkMeshLayer` (čtverce 32×32, kreslí se při změně, s rozpočtem za
+>   snímek) a `ImmediateLayer` (překryvy a animované značky, za snímek).
+>   **Oproti návrhu:** silnice nejsou Tilemap — dlažba má vzorek podle
+>   hashe každé dlaždice (tisíce různých dlaždic), síť po čtvercích kreslí
+>   pixel po pixelu totéž co MonoGame jedním vykreslením. Popisky půjdou
+>   přes UI Toolkit (jako HUD), ne TextMeshPro.
+> * **Shoda s MonoGame** (`ScenePainterParityTests`): pečení hustoty bajt po
+>   bajtu, barvy hrdel a sítí, krytí čtvrtí, barva denního světla ve všech
+>   obdobích a atmosférách (`DayNightCycle` a `AmbientWind` přeneseny do
+>   Logic).
+> * **Lineární prostor:** barvy vrcholů sítí se převádějí do lineárního
+>   prostoru (Unity je sám nepřevádí); míchání průsvitných vrstev v
+>   lineárním prostoru dává o něco světlejší stíny a překryvy než MonoGame
+>   (gamma) — doladí se v kontrolním bodu vzhledu.
+> * **Testy:** `CivDle.Art.Tests` 225 (+ přenesené testy odrazu, vysokých
+>   budov, vzhledu silnic, hrdel a mapy hustoty; malíř silnic, měkký stín,
+>   práh pohledu z výšky); Unity EditMode 17/17
 >   (`BuildingSyncTests`: pohled ke každé budově, pool bez nových objektů,
 >   klíč přežije bourání, obdélníky z dálky, staveniště, přímá alfa,
 >   sněhové čepice, výřezy), PlayMode 2/2 — archivované město (7 445 budov)

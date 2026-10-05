@@ -2,8 +2,6 @@
 using System.Collections;
 using CivDle.Logic.Scene;
 using CivDle.World;
-using CivDle.World.Buildings;
-using CivDle.World.Terrain;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -13,22 +11,18 @@ namespace CivDle.App
     /// Kořen herní scény (<c>Game</c>): převezme služby a simulaci, tiká ji
     /// a nechává svět promítnout do scény.
     ///
-    /// <para><b>Stav F2:</b> terén po chuncích, budovy (hráčovy i cizích měst),
-    /// kamera s provizorním ovládáním. Silnice a další synchronizátory přibývají
-    /// ve F2, HUD ve F3 (docs/unity/04-roadmapa.md).</para>
+    /// <para>Svět promítá <see cref="WorldPresenter"/> (terén, zem, silnice,
+    /// budovy, překryvy, pohled z výšky); kamera má zatím provizorní ovládání,
+    /// HUD a nástroje přijdou ve F3 (docs/unity/04-roadmapa.md).</para>
     ///
     /// <para>Spuštěná rovnou (Play ve scéně Game) si načte <c>Boot</c> — služby
     /// skládá jen kompoziční kořen.</para>
     /// </summary>
     public sealed class GameScene : MonoBehaviour, IGameSceneEntry
     {
-        /// <summary>Vrstva řazení terénu (založí ji <c>ProjectSetup</c>).</summary>
-        private const string GroundLayer = "Ground";
-
         private readonly Camera2D _camera = new Camera2D();
         private SimulationRunner? _runner;
-        private TerrainChunkSync? _terrain;
-        private BuildingSync? _buildings;
+        private WorldPresenter? _world;
         private Camera? _unityCamera;
         private bool _entered;
 
@@ -39,16 +33,10 @@ namespace CivDle.App
             _runner = new SimulationRunner(simulation);
             _unityCamera = Camera.main;
 
-            var terrainRoot = new GameObject("Terrain").transform;
-            terrainRoot.SetParent(transform, worldPositionStays: false);
-            _terrain = new TerrainChunkSync(simulation.Content.Biomes, simulation.Seed, terrainRoot, GroundLayer);
-
             // Kolonie má budovy, které knihovna kreslí z dat až při vstupu na svět.
             services.Sprites.EnsureContent(simulation.Content);
             services.Atlas.Sync();
-            var buildingRoot = new GameObject("Buildings").transform;
-            buildingRoot.SetParent(transform, worldPositionStays: false);
-            _buildings = new BuildingSync(simulation.Content, services.Atlas, buildingRoot);
+            _world = new WorldPresenter(simulation, services.Sprites, services.Atlas, services.Materials, transform);
 
             // Pohled na město (u nové hry na místo startu), přiblížení jako MonoGame verze.
             _camera.SetViewport(Screen.width, Screen.height);
@@ -102,18 +90,8 @@ namespace CivDle.App
             PresentWorld(Time.unscaledDeltaTime);
         }
 
-        /// <summary>Srovná synchronizátory světa s kamerou (jednou za snímek).</summary>
-        private void PresentWorld(float deltaTime)
-        {
-            var simulation = _runner!.Simulation;
-            _terrain?.Present(
-                simulation.Terrain,
-                simulation.BiomeOverrideMap,
-                simulation.TerrainRevision,
-                SeasonGround.From(simulation.CurrentSeason),
-                CameraRig.VisibleTiles(_camera));
-            _buildings?.Present(simulation, _camera, deltaTime);
-        }
+        /// <summary>Srovná svět s kamerou (jednou za snímek).</summary>
+        private void PresentWorld(float deltaTime) => _world?.Present(_runner!.Simulation, _camera, deltaTime);
 
         /// <summary>
         /// Vyrenderuje svět do textury v <b>jejím</b> rozlišení — výřez se počítá
@@ -145,10 +123,12 @@ namespace CivDle.App
             CameraRig.Apply(_camera, _unityCamera);
         }
 
-        private void OnDestroy()
-        {
-            _terrain?.Dispose();
-            _buildings?.Dispose();
-        }
+        /// <summary>Promítnutí světa (testy, ovládání ve F3).</summary>
+        public WorldPresenter? World => _world;
+
+        /// <summary>Logická kamera scény (testy, ovládání ve F3).</summary>
+        public Camera2D ViewCamera => _camera;
+
+        private void OnDestroy() => _world?.Dispose();
     }
 }

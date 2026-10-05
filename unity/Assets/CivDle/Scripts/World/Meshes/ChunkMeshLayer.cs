@@ -1,0 +1,306 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using CivDle.Art.Scene;
+using UnityEngine;
+
+namespace CivDle.World.Meshes
+{
+    /// <summary>Malíř jednoho čtverce dlaždic pro <see cref="ChunkMeshLayer"/>.</summary>
+    public interface IChunkPainter
+    {
+        /// <summary>Nakreslí dlaždice [<paramref name="minTileX"/>, +<paramref name="tiles"/>) × [<paramref name="minTileY"/>, +<paramref name="tiles"/>).</summary>
+        void Paint(int minTileX, int minTileY, int tiles, IQuadSink sink);
+    }
+
+    /// <summary>
+    /// Vrstva světa jako sítě po čtvercích dlaždic (silnice, porost, stromy,
+    /// zpevněná zem) — obdoba <c>TerrainChunkSync</c>, jen místo textury je
+    /// v každém čtverci síť z malíře (<see cref="IChunkPainter"/>).
+    ///
+    /// <list type="bullet">
+    /// <item><description>Čtverec, který ještě nikdy nakreslený nebyl, se nakreslí
+    /// hned — v obraze nesmí zůstat díra.</description></item>
+    /// <item><description>Po změně revize (zástavba, silnice, éra…) nebo po
+    /// uplynutí obnovovací doby se čtverce překreslují postupně, nejbližší
+    /// ke středu pohledu napřed, nejvýš daný počet za snímek.</description></item>
+    /// <item><description>Nad stropem se vrací do poolu čtverce, které nejsou
+    /// vidět.</description></item>
+    /// </list>
+    ///
+    /// <para>Kořen čtverce stojí v jeho jihozápadním rohu; řadí se tak od severu
+    /// k jihu (Custom Axis) jako budovy.</para>
+    /// </summary>
+    public sealed class ChunkMeshLayer : IDisposable
+    {
+        private readonly Transform _root;
+        private readonly string _sortingLayer;
+        private readonly int _sortingOrder;
+        private readonly int _chunkTiles;
+        private readonly int _maxChunks;
+        private readonly QuadBatch _batch;
+        private readonly WorldMaterials _materials;
+        private readonly Dictionary<long, Chunk> _chunks = new Dictionary<long, Chunk>();
+        private readonly Stack<Chunk> _pool = new Stack<Chunk>();
+        private readonly List<Chunk> _dirty = new List<Chunk>();
+        private readonly List<long> _evict = new List<long>();
+        private readonly List<Material> _scratchMaterials = new List<Material>();
+        private readonly Comparison<Chunk> _byDistance;
+        private readonly Comparison<long> _bySeen;
+        private int _frame;
+        private Vector2 _viewCenter;
+
+        /// <param name="name">Jméno kořene ve scéně.</param>
+        /// <param name="chunkTiles">Strana čtverce v dlaždicích.</param>
+        /// <param name="maxChunks">Strop čtverců v paměti (viditelné se nevracejí nikdy).</param>
+        public ChunkMeshLayer(
+            string name, Transform parent, string sortingLayer, int sortingOrder, int chunkTiles, int maxChunks,
+            QuadBatch batch, WorldMaterials materials)
+        {
+            _root = new GameObject(name).transform;
+            _root.SetParent(parent, worldPositionStays: false);
+            _sortingLayer = sortingLayer;
+            _sortingOrder = sortingOrder;
+            _chunkTiles = chunkTiles;
+            _maxChunks = maxChunks;
+            _batch = batch;
+            _materials = materials;
+            _byDistance = (a, b) => Distance(a).CompareTo(Distance(b));
+            _bySeen = (a, b) => _chunks[a].SeenFrame.CompareTo(_chunks[b].SeenFrame);
+        }
+
+        /// <summary>Čtverců v paměti.</summary>
+        public int ChunkCount => _chunks.Count;
+
+        /// <summary>Kolikrát se celkem kreslilo (diagnostika, testy).</summary>
+        public int PaintCount { get; private set; }
+
+        /// <summary>Kolik obdélníků mají čtverce právě vidět (diagnostika).</summary>
+        public int VisibleQuads { get; private set; }
+
+        /// <summary>
+        /// Srovná čtverce s výřezem; volat jednou za snímek.
+        /// </summary>
+        /// <param name="visibleTiles">Viditelné dlaždice (souřadnice hry, Y dolů).</param>
+        /// <param name="revision">Otisk všeho, na čem kresba závisí — změna = překreslit.</param>
+        /// <param name="budget">Kolik už nakreslených čtverců smí překreslit za snímek.</param>
+        /// <param name="refreshFrames">Po kolika snímcích se čtverec překreslí i bez změny revize (0 = nikdy).</param>
+        public void Present(RectInt visibleTiles, long revision, IChunkPainter painter, int budget, int refreshFrames = 0)
+        {
+            _frame++;
+            if (!_root.gameObject.activeSelf)
+            {
+                _root.gameObject.SetActive(true);
+            }
+
+            int minX = FloorDiv(visibleTiles.xMin, _chunkTiles);
+            int minY = FloorDiv(visibleTiles.yMin, _chunkTiles);
+            int maxX = FloorDiv(visibleTiles.xMax, _chunkTiles);
+            int maxY = FloorDiv(visibleTiles.yMax, _chunkTiles);
+            _viewCenter = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
+
+            _dirty.Clear();
+            VisibleQuads = 0;
+            for (int cy = minY; cy <= maxY; cy++)
+            {
+                for (int cx = minX; cx <= maxX; cx++)
+                {
+                    long key = ((long)cx << 32) | (uint)cy;
+                    if (!_chunks.TryGetValue(key, out var chunk))
+                    {
+                        chunk = _pool.Count > 0 ? _pool.Pop() : new Chunk(_root, _sortingLayer, _sortingOrder);
+                        chunk.Place(cx, cy, _chunkTiles);
+                        _chunks[key] = chunk;
+                        Paint(chunk, painter, revision);
+                    }
+                    else if (chunk.Revision != revision || (refreshFrames > 0 && _frame - chunk.PaintedFrame >= refreshFrames))
+                    {
+                        _dirty.Add(chunk);
+                    }
+
+                    chunk.SeenFrame = _frame;
+                    chunk.Show();
+                    VisibleQuads += chunk.Quads;
+                }
+            }
+
+            if (_dirty.Count > 0)
+            {
+                _dirty.Sort(_byDistance);
+                for (int i = 0; i < _dirty.Count && i < budget; i++)
+                {
+                    Paint(_dirty[i], painter, revision);
+                }
+            }
+
+            HideAndEvict();
+        }
+
+        /// <summary>Vrstva se teď nekreslí (jiné přiblížení) — čtverce zůstanou v paměti.</summary>
+        public void Hide()
+        {
+            if (_root.gameObject.activeSelf)
+            {
+                _root.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Zahodí kresbu všech čtverců (příští zobrazení je nakreslí znovu).</summary>
+        public void Invalidate()
+        {
+            foreach (var chunk in _chunks.Values)
+            {
+                chunk.Revision = long.MinValue;
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var chunk in _chunks.Values)
+            {
+                chunk.Destroy();
+            }
+
+            while (_pool.Count > 0)
+            {
+                _pool.Pop().Destroy();
+            }
+
+            _chunks.Clear();
+            UnityObjects.Release(_root.gameObject);
+        }
+
+        private void Paint(Chunk chunk, IChunkPainter painter, long revision)
+        {
+            int minTileX = chunk.X * _chunkTiles;
+            int minTileY = chunk.Y * _chunkTiles;
+            _batch.Begin(new Vector2(minTileX, -(minTileY + _chunkTiles)));
+            painter.Paint(minTileX, minTileY, _chunkTiles, _batch);
+            chunk.Quads = _batch.QuadCount;
+            _batch.WriteTo(chunk.Mesh, _materials, _scratchMaterials);
+            chunk.SetMaterials(_scratchMaterials);
+            chunk.Revision = revision;
+            chunk.PaintedFrame = _frame;
+            PaintCount++;
+        }
+
+        /// <summary>Schová čtverce mimo výřez; nad stropem vrátí do poolu ty nejdéle neviděné.</summary>
+        private void HideAndEvict()
+        {
+            _evict.Clear();
+            foreach (var pair in _chunks)
+            {
+                if (pair.Value.SeenFrame != _frame)
+                {
+                    pair.Value.Hide();
+                    _evict.Add(pair.Key);
+                }
+            }
+
+            int excess = _chunks.Count - _maxChunks;
+            if (excess <= 0)
+            {
+                return;
+            }
+
+            _evict.Sort(_bySeen);
+            for (int i = 0; i < _evict.Count && i < excess; i++)
+            {
+                var chunk = _chunks[_evict[i]];
+                _chunks.Remove(_evict[i]);
+                chunk.Mesh.Clear();
+                _pool.Push(chunk);
+            }
+        }
+
+        private float Distance(Chunk chunk) => (new Vector2(chunk.X, chunk.Y) - _viewCenter).sqrMagnitude;
+
+        private static int FloorDiv(int value, int divisor) =>
+            value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
+
+        private sealed class Chunk
+        {
+            private readonly GameObject _gameObject;
+            private readonly MeshRenderer _renderer;
+            private readonly List<Material> _current = new List<Material>();
+
+            public Chunk(Transform root, string sortingLayer, int sortingOrder)
+            {
+                _gameObject = new GameObject("Chunk");
+                _gameObject.transform.SetParent(root, worldPositionStays: false);
+                Mesh = new Mesh { name = "CivDle chunk", hideFlags = HideFlags.DontSave };
+                Mesh.MarkDynamic();
+                _gameObject.AddComponent<MeshFilter>().sharedMesh = Mesh;
+                _renderer = _gameObject.AddComponent<MeshRenderer>();
+                _renderer.sortingLayerName = sortingLayer;
+                _renderer.sortingOrder = sortingOrder;
+                _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _renderer.receiveShadows = false;
+            }
+
+            public Mesh Mesh { get; }
+
+            public int X { get; private set; }
+
+            public int Y { get; private set; }
+
+            public long Revision { get; set; } = long.MinValue;
+
+            public int PaintedFrame { get; set; }
+
+            public int SeenFrame { get; set; }
+
+            public int Quads { get; set; }
+
+            public void Place(int x, int y, int tiles)
+            {
+                X = x;
+                Y = y;
+                Revision = long.MinValue;
+                _gameObject.name = $"Chunk {x},{y}";
+                _gameObject.transform.localPosition = new Vector3(x * tiles, -(y + 1) * tiles, 0f);
+            }
+
+            /// <summary>Materiály podsítí — přepisují se jen při změně (přiřazení pole alokuje).</summary>
+            public void SetMaterials(List<Material> materials)
+            {
+                bool same = materials.Count == _current.Count;
+                for (int i = 0; same && i < materials.Count; i++)
+                {
+                    same = materials[i] == _current[i];
+                }
+
+                if (same)
+                {
+                    return;
+                }
+
+                _current.Clear();
+                _current.AddRange(materials);
+                _renderer.sharedMaterials = materials.ToArray();
+            }
+
+            public void Show()
+            {
+                if (!_gameObject.activeSelf)
+                {
+                    _gameObject.SetActive(true);
+                }
+            }
+
+            public void Hide()
+            {
+                if (_gameObject.activeSelf)
+                {
+                    _gameObject.SetActive(false);
+                }
+            }
+
+            public void Destroy()
+            {
+                UnityObjects.Release(Mesh);
+                UnityObjects.Release(_gameObject);
+            }
+        }
+    }
+}

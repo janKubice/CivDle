@@ -26,6 +26,17 @@ namespace CivDle.World
             new Color32(color.R, color.G, color.B, (byte)Mathf.Clamp((int)(color.A * alpha), 0, 255));
 
         /// <summary>
+        /// Barva pro vrcholy sítě. Projekt kreslí v lineárním prostoru: textury
+        /// (sRGB) i <c>SpriteRenderer.color</c> převádí Unity sám, barvy vrcholů
+        /// ne — barva z kresby (sRGB) se musí převést tady. Krytí zůstává.
+        /// </summary>
+        public static Color Linear(Color32 color)
+        {
+            Color gamma = color;
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? gamma.linear : gamma;
+        }
+
+        /// <summary>
         /// Postaví sprite (pivot vlevo dole, 1 jednotka = 1 pixel spritu) na
         /// obdélník ve world pixelech. <paramref name="parentOrigin"/> je pozice
         /// rodiče v Unity, ke které je transform relativní.
