@@ -77,6 +77,16 @@ public static class BuildingGeometry
     }
 
     /// <summary>
+    /// Budova pod dlaždicí tak, jak ji hráč <b>vidí</b>: napřed fasáda vysoké
+    /// budovy, která sem sahá obrazem (<see cref="TryPickTall"/>), pak budova,
+    /// které dlaždice patří. Totéž dělal MonoGame <c>TryPickBuilding</c>.
+    /// </summary>
+    public static bool TryPick(
+        Simulation simulation, GameContent content, int tileX, int tileY, int maxVisualHeight, out int buildingIndex) =>
+        TryPickTall(simulation, content, tileX, tileY, maxVisualHeight, out buildingIndex)
+        || simulation.TryGetBuildingAt(tileX, tileY, out buildingIndex);
+
+    /// <summary>
     /// Odráží se budova ve vodě? Tedy dotýká se <b>spodní</b> hranou vodní
     /// dlaždice?
     ///

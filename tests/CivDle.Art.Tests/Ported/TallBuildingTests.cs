@@ -106,6 +106,20 @@ public class TallBuildingTests
     }
 
     [Fact]
+    public void ClickingAFootprintPicksItsBuilding()
+    {
+        // Obyčejná budova bez přerůstání: výběr padá na dotaz na dlaždici.
+        var (sim, content) = NewWorld();
+        int house = content.Buildings.IndexOf("house");
+        int index = sim.DebugBuildNearCity(house);
+        var building = sim.Buildings[index];
+
+        Assert.True(BuildingGeometry.TryPick(
+            sim, content, building.X, building.Y, BuildingGeometry.MaxVisualHeight(content), out int picked));
+        Assert.Equal(index, picked);
+    }
+
+    [Fact]
     public void TheContentActuallyHasSomethingTall()
     {
         // Kdyby žádná budova výšku neměla, byla by celá tahle cesta mrtvý kód.
