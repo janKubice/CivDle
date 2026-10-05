@@ -1,16 +1,19 @@
 #nullable enable
 using System;
 using CivDle.Art;
+using CivDle.Core.Content;
 using CivDle.Core.Sim;
 using CivDle.Logic.Scene;
 using CivDle.World.Aggregate;
 using CivDle.World.Buildings;
 using CivDle.World.Ground;
+using CivDle.World.Labels;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
 using CivDle.World.Terrain;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace CivDle.World
 {
@@ -38,7 +41,11 @@ namespace CivDle.World
         /// <param name="atlas">Sprity v texturách (sdílené celou hrou).</param>
         /// <param name="materials">Materiály sítí (sdílené celou hrou).</param>
         /// <param name="parent">Rodič všech objektů světa ve scéně.</param>
-        public WorldPresenter(Simulation simulation, SpriteCatalog sprites, RuntimeSpriteAtlas atlas, WorldMaterials materials, Transform parent)
+        /// <param name="labelLayer">Vrstva UI pro popisky; <c>null</c> = bez popisků (testy bez UI).</param>
+        /// <param name="loc">Texty popisků (s <paramref name="labelLayer"/>).</param>
+        public WorldPresenter(
+            Simulation simulation, SpriteCatalog sprites, RuntimeSpriteAtlas atlas, WorldMaterials materials, Transform parent,
+            VisualElement? labelLayer = null, Localization? loc = null)
         {
             _root = new GameObject("World").transform;
             _root.SetParent(parent, worldPositionStays: false);
@@ -49,9 +56,13 @@ namespace CivDle.World
             Ground = new GroundSync(content, simulation.Seed, sprites, Child("Ground"), _batch, materials);
             Props = new PropSync(content, sprites, Child("Props"), _batch, materials);
             Roads = new RoadSync(content, Child("Roads"), SortingLayers.Roads, _batch, materials);
-            Buildings = new BuildingSync(content, atlas, Child("Buildings"));
+            Buildings = new BuildingSync(content, atlas, Child("Buildings"), _batch, materials);
             Overlays = new OverlaySync(content, sprites, Child("Overlays"), _batch, materials);
             Aggregate = new AggregateViewSync(content, Child("Aggregate"), materials);
+            if (labelLayer != null && loc != null)
+            {
+                Labels = new LabelSync(content, loc, atlas, labelLayer);
+            }
         }
 
         /// <summary>Které překryvy hráč zapnul (nastavuje ovládání).</summary>
@@ -71,9 +82,13 @@ namespace CivDle.World
 
         public AggregateViewSync Aggregate { get; }
 
+        /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
+        public LabelSync? Labels { get; }
+
         /// <summary>Srovná svět s kamerou; volat jednou za snímek po posunu simulace.</summary>
         /// <param name="deltaTime">Skutečný čas od minula (animace běží i při pauze).</param>
-        public void Present(Simulation simulation, Camera2D camera, float deltaTime)
+        /// <param name="uiScale">Měřítko UI (pixely obrazovky na pixely panelu) pro popisky.</param>
+        public void Present(Simulation simulation, Camera2D camera, float deltaTime, float uiScale = 1f)
         {
             _time += deltaTime;
             OverlayState.Advance(deltaTime);
@@ -98,6 +113,8 @@ namespace CivDle.World
             {
                 Aggregate.Present(simulation, camera, DayNightCycle.NightFactor(simulation.TimeOfDay01));
             }
+
+            Labels?.Present(simulation, camera, uiScale);
         }
 
         public void Dispose()
@@ -109,6 +126,7 @@ namespace CivDle.World
             Buildings.Dispose();
             Overlays.Dispose();
             Aggregate.Dispose();
+            Labels?.Dispose();
             UnityObjects.Release(_root.gameObject);
         }
 

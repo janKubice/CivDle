@@ -8,6 +8,7 @@ using CivDle.Core.Content.Mods;
 using CivDle.Core.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace CivDle.App
 {
@@ -27,6 +28,10 @@ namespace CivDle.App
     public sealed class GameBootstrap : MonoBehaviour
     {
         private const string GameSceneName = "Game";
+
+        /// <summary>Panel UI Toolkit (asset z <c>Assets/CivDle/UI</c>, přiřadí ho nastavení projektu).</summary>
+        [SerializeField]
+        private PanelSettings? _panelSettings;
 
         private GameServices? _services;
 
@@ -54,8 +59,18 @@ namespace CivDle.App
                 return;
             }
 
-            var launch = ChooseLaunch(_services, commandLine);
             DontDestroyOnLoad(gameObject);
+            _services.Settings.ApplyToGame(window: !commandLine.IsAutomated);
+            if (_panelSettings != null)
+            {
+                _services.AttachUi(new UiHost(_panelSettings, transform, _services.Settings));
+            }
+            else
+            {
+                Debug.LogWarning("CivDle: Boot nemá panel UI — spusť CivDle ▸ Nastavit projekt.");
+            }
+
+            var launch = ChooseLaunch(_services, commandLine);
             var loading = SceneManager.LoadSceneAsync(GameSceneName);
             if (loading == null)
             {
@@ -131,6 +146,8 @@ namespace CivDle.App
 
             Debug.LogError($"CivDle: scéna '{GameSceneName}' nemá kořen s IGameSceneEntry — spusť CivDle ▸ Nastavit projekt.");
         }
+
+        private void Update() => _services?.Ui?.Update();
 
         private void OnDestroy() => _services?.Dispose();
 

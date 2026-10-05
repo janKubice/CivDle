@@ -35,7 +35,7 @@ namespace CivDle.Tests.PlayMode
         public IEnumerator AnArchivedCityLoadsAndRenders()
         {
             var services = GameBootstrap.CreateServices(ContentPaths.Resolve(), CommandLine.Parse(Array.Empty<string>()));
-            string archive = Path.Combine(services.Paths.ProfileDirectory, "saves", "archiv");
+            string archive = Path.Combine(services.Paths.PlayerProfileDirectory, "saves", "archiv");
             string save = Directory.Exists(archive)
                 ? Directory.GetFiles(archive, "*.civdle").OrderByDescending(f => new FileInfo(f).Length).FirstOrDefault()
                 : null;

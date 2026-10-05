@@ -1,0 +1,118 @@
+#nullable enable
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace CivDle.App
+{
+    /// <summary>
+    /// Jeden panel UI Toolkit přes celou hru (docs/unity/02-architektura.md §8)
+    /// s pevnými vrstvami zdola nahoru: popisky světa → HUD → obrazovky →
+    /// vyskakovací (tooltipy, toasty).
+    ///
+    /// <para>Žije na objektu kompozičního kořene (<c>DontDestroyOnLoad</c>),
+    /// takže menu i hra kreslí do téhož panelu a přechod scén UI neblikne.
+    /// Panel je kopie assetu — měřítko se mění za běhu a asset v editoru
+    /// nesmí zůstat přepsaný.</para>
+    ///
+    /// <para><b>Měřítko</b> = <c>GameSettings.UiScaleFor(výška okna)</c>, jako
+    /// MonoGame verze: obnoví se při změně nastavení i velikosti okna.</para>
+    /// </summary>
+    public sealed class UiHost : IDisposable
+    {
+        private readonly GameObject _gameObject;
+        private readonly PanelSettings _panel;
+        private readonly SettingsService _settings;
+        private int _height;
+
+        public UiHost(PanelSettings template, Transform parent, SettingsService settings)
+        {
+            _settings = settings;
+            _panel = UnityEngine.Object.Instantiate(template);
+            _panel.name = "CivDle UI (runtime)";
+            _gameObject = new GameObject("UI");
+            _gameObject.transform.SetParent(parent, worldPositionStays: false);
+            var document = _gameObject.AddComponent<UIDocument>();
+            document.panelSettings = _panel;
+            Root = document.rootVisualElement;
+            Root.pickingMode = PickingMode.Ignore;
+            Root.AddToClassList("civ-root");
+
+            WorldLabels = Layer("world-labels", picking: false);
+            Hud = Layer("hud", picking: false);
+            Screens = Layer("screens", picking: false);
+            Popups = Layer("popups", picking: false);
+
+            settings.Changed += _ => Rescale(force: true);
+            Rescale(force: true);
+        }
+
+        /// <summary>Kořen panelu.</summary>
+        public VisualElement Root { get; }
+
+        /// <summary>Popisky světa (jména sídel, čtvrtí) — nikdy nechytají myš.</summary>
+        public VisualElement WorldLabels { get; }
+
+        /// <summary>HUD hry (pruh surovin, nabídky, cíle).</summary>
+        public VisualElement Hud { get; }
+
+        /// <summary>Obrazovky (menu, nastavení, dialogy).</summary>
+        public VisualElement Screens { get; }
+
+        /// <summary>Tooltipy, toasty, oslavy — nad vším.</summary>
+        public VisualElement Popups { get; }
+
+        /// <summary>Měřítko panelu (pixely UI → pixely obrazovky).</summary>
+        public float Scale => _panel.scale;
+
+        /// <summary>Je kurzor nad prvkem UI, který chytá myš? (Vstup do světa pak nejde.)</summary>
+        public bool IsPointerOverUi(Vector2 screenPosition)
+        {
+            var panel = Root.panel;
+            if (panel == null)
+            {
+                return false;
+            }
+
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            var picked = panel.Pick(point);
+            return picked != null && picked != Root && !IsLayer(picked);
+        }
+
+        /// <summary>Obnoví měřítko, když se změnila výška okna; volat jednou za snímek.</summary>
+        public void Update() => Rescale(force: false);
+
+        public void Dispose()
+        {
+            UnityEngine.Object.Destroy(_gameObject);
+            UnityEngine.Object.Destroy(_panel);
+        }
+
+        private void Rescale(bool force)
+        {
+            int height = Screen.height;
+            if (!force && height == _height)
+            {
+                return;
+            }
+
+            _height = height;
+            _panel.scale = _settings.Current.UiScaleFor(height);
+        }
+
+        private bool IsLayer(VisualElement element) =>
+            element == WorldLabels || element == Hud || element == Screens || element == Popups;
+
+        private VisualElement Layer(string name, bool picking)
+        {
+            var layer = new VisualElement { name = name, pickingMode = picking ? PickingMode.Position : PickingMode.Ignore };
+            layer.style.position = Position.Absolute;
+            layer.style.left = 0;
+            layer.style.top = 0;
+            layer.style.right = 0;
+            layer.style.bottom = 0;
+            Root.Add(layer);
+            return layer;
+        }
+    }
+}

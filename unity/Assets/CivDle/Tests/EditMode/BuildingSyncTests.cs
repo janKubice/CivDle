@@ -25,6 +25,7 @@ namespace CivDle.Tests.EditMode
         private GameContent _content = null!;
         private SpriteCatalog _sprites = null!;
         private RuntimeSpriteAtlas _atlas = null!;
+        private CivDle.World.Meshes.WorldMaterials _materials = null!;
         private Transform _root = null!;
 
         [OneTimeSetUp]
@@ -33,10 +34,15 @@ namespace CivDle.Tests.EditMode
             _content = new ContentLoader().LoadFrom(DataDirectory);
             _sprites = new SpriteCatalog(_content.Fauna, _content.Buildings.All);
             _atlas = new RuntimeSpriteAtlas(_sprites);
+            _materials = new CivDle.World.Meshes.WorldMaterials();
         }
 
         [OneTimeTearDown]
-        public void ReleaseAtlas() => _atlas.Dispose();
+        public void ReleaseAtlas()
+        {
+            _materials.Dispose();
+            _atlas.Dispose();
+        }
 
         [SetUp]
         public void CreateRoot() => _root = new GameObject("Buildings test").transform;
@@ -50,7 +56,7 @@ namespace CivDle.Tests.EditMode
             var sim = NewWorld();
             int house = HouseIndex();
             int[] placed = { sim.DebugBuildNearCity(house), sim.DebugBuildNearCity(house), sim.DebugBuildNearCity(house) };
-            var sync = new BuildingSync(_content, _atlas, _root);
+            var sync = new BuildingSync(_content, _atlas, _root, new CivDle.World.Meshes.QuadBatch(_atlas), _materials);
             try
             {
                 sync.Present(sim, CameraOnCity(sim, zoom: 1.6f), 0.016f);
@@ -81,7 +87,7 @@ namespace CivDle.Tests.EditMode
                 sim.DebugBuildNearCity(house);
             }
 
-            var sync = new BuildingSync(_content, _atlas, _root);
+            var sync = new BuildingSync(_content, _atlas, _root, new CivDle.World.Meshes.QuadBatch(_atlas), _materials);
             try
             {
                 var camera = CameraOnCity(sim, zoom: 1.6f);
@@ -119,7 +125,7 @@ namespace CivDle.Tests.EditMode
             int first = sim.DebugBuildNearCity(house);
             int second = sim.DebugBuildNearCity(house);
             var survivor = sim.Buildings[second];
-            var sync = new BuildingSync(_content, _atlas, _root);
+            var sync = new BuildingSync(_content, _atlas, _root, new CivDle.World.Meshes.QuadBatch(_atlas), _materials);
             try
             {
                 var camera = CameraOnCity(sim, zoom: 1.6f);
@@ -142,18 +148,15 @@ namespace CivDle.Tests.EditMode
         {
             var sim = NewWorld();
             int house = HouseIndex();
-            int index = sim.DebugBuildNearCity(house); // napřed postavit — Buildings je span s délkou z doby čtení
-            var building = sim.Buildings[index];
-            var sync = new BuildingSync(_content, _atlas, _root);
+            sim.DebugBuildNearCity(house);
+            var sync = new BuildingSync(_content, _atlas, _root, new CivDle.World.Meshes.QuadBatch(_atlas), _materials);
             try
             {
-                // Mezi prahem pohledu z výšky a prahem spritů: jen barva z mapColor.
+                // Mezi prahem pohledu z výšky a prahem spritů: obdélníky v síti, žádné pohledy.
                 float distant = (WorldLod.AggregateZoom + DetailLevel.BuildingSprites) * 0.5f;
                 sync.Present(sim, CameraOnCity(sim, distant), 0.016f);
-                var body = sync.PlayerViewAt(building.X, building.Y)!.BodyRenderer!;
-                Assert.AreSame(_atlas.Pixel, body.sprite);
-                var color = _content.Buildings[house].MapColor;
-                Assert.AreEqual(new Color32(color.R, color.G, color.B, 255), (Color32)body.color);
+                Assert.AreEqual(0, sync.ActiveCount, "z dálky žádné pohledy budov");
+                Assert.That(sync.Blocks.VisibleQuads, Is.GreaterThanOrEqualTo(1), "obdélník budovy v síti");
 
                 // Pod prahem přebírá pohled z výšky.
                 sync.Present(sim, CameraOnCity(sim, WorldLod.AggregateZoom * 0.9f), 0.016f);
@@ -183,7 +186,7 @@ namespace CivDle.Tests.EditMode
             Assert.That(index, Is.GreaterThanOrEqualTo(0), "staveniště se musí vejít");
             var site = sim.Buildings[index];
             Assert.IsFalse(site.IsComplete, $"{def.Id} se musí stavět");
-            var sync = new BuildingSync(_content, _atlas, _root);
+            var sync = new BuildingSync(_content, _atlas, _root, new CivDle.World.Meshes.QuadBatch(_atlas), _materials);
             try
             {
                 sync.Present(sim, CameraOnCity(sim, 1.6f, site.X, site.Y), 0.016f);

@@ -41,6 +41,7 @@ namespace CivDle.Editor
             ApplyRendering();
             EnsureSortingLayers();
             EnsureAlwaysIncludedShaders();
+            EnsureUiAssets();
             EnsureScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("CivDle: nastavení projektu použito.");
@@ -247,6 +248,43 @@ namespace CivDle.Editor
             graphics.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>Složka UI assetů (téma, panel, později UXML a USS).</summary>
+        public const string UiFolder = "Assets/CivDle/UI";
+
+        /// <summary>Panel UI Toolkit, který dostane kompoziční kořen.</summary>
+        public const string PanelPath = UiFolder + "/CivDlePanel.asset";
+
+        private const string ThemePath = UiFolder + "/CivDleTheme.tss";
+
+        /// <summary>
+        /// Téma (výchozí běhové téma Unity + styly hry) a panel UI Toolkit.
+        /// Panel kreslí v konstantních pixelech — měřítko nastavuje hra podle
+        /// nastavení hráče, stejně jako MonoGame verze.
+        /// </summary>
+        private static void EnsureUiAssets()
+        {
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "CivDle", "UI"));
+            string themeFile = Path.Combine(Application.dataPath, "..", ThemePath);
+            if (!File.Exists(themeFile))
+            {
+                File.WriteAllText(themeFile, "@import url(\"unity-theme://default\");" + System.Environment.NewLine);
+                AssetDatabase.ImportAsset(ThemePath);
+            }
+
+            var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(PanelPath);
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                AssetDatabase.CreateAsset(panel, PanelPath);
+            }
+
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(ThemePath);
+            panel.scaleMode = UnityEngine.UIElements.PanelScaleMode.ConstantPixelSize;
+            panel.scale = 1f;
+            panel.clearColor = false;
+            EditorUtility.SetDirty(panel);
+        }
+
         private static long StableId(string name)
         {
             uint hash = 2166136261;
@@ -279,6 +317,7 @@ namespace CivDle.Editor
                 if (name == "Boot")
                 {
                     changed |= EnsureRoot<GameBootstrap>("GameBootstrap");
+                    changed |= AssignPanel(Object.FindAnyObjectByType<GameBootstrap>());
                 }
                 else if (name == "Game")
                 {
@@ -294,6 +333,22 @@ namespace CivDle.Editor
             EditorBuildSettings.scenes = Scenes
                 .Select(name => new EditorBuildSettingsScene($"{ScenesFolder}/{name}.unity", enabled: true))
                 .ToArray();
+        }
+
+        /// <summary>Dá kořeni Boot panel UI; vrací, jestli se něco změnilo.</summary>
+        private static bool AssignPanel(GameBootstrap bootstrap)
+        {
+            var serialized = new SerializedObject(bootstrap);
+            var field = serialized.FindProperty("_panelSettings");
+            var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(PanelPath);
+            if (field.objectReferenceValue == panel)
+            {
+                return false;
+            }
+
+            field.objectReferenceValue = panel;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return true;
         }
 
         /// <summary>Založí kořenový objekt s komponentou, pokud ve scéně chybí; vrací, jestli něco přidal.</summary>

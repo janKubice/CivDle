@@ -23,6 +23,7 @@ namespace CivDle.App
         private readonly Camera2D _camera = new Camera2D();
         private SimulationRunner? _runner;
         private WorldPresenter? _world;
+        private GameServices? _services;
         private Camera? _unityCamera;
         private bool _entered;
 
@@ -36,7 +37,10 @@ namespace CivDle.App
             // Kolonie má budovy, které knihovna kreslí z dat až při vstupu na svět.
             services.Sprites.EnsureContent(simulation.Content);
             services.Atlas.Sync();
-            _world = new WorldPresenter(simulation, services.Sprites, services.Atlas, services.Materials, transform);
+            _services = services;
+            _world = new WorldPresenter(
+                simulation, services.Sprites, services.Atlas, services.Materials, transform,
+                services.Ui?.WorldLabels, services.Loc);
 
             // Pohled na město (u nové hry na místo startu), přiblížení jako MonoGame verze.
             _camera.SetViewport(Screen.width, Screen.height);
@@ -91,7 +95,8 @@ namespace CivDle.App
         }
 
         /// <summary>Srovná svět s kamerou (jednou za snímek).</summary>
-        private void PresentWorld(float deltaTime) => _world?.Present(_runner!.Simulation, _camera, deltaTime);
+        private void PresentWorld(float deltaTime) =>
+            _world?.Present(_runner!.Simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f);
 
         /// <summary>
         /// Vyrenderuje svět do textury v <b>jejím</b> rozlišení — výřez se počítá

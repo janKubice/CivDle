@@ -29,6 +29,8 @@ namespace CivDle.App
             Atlas = new RuntimeSpriteAtlas(sprites);
             Materials = new WorldMaterials();
             Saves = new SaveStore(paths.MainSavePath);
+            Settings = new SettingsService(paths, content);
+            Loc = new Localization(content.Languages, Settings.Current.Language);
         }
 
         /// <summary>Kde leží data, mody a profil.</summary>
@@ -59,9 +61,22 @@ namespace CivDle.App
         /// <summary>Hlavní slot savu.</summary>
         public SaveStore Saves { get; }
 
+        /// <summary>Nastavení hráče (jazyk, okno, detail, ovládání…).</summary>
+        public SettingsService Settings { get; }
+
+        /// <summary>Texty v jazyce hráče (z jádra, stejné klíče jako MonoGame verze).</summary>
+        public Localization Loc { get; }
+
+        /// <summary>Vrstvy UI (UI Toolkit); <c>null</c>, dokud je nepřipojí Boot (testy bez UI).</summary>
+        public UiHost? Ui { get; private set; }
+
+        /// <summary>Připojí UI — volá kompoziční kořen, jakmile má panel.</summary>
+        public void AttachUi(UiHost ui) => Ui = ui;
+
         /// <summary>Uvolní textury atlasu (konec hry, konec testu).</summary>
         public void Dispose()
         {
+            Ui?.Dispose();
             Materials.Dispose();
             Atlas.Dispose();
         }

@@ -18,14 +18,22 @@ namespace CivDle.App
     /// <c>%APPDATA%\CivDle</c>, ne v <c>Application.persistentDataPath</c> —
     /// jinak by hráčům osiřely savy z MonoGame verze a Steam Cloud by hledal
     /// jinde.</para>
+    ///
+    /// <para><b>V editoru se do skutečného profilu nezapisuje:</b> nastavení,
+    /// savy a logy jdou do <c>&lt;repo&gt;/dist/unity/editor-profile</c>
+    /// (<see cref="ProfileDirectory"/>). Skutečný profil hráče
+    /// (<see cref="PlayerProfileDirectory"/>) se v editoru jen čte — testy si
+    /// z něj berou archivovaná města, nastavení se z něj převezme jako výchozí.
+    /// Hotová hra má obě cesty stejné.</para>
     /// </summary>
     public sealed class ContentPaths
     {
-        public ContentPaths(string dataDirectory, string modsDirectory, string profileDirectory)
+        public ContentPaths(string dataDirectory, string modsDirectory, string profileDirectory, string? playerProfileDirectory = null)
         {
             DataDirectory = dataDirectory;
             ModsDirectory = modsDirectory;
             ProfileDirectory = profileDirectory;
+            PlayerProfileDirectory = playerProfileDirectory ?? profileDirectory;
         }
 
         /// <summary>Složka s JSON definicemi obsahu.</summary>
@@ -34,8 +42,14 @@ namespace CivDle.App
         /// <summary>Složka s mody.</summary>
         public string ModsDirectory { get; }
 
-        /// <summary>Profil hráče: nastavení, savy, crash.log.</summary>
+        /// <summary>Kam hra zapisuje: nastavení, savy, crash.log (v editoru mimo skutečný profil).</summary>
         public string ProfileDirectory { get; }
+
+        /// <summary>Skutečný profil hráče (<c>%APPDATA%\CivDle</c>) — v editoru jen ke čtení.</summary>
+        public string PlayerProfileDirectory { get; }
+
+        /// <summary>Soubor nastavení.</summary>
+        public string SettingsPath => Path.Combine(ProfileDirectory, "settings.json");
 
         /// <summary>Hlavní slot savu.</summary>
         public string MainSavePath => Path.Combine(ProfileDirectory, "saves", "save.civdle");
@@ -49,10 +63,13 @@ namespace CivDle.App
                 ? Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."))
                 : Path.GetDirectoryName(Application.dataPath) ?? ".";
 
-            string profile = Path.Combine(
+            string player = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CivDle");
+            string profile = Application.isEditor
+                ? Path.Combine(root, "dist", "unity", "editor-profile")
+                : player;
 
-            return new ContentPaths(Path.Combine(root, "data"), Path.Combine(root, "mods"), profile);
+            return new ContentPaths(Path.Combine(root, "data"), Path.Combine(root, "mods"), profile, player);
         }
     }
 }

@@ -25,6 +25,16 @@ namespace CivDle.World
             camera.orthographicSize = logic.ViewportHeight / (2f * logic.Zoom * TileSpace.PixelsPerTile);
         }
 
+        /// <summary>
+        /// Dlaždice pod bodem obrazovky Unity (Y nahoru, např. pozice myši) —
+        /// pro výběr budovy a nástroje (výběr samotný: <c>BuildingGeometry.TryPick</c>).
+        /// </summary>
+        public static Vector2Int TileUnderScreen(Camera2D logic, Vector2 unityScreen)
+        {
+            var screen = TileSpace.FromUnityScreen(unityScreen, logic.ViewportHeight);
+            return TileSpace.TileAtWorldPixels(logic.ScreenToWorld(screen));
+        }
+
         /// <summary>Viditelné dlaždice (včetně okrajových) — pro synchronizaci pohledů jen u kamery.</summary>
         public static RectInt VisibleTiles(Camera2D logic)
         {

@@ -231,6 +231,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ba2dcfafb528544ca429d6486309e85, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CivDle.App::CivDle.App.GameBootstrap
+  _panelSettings: {fileID: 11400000, guid: acd4940f4b2f71448b47572f4a820fc0, type: 2}
 --- !u!4 &1574566301
 Transform:
   m_ObjectHideFlags: 0

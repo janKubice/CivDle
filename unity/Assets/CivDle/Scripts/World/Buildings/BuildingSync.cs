@@ -1,9 +1,11 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using CivDle.Art.Scene;
 using CivDle.Core.Content;
 using CivDle.Core.Sim;
 using CivDle.Logic.Scene;
+using CivDle.World.Meshes;
 using UnityEngine;
 
 namespace CivDle.World.Buildings
@@ -24,6 +26,10 @@ namespace CivDle.World.Buildings
     /// Hráčovy budovy a cizí města mají každé svůj slovník.</description></item>
     /// <item><description><b>Pool:</b> co odjede z obrazu, vrátí se do poolu
     /// (nejvýš <see cref="MaxPooled"/>), nové budovy si z něj berou.</description></item>
+    /// <item><description><b>Z dálky</b> (pod <c>DetailLevel.BuildingSprites</c>)
+    /// jsou budovy jen barevné obdélníky — kreslí je síť po čtvercích
+    /// (<see cref="BuildingBlockPainter"/>) místo tisíců objektů; pohledy se
+    /// vrátí do poolu.</description></item>
     /// <item><description>Pod <see cref="WorldLod.AggregateZoom"/> se nekreslí
     /// nic — město přebírá pohled z výšky.</description></item>
     /// </list>
@@ -48,6 +54,8 @@ namespace CivDle.World.Buildings
         private readonly Stack<BuildingView> _pool = new Stack<BuildingView>();
         private readonly List<int> _visible = new List<int>();
         private readonly List<long> _evict = new List<long>();
+        private readonly ChunkMeshLayer _blocks;
+        private readonly BlockChunks _blockChunks;
 
         private int _frame;
         private float _time;
@@ -55,13 +63,20 @@ namespace CivDle.World.Buildings
         /// <param name="content">Obsah světa, jehož simulace se bude kreslit.</param>
         /// <param name="atlas">Atlas spritů (sdílený pro celou hru).</param>
         /// <param name="root">Rodič pohledů ve scéně.</param>
-        public BuildingSync(GameContent content, RuntimeSpriteAtlas atlas, Transform root)
+        /// <param name="batch">Sdílený sběrač sítí (obdélníky z dálky).</param>
+        /// <param name="materials">Materiály sítí.</param>
+        public BuildingSync(GameContent content, RuntimeSpriteAtlas atlas, Transform root, QuadBatch batch, WorldMaterials materials)
         {
             _content = content;
             _root = root;
             _context = new BuildingDrawContext(content, atlas);
             _maxVisualHeight = BuildingGeometry.MaxVisualHeight(content);
+            _blockChunks = new BlockChunks(new BuildingBlockPainter(content));
+            _blocks = new ChunkMeshLayer("Building blocks", root, SortingLayers.Objects, 0, chunkTiles: 32, maxChunks: 256, batch, materials);
         }
+
+        /// <summary>Budovy z dálky jako síť obdélníků (testy, diagnostika).</summary>
+        public ChunkMeshLayer Blocks => _blocks;
 
         /// <summary>Pohledy právě ve scéně (hráčovy i cizí).</summary>
         public int ActiveCount => _player.Count + _foreign.Count;
@@ -82,16 +97,29 @@ namespace CivDle.World.Buildings
             _time += deltaTime;
             _frame++;
 
-            if (!WorldLod.ShowsIndividuals(camera.Zoom))
+            bool individuals = WorldLod.ShowsIndividuals(camera.Zoom);
+            if (!individuals || camera.Zoom < DetailLevel.BuildingSprites)
             {
                 ReleaseUnseen(_player);
                 ReleaseUnseen(_foreign);
+                if (individuals)
+                {
+                    // Při oddálení jsou budovy pár pixelů velké: sprite ani stín
+                    // nejsou k rozeznání — barevné obdélníky v síti po čtvercích.
+                    _blockChunks.Prepare(simulation);
+                    long revision = unchecked(simulation.BuildingRevision * 31 + simulation.NpcBuildings.Length);
+                    _blocks.Present(CameraRig.VisibleTiles(camera), revision, _blockChunks, budget: 8);
+                }
+                else
+                {
+                    _blocks.Hide();
+                }
+
                 return;
             }
 
-            // Při oddálení jsou budovy pár pixelů velké: sprite ani stín nejsou
-            // k rozeznání a stojí víc rendererů na budovu místo jednoho.
-            _context.BeginFrame(simulation, _time, detailed: camera.Zoom >= DetailLevel.BuildingSprites);
+            _blocks.Hide();
+            _context.BeginFrame(simulation, _time, detailed: true);
 
             var (min, max) = camera.VisibleWorldBounds();
             int minX = (int)Math.Floor((min.X - MarginPixels) / BuildingGeometry.TileSize);
@@ -148,6 +176,7 @@ namespace CivDle.World.Buildings
 
         public void Dispose()
         {
+            _blocks.Dispose();
             foreach (var view in _player.Values)
             {
                 view.Destroy();
@@ -196,6 +225,19 @@ namespace CivDle.World.Buildings
             }
 
             return view.Reflects;
+        }
+
+        private sealed class BlockChunks : IChunkPainter
+        {
+            private readonly BuildingBlockPainter _painter;
+            private Simulation? _simulation;
+
+            public BlockChunks(BuildingBlockPainter painter) => _painter = painter;
+
+            public void Prepare(Simulation simulation) => _simulation = simulation;
+
+            public void Paint(int minTileX, int minTileY, int tiles, IQuadSink sink) =>
+                _painter.Paint(_simulation!, minTileX, minTileY, tiles, sink);
         }
 
         private BuildingView Acquire(Dictionary<long, BuildingView> views, int x, int y)

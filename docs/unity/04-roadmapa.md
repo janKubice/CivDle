@@ -205,9 +205,26 @@ EditMode testy synchronizátorů a poolů zelené.
 >   prostoru (Unity je sám nepřevádí); míchání průsvitných vrstev v
 >   lineárním prostoru dává o něco světlejší stíny a překryvy než MonoGame
 >   (gamma) — doladí se v kontrolním bodu vzhledu.
+> * **Popisky, výběr, výkon (body 4, 7, 8) — 5. 10. 2026.** Popisky světa
+>   (`LabelSync`: sídla podle hodnosti, čtvrti, cizí města, z výšky populace
+>   a ikony divů) jsou prvky UI Toolkit ve vrstvě panelu — ne TextMeshPro:
+>   jsou v obrazovkových pixelech jako v MonoGame a panel je stejně potřeba
+>   pro HUD. `UiHost` (jeden `UIDocument` přes celou hru, vrstvy popisky →
+>   HUD → obrazovky → vyskakovací), téma a panel zakládá nastavení projektu.
+>   Písmo je zatím výchozí písmo tématu Unity — **Noto Sans čeká na tvůj
+>   souhlas se stažením** (OFL, do repa). Výběr myší: `BuildingGeometry.TryPick`
+>   (fasáda vysoké budovy, pak dlaždice) a `CameraRig.TileUnderScreen`.
+>   V editoru se nastavení a savy zapisují do `dist/unity/editor-profile`,
+>   skutečný profil hráče se jen čte.
+> * **Výkon** (`WorldPerformanceTests`, 22 500 budov, 17 500 silnic, 1920×1080,
+>   CPU): synchronizace 0,4–3,7 ms, render kamery 0,5–8,9 ms; nejtěžší je
+>   přiblížení 1,2 (~3 500 budov s detailem, 11 000 rendererů) — 12,6 ms.
+>   Budovy z dálky (0,5–1) kreslí síť po čtvercích místo pohledů: z 22 000
+>   objektů ~100. Zbývá: ~14 alokací za snímek (výčty měst, znečištění,
+>   značek) — úkol pro F4 „žádné alokace za snímek".
 > * **Testy:** `CivDle.Art.Tests` 225 (+ přenesené testy odrazu, vysokých
 >   budov, vzhledu silnic, hrdel a mapy hustoty; malíř silnic, měkký stín,
->   práh pohledu z výšky); Unity EditMode 17/17
+>   práh pohledu z výšky, výběr budovy); Unity EditMode 19/19
 >   (`BuildingSyncTests`: pohled ke každé budově, pool bez nových objektů,
 >   klíč přežije bourání, obdélníky z dálky, staveniště, přímá alfa,
 >   sněhové čepice, výřezy), PlayMode 2/2 — archivované město (7 445 budov)
