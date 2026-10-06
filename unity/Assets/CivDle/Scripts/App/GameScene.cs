@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections;
+using CivDle.Logic.Input;
 using CivDle.Logic.Scene;
 using CivDle.World;
 using UnityEngine;
@@ -78,7 +79,11 @@ namespace CivDle.App
             }
 
             _runner.Advance(Time.unscaledDeltaTime);
-            DevCameraInput.Update(_camera, Time.unscaledDeltaTime);
+            if (_services != null)
+            {
+                bool overUi = _services.Ui?.IsPointerOverUi(_services.Input.MousePosition) ?? false;
+                CameraControl.Update(_camera, _services.Profile.Keys, _services.Input, _services.Input, Time.unscaledDeltaTime, overUi);
+            }
             _camera.UpdateShake(Time.unscaledDeltaTime);
         }
 

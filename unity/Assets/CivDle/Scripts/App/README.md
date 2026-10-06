@@ -14,5 +14,8 @@ Kompoziční kořen a běh hry (docs/unity/02-architektura.md §6).
 | `CommandLine` | `--smoke-boot`, `--load`, `--new-game`, `--shot` |
 | `SmokeBoot` | kontrola startu: obsah všech světů, sonda determinismu, savy |
 | `Edition` | plná hra / demo (`DEMO`), Steam App ID |
-| `DevCameraInput` | provizorní ovládání kamery (do F3) |
+| `InputService` | vstup za snímek z Input Systemu pro logiku (klávesy podle profilu, myš s Y dolů, kolečko 120 na zub) |
+| `ProfileService` | profil hráče (achievementy, rekordy, přemapování kláves) |
+| `SettingsService` | nastavení hráče (jazyk, okno, detail, stíny) |
+| `UiHost` | jeden panel UI Toolkit přes celou hru s vrstvami |
 | `DevShot` | kontrolní snímek obrazovky (`--shot`) |

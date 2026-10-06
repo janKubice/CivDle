@@ -31,6 +31,7 @@ namespace CivDle.App
             Saves = new SaveStore(paths.MainSavePath);
             Settings = new SettingsService(paths, content);
             Loc = new Localization(content.Languages, Settings.Current.Language);
+            Profile = new ProfileService(paths);
         }
 
         /// <summary>Kde leží data, mody a profil.</summary>
@@ -66,6 +67,12 @@ namespace CivDle.App
 
         /// <summary>Texty v jazyce hráče (z jádra, stejné klíče jako MonoGame verze).</summary>
         public Localization Loc { get; }
+
+        /// <summary>Profil hráče napříč hrami (achievementy, rekordy, přemapování kláves).</summary>
+        public ProfileService Profile { get; }
+
+        /// <summary>Vstup za snímek (klávesnice, myš) — obnovuje ho kompoziční kořen na začátku snímku.</summary>
+        public InputService Input { get; } = new InputService();
 
         /// <summary>Vrstvy UI (UI Toolkit); <c>null</c>, dokud je nepřipojí Boot (testy bez UI).</summary>
         public UiHost? Ui { get; private set; }

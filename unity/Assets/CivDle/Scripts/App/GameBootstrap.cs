@@ -25,6 +25,7 @@ namespace CivDle.App
     /// <para><b>Stav F1:</b> bez menu — hraje se rovnou (<c>--load</c>, jinak
     /// hlavní save, jinak nová hra). Menu přijde ve F3.</para>
     /// </summary>
+    [DefaultExecutionOrder(-1000)] // vstup a UI se obnoví dřív, než se na ně zeptá scéna
     public sealed class GameBootstrap : MonoBehaviour
     {
         private const string GameSceneName = "Game";
@@ -147,7 +148,16 @@ namespace CivDle.App
             Debug.LogError($"CivDle: scéna '{GameSceneName}' nemá kořen s IGameSceneEntry — spusť CivDle ▸ Nastavit projekt.");
         }
 
-        private void Update() => _services?.Ui?.Update();
+        private void Update()
+        {
+            if (_services == null)
+            {
+                return;
+            }
+
+            _services.Input.Update(Screen.height);
+            _services.Ui?.Update();
+        }
 
         private void OnDestroy() => _services?.Dispose();
 

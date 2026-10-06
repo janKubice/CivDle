@@ -65,8 +65,11 @@ namespace CivDle.App
         /// <summary>Měřítko panelu (pixely UI → pixely obrazovky).</summary>
         public float Scale => _panel.scale;
 
-        /// <summary>Je kurzor nad prvkem UI, který chytá myš? (Vstup do světa pak nejde.)</summary>
-        public bool IsPointerOverUi(Vector2 screenPosition)
+        /// <summary>
+        /// Je kurzor nad prvkem UI, který chytá myš? (Vstup do světa pak nejde.)
+        /// Pozice v pixelech okna s Y dolů, jak ji dává <see cref="InputService"/>.
+        /// </summary>
+        public bool IsPointerOverUi(System.Numerics.Vector2 pointer)
         {
             var panel = Root.panel;
             if (panel == null)
@@ -74,7 +77,7 @@ namespace CivDle.App
                 return false;
             }
 
-            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(pointer.X, pointer.Y));
             var picked = panel.Pick(point);
             return picked != null && picked != Root && !IsLayer(picked);
         }
