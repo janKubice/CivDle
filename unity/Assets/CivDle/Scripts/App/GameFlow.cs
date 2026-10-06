@@ -184,7 +184,15 @@ namespace CivDle.App
 
             loading.completed += _ =>
             {
-                var scene = SceneManager.GetSceneByName(name);
+                // Načtená scéna je teď aktivní. Hledat ji podle jména nejde: stejně
+                // pojmenovaná předchozí (třeba ta, ze které se odchází) se ještě
+                // může uvolňovat — a vstup by dostal kořen, který za chvíli zmizí.
+                var scene = SceneManager.GetActiveScene();
+                if (scene.name != name)
+                {
+                    scene = LastLoaded(name);
+                }
+
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     if (enter(root))
@@ -195,6 +203,21 @@ namespace CivDle.App
 
                 Debug.LogError($"CivDle: scéna '{name}' nemá vstupní kořen — spusť CivDle ▸ Nastavit projekt.");
             };
+        }
+
+        /// <summary>Poslední načtená scéna daného jména (záloha, když aktivní je jiná).</summary>
+        private static Scene LastLoaded(string name)
+        {
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.name == name && scene.isLoaded)
+                {
+                    return scene;
+                }
+            }
+
+            return SceneManager.GetSceneByName(name);
         }
     }
 

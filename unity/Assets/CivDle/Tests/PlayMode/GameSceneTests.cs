@@ -49,15 +49,13 @@ namespace CivDle.Tests.PlayMode
             yield return PlayAndShoot(services, GameLaunch.FromSave(loaded, save), "playmode-archive.png", expectBuildings: true);
         }
 
-        private static IEnumerator PlayAndShoot(GameServices services, GameLaunch launch, string fileName, bool expectBuildings)
-        {
-            yield return PlayAndShootScene(services, launch, fileName, expectBuildings);
+        private static IEnumerator PlayAndShoot(GameServices services, GameLaunch launch, string fileName, bool expectBuildings) =>
+            TestRig.Run(PlayAndShootScene(services, launch, fileName, expectBuildings), () => Cleanup(services));
 
-            // Atlas se uvolní až po scéně — jinak by ji ještě jeden LateUpdate
-            // kreslil z uvolněných textur.
-            var empty = SceneManager.CreateScene("Empty after test");
-            SceneManager.SetActiveScene(empty);
-            yield return SceneManager.UnloadSceneAsync("Game");
+        /// <summary>Atlas se uvolní až po scéně — jinak by ji ještě jeden LateUpdate kreslil z uvolněných textur.</summary>
+        private static IEnumerator Cleanup(GameServices services)
+        {
+            yield return TestRig.UnloadGameScenes();
             services.Dispose();
         }
 
