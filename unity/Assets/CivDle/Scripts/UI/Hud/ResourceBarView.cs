@@ -100,10 +100,19 @@ namespace CivDle.UI.Hud
 
         private string _governorTip = string.Empty;
 
-        /// <summary>Zúží lištu podle šířky HUD (volá se při změně velikosti).</summary>
+        /// <summary>
+        /// Šířka lišty podle šířky HUD (volá se při změně velikosti). Pevná, ne
+        /// max-width: zalomení surovin do řádků potřebuje známou šířku, jinak
+        /// layout spočítá výšku pro jeden řádek a druhý leze přes souhrn.
+        /// </summary>
         public void Layout(float hudWidth)
         {
-            _panel.style.maxWidth = Mathf.Max(MinWidth, hudWidth - RightPanelReserve - 10f);
+            if (float.IsNaN(hudWidth) || hudWidth <= 0f)
+            {
+                return;
+            }
+
+            _panel.style.width = Mathf.Max(MinWidth, hudWidth - RightPanelReserve - 10f);
         }
 
         /// <summary>Snímek: dojíždění čísel (reálným časem) a texty.</summary>

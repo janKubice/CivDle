@@ -28,6 +28,14 @@ namespace CivDle.UI.Hud
         private readonly Action<HudScreenButton> _onPressed;
         private readonly VisualElement _panel;
         private readonly Dictionary<HudScreenButton, Entry> _entries = new Dictionary<HudScreenButton, Entry>();
+        private readonly List<VisualElement> _grids = new List<VisualElement>();
+        private readonly List<int> _sectionCounts = new List<int>();
+
+        /// <summary>Šířka jedné buňky mřížky (tlačítko 46 px + mezera 6 px + rezerva).</summary>
+        public const float CellWidth = 53f;
+
+        /// <summary>Kolik ikon je v řadě (4 jako MonoGame; v nízkém okně víc, ať je blok nižší).</summary>
+        public int Columns { get; private set; } = 4;
 
         public ScreenButtonsView(HudContext hud, VisualElement root, HudScreens screens, OverlayToggles toggles, Action<HudScreenButton> onPressed)
         {
@@ -43,6 +51,8 @@ namespace CivDle.UI.Hud
         {
             _panel.Clear();
             _entries.Clear();
+            _grids.Clear();
+            _sectionCounts.Clear();
             var content = _hud.Ui.Content;
             var loc = _hud.Ui.Loc;
             VisualElement? grid = null;
@@ -60,15 +70,53 @@ namespace CivDle.UI.Hud
                     _panel.Add(UiKit.Label(loc[SectionKey(buttonSection)], "civ-section-label"));
                     grid = new VisualElement();
                     grid.AddToClassList("civ-icon-grid");
+                    grid.style.width = Columns * CellWidth;
                     _panel.Add(grid);
+                    _grids.Add(grid);
+                    _sectionCounts.Add(0);
                 }
 
                 var entry = Create(button);
                 grid!.Add(entry.Root);
+                _sectionCounts[_sectionCounts.Count - 1]++;
                 _entries[button] = entry;
             }
 
             Refresh();
+        }
+
+        /// <summary>Přestaví mřížky na jiný počet sloupců (rozvržení pravého sloupce).</summary>
+        public void SetColumns(int columns)
+        {
+            if (columns == Columns)
+            {
+                return;
+            }
+
+            Columns = columns;
+            foreach (var grid in _grids)
+            {
+                grid.style.width = columns * CellWidth;
+            }
+        }
+
+        /// <summary>
+        /// Odhad výšky bloku pro daný počet sloupců (px): řady ikon a nadpisy
+        /// košů. Počítá se z počtů, ne z rozvržení, aby se volba sloupců
+        /// nehoupala mezi dvěma stavy.
+        /// </summary>
+        public float EstimateHeight(int columns)
+        {
+            const float row = 52f;
+            const float label = 26f;
+            const float padding = 24f;
+            float height = padding;
+            foreach (int count in _sectionCounts)
+            {
+                height += label + row * ((count + columns - 1) / columns);
+            }
+
+            return height;
         }
 
         /// <summary>Odznaky, rychlost a zvýraznění zapnutých překryvů (nízká frekvence).</summary>

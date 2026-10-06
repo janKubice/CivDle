@@ -31,10 +31,14 @@ namespace CivDle.UI.Hud
         /// <summary>Jak často se přepisují pomalé řádky (stav světa, odznaky, pokrok cílů).</summary>
         public const float SlowRefreshSeconds = 0.25f;
 
+        private static readonly float[] MinimapScales = { 1f, 0.85f, 0.7f };
+        private static readonly int[] ColumnChoices = { 4, 6, 8 };
+
         private readonly HudContext _hud;
         private readonly HudScreens _screens;
         private readonly VisualElement _root;
         private readonly VisualElement _hudRoot;
+        private readonly VisualElement _screenButtonsPanel;
         private readonly Label _photoHint;
         private readonly ResourceRates _rates;
         private readonly HudLayout _layout;
@@ -66,6 +70,7 @@ namespace CivDle.UI.Hud
             ui.HudLayer.Add(_root);
             UiKit.Localize(_root, ui.Loc, ui.Tooltips);
             _hudRoot = _root.Q<VisualElement>("hud-root");
+            _screenButtonsPanel = _root.Q<VisualElement>("screen-buttons");
             _photoHint = _root.Q<Label>("photo-hint");
             _photoHint.style.display = DisplayStyle.None;
 
@@ -93,8 +98,13 @@ namespace CivDle.UI.Hud
             _legends = new LegendsView(hud, _root, Toggles);
             _hover = new HoverView(_root);
 
-            _root.RegisterCallback<GeometryChangedEvent>(_ => _resources.Layout(_root.layout.width));
-            _worldInfo.Panel.RegisterCallback<GeometryChangedEvent>(_ => _toastsView.PlaceBelow(_worldInfo.Bottom + 8f));
+            _root.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                _resources.Layout(_root.layout.width);
+                LayoutRightColumn();
+            });
+            _worldInfo.Panel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
+            _screenButtonsPanel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
             ui.Loc.LanguageChanged += OnLanguageChanged;
             ui.Settings.Changed += OnSettingsChanged;
 
@@ -367,6 +377,7 @@ namespace CivDle.UI.Hud
             _toolBar.Rebuild();
             _screenButtons.Rebuild(galaxyOpen: false);
             _buildMenu.Refresh();
+            LayoutRightColumn(); // jiný počet odboček = jiná výška bloku
         }
 
         private void RefreshSlow()
@@ -445,6 +456,61 @@ namespace CivDle.UI.Hud
             var info = TileHover.Describe(_hud.Ui.Content, _hud.Ui.Loc, _hud.Simulation, tileX, tileY, _maxVisualHeight);
             var cursor = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(pointer.X, pointer.Y));
             _hover.Show(tileX, tileY, info, cursor, _root.layout.size);
+        }
+
+        /// <summary>
+        /// Pravý sloupec: stav světa nahoře, pod ním zprávy, dole odbočky nad
+        /// minimapou. Když se to pod sebe nevejde (nízké okno, větší písmo),
+        /// odbočky se přesunou vlevo od minimapy a zprávy se odsunou od
+        /// odboček — nic nesmí ležet přes stav světa ani přes jiný panel.
+        /// </summary>
+        private void LayoutRightColumn()
+        {
+            float height = _root.layout.height;
+            float worldBottom = _worldInfo.Bottom;
+            if (float.IsNaN(height) || float.IsNaN(worldBottom) || height <= 0f)
+            {
+                return;
+            }
+
+            const float gap = 8f;
+
+            // Nejdřív plná minimapa a nejméně sloupců odboček; když se mezi stav
+            // světa a minimapu nevejdou, víc sloupců (nižší blok), pak menší minimapa.
+            float minimapScale = 0.7f;
+            int columns = 8;
+            bool fits = false;
+            foreach (float scale in MinimapScales)
+            {
+                float reserve = MinimapView.OuterSize * scale + 18f;
+                foreach (int candidate in ColumnChoices)
+                {
+                    if (worldBottom + gap + _screenButtons.EstimateHeight(candidate) + reserve <= height)
+                    {
+                        minimapScale = scale;
+                        columns = candidate;
+                        fits = true;
+                        break;
+                    }
+                }
+
+                if (fits)
+                {
+                    break;
+                }
+            }
+
+            _minimap.SetScale(minimapScale);
+            _screenButtons.SetColumns(columns);
+            float minimapReserve = MinimapView.OuterSize * minimapScale + 18f;
+            bool buttonsAboveMinimap = fits;
+            _screenButtonsPanel.style.right = buttonsAboveMinimap ? 12f : 12f + MinimapView.OuterSize * minimapScale + 12f;
+            _screenButtonsPanel.style.bottom = buttonsAboveMinimap ? minimapReserve : 12f;
+
+            // Zprávy pod stavem světa u pravého okraje. Když je okno nízké, leží
+            // krátce přes odbočky (kreslí se nad nimi a myš jimi prochází) — odsunuté
+            // vlevo by ležely přes katalog budov uprostřed, a to je horší.
+            _toastsView.Place(worldBottom + gap, 10f);
         }
 
         /// <summary>Zakrývá hru obrazovka, která není překryvem (nastavení, menu)?</summary>

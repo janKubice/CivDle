@@ -36,8 +36,6 @@
             <ui:Label name="cursor" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="toasts" class="civ-toasts" picking-mode="Ignore" />
-
         <ui:VisualElement name="objectives" class="civ-dark-panel civ-objectives" />
 
         <ui:VisualElement name="legends" class="civ-legends" picking-mode="Ignore">
@@ -85,10 +83,14 @@
             <ui:VisualElement name="minimap-view" class="civ-minimap-view" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <!-- Zprávy nad panely (jako MonoGame): krátce mohou ležet přes odbočky, myš jimi prochází. -->
+        <ui:VisualElement name="toasts" class="civ-toasts" picking-mode="Ignore" />
+
         <ui:VisualElement name="moment" class="civ-moment" picking-mode="Ignore">
-            <ui:Label name="moment-title" class="civ-moment-title" />
-            <ui:Label name="moment-subtitle" class="civ-moment-subtitle" />
-            <ui:VisualElement name="moment-line" class="civ-moment-line" />
+            <ui:VisualElement name="moment-box" class="civ-moment-box" picking-mode="Ignore">
+                <ui:Label name="moment-title" class="civ-moment-title" />
+                <ui:Label name="moment-subtitle" class="civ-moment-subtitle" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="celebration" class="civ-celebration" picking-mode="Ignore">

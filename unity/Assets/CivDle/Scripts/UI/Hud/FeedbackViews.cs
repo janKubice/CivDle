@@ -38,8 +38,12 @@ namespace CivDle.UI.Hud
             }
         }
 
-        /// <summary>Kde seznam začíná (spodek panelu stavu světa + mezera).</summary>
-        public void PlaceBelow(float top) => _list.style.top = top;
+        /// <summary>Kde seznam začíná (pod panelem stavu světa) a jak daleko od pravého okraje.</summary>
+        public void Place(float top, float right)
+        {
+            _list.style.top = top;
+            _list.style.right = right;
+        }
 
         public void Update()
         {
@@ -83,9 +87,9 @@ namespace CivDle.UI.Hud
         private readonly MomentBanner _moment;
         private readonly Celebration _celebration;
         private readonly VisualElement _momentRoot;
+        private readonly VisualElement _momentBox;
         private readonly Label _momentTitle;
         private readonly Label _momentSubtitle;
-        private readonly VisualElement _momentLine;
         private readonly VisualElement _celebrationRoot;
         private readonly Label _celebrationText;
         private int _momentRevision = -1;
@@ -96,9 +100,9 @@ namespace CivDle.UI.Hud
             _moment = moment;
             _celebration = celebration;
             _momentRoot = root.Q<VisualElement>("moment");
+            _momentBox = root.Q<VisualElement>("moment-box");
             _momentTitle = root.Q<Label>("moment-title");
             _momentSubtitle = root.Q<Label>("moment-subtitle");
-            _momentLine = root.Q<VisualElement>("moment-line");
             _celebrationRoot = root.Q<VisualElement>("celebration");
             _celebrationText = root.Q<Label>("celebration-text");
             _momentRoot.style.display = DisplayStyle.None;
@@ -117,14 +121,13 @@ namespace CivDle.UI.Hud
                     _momentTitle.style.color = accent;
                     _momentSubtitle.text = _moment.Subtitle;
                     _momentSubtitle.style.display = _moment.Subtitle.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                    _momentLine.style.backgroundColor = accent;
+                    _momentBox.style.borderBottomColor = accent;
                     _momentRoot.style.display = DisplayStyle.Flex;
                 }
 
                 // Těsně pod lištou surovin, ne ve třetině výšky — tam leží okolí táboráku.
                 _momentRoot.style.top = Mathf.Max(90f, hudHeight * 0.085f) + _moment.Rise;
                 _momentRoot.style.opacity = _moment.Alpha;
-                _momentLine.style.width = _momentTitle.layout.width;
             }
             else if (_momentRoot.style.display.value == DisplayStyle.Flex)
             {

@@ -399,7 +399,7 @@
 .civ-icon-grid {
     flex-direction: row;
     flex-wrap: wrap;
-    width: 208px;
+    width: 212px;
 }
 
 .civ-icon-grid > * {
@@ -457,24 +457,23 @@
     align-items: center;
 }
 
+.civ-moment-box {
+    padding: 12px 30px 12px 30px;
+    background-color: rgba(12, 16, 24, 0.78);
+    border-bottom-width: 3px;
+    align-items: center;
+}
+
 .civ-moment-title {
     font-size: 34px;
     -unity-font-style: bold;
-    padding: 12px 30px 4px 30px;
-    background-color: rgba(12, 16, 24, 0.78);
     -unity-text-align: middle-center;
 }
 
 .civ-moment-subtitle {
     color: rgb(255, 255, 255);
-    padding: 4px 30px 12px 30px;
-    background-color: rgba(12, 16, 24, 0.78);
+    margin-top: 6px;
     -unity-text-align: middle-center;
-}
-
-.civ-moment-line {
-    height: 3px;
-    align-self: center;
 }
 
 .civ-celebration {

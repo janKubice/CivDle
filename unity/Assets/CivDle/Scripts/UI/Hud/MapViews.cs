@@ -27,9 +27,14 @@ namespace CivDle.UI.Hud
         private static readonly Rgba ForeignCityColor = new Rgba(150, 200, 255);
         private static readonly Rgba AbsorbedCityColor = new Rgba(250, 210, 110);
 
+        /// <summary>Vnější hrana minimapy v jednotkách panelu (obrázek 232 + rámeček).</summary>
+        public const float OuterSize = 238f;
+
         private readonly HudContext _hud;
+        private readonly VisualElement _root;
         private readonly MinimapImage _image;
         private readonly Texture2D _texture;
+        private float _scale = 1f;
         private readonly Color32[] _pixels = new Color32[MinimapImage.SizePixels * MinimapImage.SizePixels];
         private readonly VisualElement _view;
         private readonly List<VisualElement> _markers = new List<VisualElement>();
@@ -47,6 +52,8 @@ namespace CivDle.UI.Hud
                 wrapMode = TextureWrapMode.Clamp,
                 hideFlags = HideFlags.DontSave,
             };
+            _root = root.Q<VisualElement>("minimap");
+            _root.style.transformOrigin = new TransformOrigin(Length.Percent(100f), Length.Percent(100f), 0f);
             root.Q<Image>("minimap-image").image = _texture;
             _view = root.Q<VisualElement>("minimap-view");
             var layer = root.Q<VisualElement>("minimap-markers");
@@ -93,6 +100,21 @@ namespace CivDle.UI.Hud
             _view.style.top = y + 1f;
             _view.style.width = width;
             _view.style.height = height;
+        }
+
+        /// <summary>
+        /// Zmenší minimapu k pravému dolnímu rohu (nízké okno). Celý blok se
+        /// škáluje najednou — obrázek, značky i rámeček výřezu sedí dál na sobě.
+        /// </summary>
+        public void SetScale(float scale)
+        {
+            if (Mathf.Approximately(scale, _scale))
+            {
+                return;
+            }
+
+            _scale = scale;
+            _root.style.scale = new Scale(new Vector3(scale, scale, 1f));
         }
 
         public void Dispose() => World.UnityObjects.Release(_texture);

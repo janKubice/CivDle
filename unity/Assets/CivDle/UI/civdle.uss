@@ -34,8 +34,13 @@
 
 /* --- Písmo a text ------------------------------------------------------- */
 
-.civ-root Label,
-.civ-root Button {
+/*
+ * Základ pro všechno pod kořenem panelu. Univerzální selektor schválně:
+ * typový `Label` nezachytí potomky (LocLabel) a se specifičností třída+typ
+ * by přebíjel utility barev níž (.civ-text-accent). Takhle má specifičnost
+ * jedné třídy a každá pozdější třída ho přepíše.
+ */
+.civ-root * {
     color: var(--civ-text);
     font-size: 16px;
 }
@@ -507,7 +512,7 @@
 }
 
 /* Bublina u kurzoru (sdílená s HUD — hud.uss tu načtený není). */
-.civ-root .civ-hover {
+.civ-hover {
     position: absolute;
     max-width: 340px;
     padding: 8px 10px;
@@ -516,12 +521,12 @@
     border-color: rgb(90, 110, 135);
 }
 
-.civ-root .civ-hover-title {
+.civ-hover-title {
     color: rgb(235, 235, 245);
     white-space: normal;
 }
 
-.civ-root .civ-hover-body {
+.civ-hover-body {
     color: rgb(185, 195, 210);
     white-space: normal;
 }

@@ -93,7 +93,8 @@ namespace CivDle.App
 
         private void Rescale(bool force)
         {
-            int height = Screen.height;
+            // Panel kreslený do textury (focení, testy) má „obrazovku" velkou jako textura.
+            int height = _panel.targetTexture != null ? _panel.targetTexture.height : Screen.height;
             if (!force && height == _height)
             {
                 return;
