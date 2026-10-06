@@ -5,6 +5,7 @@ using CivDle.Logic.Scene;
 using CivDle.Logic.Ui;
 using CivDle.UI.Screens;
 using CivDle.World;
+using CivDle.World.Lighting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -24,6 +25,7 @@ namespace CivDle.App
         private readonly FixedStepLoop _loop = new FixedStepLoop(Simulation.TicksPerSecond);
         private MenuTown? _town;
         private WorldPresenter? _world;
+        private LightingController? _lighting;
         private GameServices? _services;
         private Camera? _unityCamera;
         private bool _entered;
@@ -38,6 +40,11 @@ namespace CivDle.App
             _world = new WorldPresenter(
                 _town.Simulation, services.Sprites, services.Atlas, services.Materials, transform,
                 services.Ui?.WorldLabels, services.Loc);
+            if (_unityCamera != null)
+            {
+                _lighting = new LightingController(transform, _unityCamera);
+            }
+
             _camera.SetViewport(Screen.width, Screen.height);
             _camera.CenterOn(_town.CameraTarget, MenuTown.Zoom);
 
@@ -87,8 +94,13 @@ namespace CivDle.App
             _town.Follow(_camera, dt);
             CameraRig.Apply(_camera, _unityCamera);
             _world.Present(_town.Simulation, _camera, dt, _services?.Ui?.Scale ?? 1f);
+            _lighting?.Present(_town.Simulation, _town.Simulation.Content, _town.Simulation.TimeOfDay01);
         }
 
-        private void OnDestroy() => _world?.Dispose();
+        private void OnDestroy()
+        {
+            _lighting?.Dispose();
+            _world?.Dispose();
+        }
     }
 }

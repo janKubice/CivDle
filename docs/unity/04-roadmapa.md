@@ -222,6 +222,12 @@ EditMode testy synchronizátorů a poolů zelené.
 >   Budovy z dálky (0,5–1) kreslí síť po čtvercích místo pohledů: z 22 000
 >   objektů ~100. Zbývá: ~14 alokací za snímek (výčty měst, znečištění,
 >   značek) — úkol pro F4 „žádné alokace za snímek".
+> * **Kontrolní bod vzhledu A (bod 9) — 6. 10. 2026, čeká na schválení.**
+>   `LightingController`: Global Light 2D z `DayNightCycle` (barva převedená
+>   do lineárního prostoru), URP Bloom (síla podle denní doby) a jemná
+>   vinětace. Záběry poledne / zlatá hodina / noc zblízka i z dálky dělá
+>   `LookCheckpointTests` do `dist/unity/logs/look-a-*.png`. Okna a lampy
+>   v noci přijdou ve F4 — noc je zatím jen tónem světla.
 > * **Testy:** `CivDle.Art.Tests` 225 (+ přenesené testy odrazu, vysokých
 >   budov, vzhledu silnic, hrdel a mapy hustoty; malíř silnic, měkký stín,
 >   práh pohledu z výšky, výběr budovy); Unity EditMode 19/19

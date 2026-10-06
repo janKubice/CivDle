@@ -342,6 +342,16 @@ terén, atlas i galerie) a průsvitné barvy rendererů se píšou jako
 | viněta, zlatá hodina | URP **Vignette**, **Color Adjustments** (nádech podle atmosféry světa) |
 | tilt-shift ve fotorežimu | vlastní **Full Screen Pass** (Shader Graph Fullscreen), jen ve fotorežimu |
 
+> **Stav (kontrolní bod A, 6. 10. 2026):** `LightingController` (World) drží
+> globální `Light2D` a běhový `Volume` s Bloom a Vignette; herní scéna i menu
+> ho srovnají s denní dobou každý snímek. Terén, budovy i sítě kreslí výchozí
+> lit materiál 2D rendereru, takže je globální světlo násobí jako MonoGame;
+> záře (aditivní shader) a UI světlo neovlivní. **Past:** Light2D násobí
+> barvou v lineárním prostoru tak, jak ji dostane — gama barvu z
+> `DayNightCycle` je nutné převést (`Color.linear`), jinak noc vyjde na 75 %
+> jasu místo 56 % (`LightingProbeTests`). Bloom: síla z `BloomStrength`
+> × 3, práh 0,8 — první nastavení ke schválení.
+
 ### 7.6 Atmosféra a pohyb
 
 * **Mraky nad městem, stíny mraků, mlha v nížinách, pergamen z výšky,

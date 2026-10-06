@@ -12,6 +12,7 @@ using CivDle.UI.Hud;
 using CivDle.UI.Screens;
 using CivDle.World;
 using CivDle.World.Interaction;
+using CivDle.World.Lighting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -42,6 +43,7 @@ namespace CivDle.App
         private SimulationRunner? _runner;
         private WorldPresenter? _world;
         private InteractionSync? _interaction;
+        private LightingController? _lighting;
         private GameServices? _services;
         private GameLaunch? _launch;
         private Camera? _unityCamera;
@@ -78,6 +80,10 @@ namespace CivDle.App
                 simulation, services.Sprites, services.Atlas, services.Materials, transform,
                 services.Ui?.WorldLabels, services.Loc);
             _interaction = new InteractionSync(content, services.Sprites, services.Atlas, services.Materials, transform);
+            if (_unityCamera != null)
+            {
+                _lighting = new LightingController(transform, _unityCamera);
+            }
             _tools = new MapTools(simulation, _camera, services.Input, content);
             _guide = new OnboardingGuide(content, simulation, services.Profile.Current);
 
@@ -112,6 +118,9 @@ namespace CivDle.App
 
         /// <summary>Rychlost času (testy).</summary>
         public GameSpeed Speed => _speed;
+
+        /// <summary>Denní světlo a záře (testy, kontrolní snímky vzhledu).</summary>
+        public LightingController? Lighting => _lighting;
 
         public bool PhotoMode => _input?.PhotoMode ?? false;
 
@@ -256,6 +265,7 @@ namespace CivDle.App
         {
             var simulation = _runner!.Simulation;
             _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f);
+            _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
             if (_interaction != null && _tools != null)
             {
                 bool showGuide = _services?.UiContext != null && !PhotoMode;
@@ -302,6 +312,7 @@ namespace CivDle.App
             }
 
             _hud?.Dispose();
+            _lighting?.Dispose();
             _interaction?.Dispose();
             _world?.Dispose();
         }
