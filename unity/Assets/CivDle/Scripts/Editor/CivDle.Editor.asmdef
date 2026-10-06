@@ -3,6 +3,7 @@
     "rootNamespace": "CivDle.Editor",
     "references": [
         "CivDle.App",
+        "CivDle.UI",
         "CivDle.World",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"

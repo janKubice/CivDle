@@ -6,6 +6,7 @@ using System.Linq;
 using CivDle.Core.Config;
 using CivDle.Core.Content;
 using CivDle.Logic.Scene;
+using CivDle.UI;
 using UnityEngine;
 
 namespace CivDle.App
@@ -23,7 +24,7 @@ namespace CivDle.App
     /// přepínače renderu), okno a VSync. Měřítko UI a jazyk čtou jejich
     /// vlastníci z <see cref="Current"/> a události <see cref="Changed"/>.</para>
     /// </summary>
-    public sealed class SettingsService
+    public sealed class SettingsService : ISettingsAccess
     {
         private readonly SettingsStore _store;
 

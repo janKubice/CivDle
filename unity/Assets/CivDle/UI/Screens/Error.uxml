@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Chyba při startu (MonoGame StartupAlert): co se stalo, kde je log, co zkusit. -->
+    <ui:VisualElement name="error-root" class="civ-fill-center civ-loading">
+        <ui:VisualElement name="error-panel" class="civ-backdrop civ-error">
+            <ui:Label name="title" class="civ-heading civ-text-bad" />
+            <ui:Label name="message" class="civ-wrap" />
+            <ui:Label name="advice" class="civ-wrap civ-text-dim" />
+            <ui:Label name="log" class="civ-wrap civ-text-faint" />
+            <ui:VisualElement name="buttons" class="civ-row civ-buttons-gap" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

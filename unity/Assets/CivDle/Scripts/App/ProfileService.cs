@@ -2,6 +2,7 @@
 using System.IO;
 using CivDle.Core.Config;
 using CivDle.Logic.Input;
+using CivDle.UI;
 
 namespace CivDle.App
 {
@@ -14,7 +15,7 @@ namespace CivDle.App
     /// ještě není, převezme se hráčův (jen čtení) — testy a vývoj tak vidí
     /// skutečné přemapování a odemčené odměny, ale nic nepřepíšou.</para>
     /// </summary>
-    public sealed class ProfileService
+    public sealed class ProfileService : IProfileAccess
     {
         private readonly ProfileStore _store;
 

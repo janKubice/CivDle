@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Nastavení (MonoGame SettingsScreen): řádky se skládají v controlleru. -->
+    <ui:VisualElement name="settings-root" class="civ-fill-center" picking-mode="Ignore">
+        <ui:VisualElement name="settings-panel" class="civ-backdrop">
+            <civ:LocLabel key="settings.title" class="civ-heading civ-center" />
+            <ui:ScrollView name="rows" class="civ-settings-rows" />
+            <ui:VisualElement name="buttons" class="civ-buttons-gap" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

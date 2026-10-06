@@ -4,6 +4,7 @@
     "references": [
         "CivDle.World",
         "CivDle.App",
+        "CivDle.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

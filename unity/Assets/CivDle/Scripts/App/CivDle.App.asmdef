@@ -3,6 +3,7 @@
     "rootNamespace": "CivDle.App",
     "references": [
         "CivDle.World",
+        "CivDle.UI",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

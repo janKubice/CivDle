@@ -7,7 +7,6 @@ using CivDle.Core.Content;
 using CivDle.Core.Content.Mods;
 using CivDle.Core.Save;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace CivDle.App
@@ -16,23 +15,25 @@ namespace CivDle.App
     /// Kompoziční kořen hry (scéna <c>Boot</c>) — obdoba <c>Program.cs</c>
     /// a <c>CivDleGame</c> z MonoGame verze.
     ///
-    /// <para>Složí služby (<see cref="GameServices"/>), vybere, co se bude hrát
-    /// (<see cref="GameLaunch"/>), načte scénu a předá jí obojí přes
-    /// <see cref="IGameSceneEntry"/>. Herní logika tu není: kořen jen skládá
-    /// závislosti (DI bez singletonů, CLAUDE.md). Přežívá výměny scén
-    /// (<c>DontDestroyOnLoad</c>), protože služby žijí celou hru.</para>
+    /// <para>Složí služby (<see cref="GameServices"/>), panel UI a tok hry
+    /// (<see cref="GameFlow"/>) a otevře hlavní menu. Herní logika tu není:
+    /// kořen jen skládá závislosti (DI bez singletonů, CLAUDE.md). Přežívá
+    /// výměny scén (<c>DontDestroyOnLoad</c>), protože služby žijí celou hru.</para>
     ///
-    /// <para><b>Stav F1:</b> bez menu — hraje se rovnou (<c>--load</c>, jinak
-    /// hlavní save, jinak nová hra). Menu přijde ve F3.</para>
+    /// <para>Přepínače vývoje a testů (<c>--load</c>, <c>--new-game</c>,
+    /// <c>--shot</c>) jdou rovnou do hry bez menu; bez nich hlavní save,
+    /// nebo nová hra.</para>
     /// </summary>
     [DefaultExecutionOrder(-1000)] // vstup a UI se obnoví dřív, než se na ně zeptá scéna
     public sealed class GameBootstrap : MonoBehaviour
     {
-        private const string GameSceneName = "Game";
-
         /// <summary>Panel UI Toolkit (asset z <c>Assets/CivDle/UI</c>, přiřadí ho nastavení projektu).</summary>
         [SerializeField]
         private PanelSettings? _panelSettings;
+
+        /// <summary>Katalog UXML šablon (přiřadí ho nastavení projektu).</summary>
+        [SerializeField]
+        private CivDle.UI.UiCatalog? _uiCatalog;
 
         private GameServices? _services;
 
@@ -54,7 +55,8 @@ namespace CivDle.App
             }
             catch (Exception error)
             {
-                // Chybová obrazovka přijde ve F3; do té doby aspoň crash.log jako v MonoGame verzi.
+                // Obsah se nenačetl: bez něj nejde ani lokalizace, ani UI obrazovek —
+                // crash.log a Player.log jako MonoGame verze (StartupDiagnosis přijde s F8).
                 Debug.LogException(error);
                 WriteCrashLog(paths, error);
                 return;
@@ -62,24 +64,33 @@ namespace CivDle.App
 
             DontDestroyOnLoad(gameObject);
             _services.Settings.ApplyToGame(window: !commandLine.IsAutomated);
-            if (_panelSettings != null)
+            if (_panelSettings != null && _uiCatalog != null)
             {
-                _services.AttachUi(new UiHost(_panelSettings, transform, _services.Settings));
+                _services.AttachUi(new UiHost(_panelSettings, transform, _services.Settings), _uiCatalog);
             }
             else
             {
-                Debug.LogWarning("CivDle: Boot nemá panel UI — spusť CivDle ▸ Nastavit projekt.");
+                Debug.LogWarning("CivDle: Boot nemá panel nebo katalog UI — spusť CivDle ▸ Nastavit projekt.");
             }
 
-            var launch = ChooseLaunch(_services, commandLine);
-            var loading = SceneManager.LoadSceneAsync(GameSceneName);
-            if (loading == null)
+            Application.wantsToQuit += SaveBeforeQuit;
+
+            // Přepínače vývoje a testů jdou rovnou do hry; jinak hlavní menu.
+            if (commandLine.LoadPath != null || commandLine.NewGame || commandLine.IsAutomated || _services.UiContext == null)
             {
-                Debug.LogError($"CivDle: scéna '{GameSceneName}' není v Build Settings — spusť CivDle ▸ Nastavit projekt.");
-                return;
+                _services.Flow.EnterGame(ChooseLaunch(_services, commandLine));
             }
+            else
+            {
+                _services.Flow.ShowMenu(status: null);
+            }
+        }
 
-            loading.completed += _ => EnterLoadedScene(launch);
+        /// <summary>Zavření okna uloží rozehranou hru (MonoGame <c>OnGameExiting</c>).</summary>
+        private bool SaveBeforeQuit()
+        {
+            _services?.Flow.SaveNow();
+            return true;
         }
 
         /// <summary>
@@ -113,7 +124,7 @@ namespace CivDle.App
                 var loaded = new SaveStore(commandLine.LoadPath).TryLoad(services.Galaxy, out string? error);
                 if (loaded != null)
                 {
-                    return GameLaunch.FromSave(loaded, commandLine.LoadPath);
+                    return GameLaunch.FromSave(loaded, commandLine.LoadPath, services.Galaxy);
                 }
 
                 Debug.LogWarning($"CivDle: save '{commandLine.LoadPath}' nejde načíst ({error}) — začíná nová hra.");
@@ -123,29 +134,13 @@ namespace CivDle.App
                 var loaded = services.Saves.TryLoad(services.Galaxy, out string? error);
                 if (loaded != null)
                 {
-                    return GameLaunch.FromSave(loaded, services.Paths.MainSavePath);
+                    return GameLaunch.FromSave(loaded, services.Paths.MainSavePath, services.Galaxy);
                 }
 
                 Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}) — začíná nová hra.");
             }
 
-            return GameLaunch.NewGame(services.Content, commandLine.Seed);
-        }
-
-        private void EnterLoadedScene(GameLaunch launch)
-        {
-            var scene = SceneManager.GetSceneByName(GameSceneName);
-            foreach (var root in scene.GetRootGameObjects())
-            {
-                var entry = root.GetComponent<IGameSceneEntry>();
-                if (entry != null)
-                {
-                    entry.Enter(_services!, launch);
-                    return;
-                }
-            }
-
-            Debug.LogError($"CivDle: scéna '{GameSceneName}' nemá kořen s IGameSceneEntry — spusť CivDle ▸ Nastavit projekt.");
+            return GameLaunch.NewGame(services.Content, commandLine.Seed, services.Galaxy);
         }
 
         private void Update()

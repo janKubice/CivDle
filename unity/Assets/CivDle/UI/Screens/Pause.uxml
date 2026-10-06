@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Pauza nad hrou (MonoGame PauseScreen): hra zůstává vidět ztmavená. -->
+    <ui:VisualElement name="pause-root" class="civ-fill-center civ-dim">
+        <ui:VisualElement name="pause-panel" class="civ-backdrop">
+            <civ:LocLabel key="pause.title" class="civ-heading civ-center" />
+            <ui:Label name="save-status" text=" " class="civ-text-good civ-center" />
+            <ui:VisualElement name="buttons" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

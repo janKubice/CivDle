@@ -1,0 +1,327 @@
+/*
+ * Téma CivDle pro UI Toolkit (docs/unity/02-architektura.md §8).
+ *
+ * Barvy jsou z UiPalette a UiFactory MonoGame verze (src/CivDle.Logic/Ui/UiPalette.cs):
+ * studené tmavé panely se špetkou modré, akcent tyrkysový, význam dobře/výstraha/
+ * špatně odstupňovaný i jasem (barvoslepost). Panely mají světlou horní a tmavou
+ * spodní hranu jako PanelBrush — za tu hranu oko panel chytí.
+ */
+
+:root {
+    --civ-accent: rgb(96, 196, 220);
+    --civ-accent-dim: rgb(64, 132, 150);
+    --civ-text-bright: rgb(236, 238, 242);
+    --civ-text: rgb(196, 200, 208);
+    --civ-text-dim: rgb(148, 152, 162);
+    --civ-text-faint: rgb(108, 112, 122);
+    --civ-panel: rgba(24, 28, 38, 0.92);
+    --civ-panel-deep: rgba(16, 19, 26, 0.92);
+    --civ-panel-accent: rgba(38, 78, 92, 0.94);
+    --civ-panel-good: rgba(38, 72, 48, 0.94);
+    --civ-panel-bad: rgba(78, 38, 42, 0.94);
+    --civ-good: rgb(146, 220, 152);
+    --civ-warn: rgb(226, 158, 70);
+    --civ-bad: rgb(198, 82, 74);
+    --civ-button: rgba(38, 48, 64, 0.92);
+    --civ-button-hover: rgba(54, 70, 92, 0.95);
+    --civ-button-active: rgba(30, 38, 52, 0.95);
+    --civ-dark: rgba(18, 22, 30, 0.8);
+    --civ-border: rgba(90, 120, 150, 0.47);
+    --civ-edge-light: rgba(255, 255, 255, 0.1);
+    --civ-edge-dark: rgba(0, 0, 0, 0.35);
+    --civ-dim-backdrop: rgba(6, 8, 12, 0.55);
+}
+
+/* --- Písmo a text ------------------------------------------------------- */
+
+.civ-root Label,
+.civ-root Button {
+    color: var(--civ-text);
+    font-size: 16px;
+}
+
+.civ-title {
+    font-size: 30px;
+    color: var(--civ-accent);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.civ-heading {
+    font-size: 22px;
+    color: var(--civ-text-bright);
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.civ-section {
+    font-size: 15px;
+    color: var(--civ-text-dim);
+    margin-top: 6px;
+    margin-bottom: 2px;
+}
+
+.civ-text-bright { color: var(--civ-text-bright); }
+.civ-text-dim { color: var(--civ-text-dim); }
+.civ-text-faint { color: var(--civ-text-faint); }
+.civ-text-accent { color: var(--civ-accent); }
+.civ-text-good { color: var(--civ-good); }
+.civ-text-warn { color: var(--civ-warn); }
+.civ-text-bad { color: var(--civ-bad); }
+.civ-center { -unity-text-align: middle-center; }
+.civ-wrap { white-space: normal; }
+
+/* --- Panely ------------------------------------------------------------- */
+
+.civ-dark-panel {
+    background-color: var(--civ-dark);
+    border-width: 1px;
+    border-color: var(--civ-border);
+    padding: 10px 12px;
+}
+
+.civ-panel {
+    background-color: var(--civ-panel);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: var(--civ-edge-light);
+    border-bottom-color: var(--civ-edge-dark);
+    padding: 8px 10px;
+}
+
+.civ-backdrop {
+    background-color: var(--civ-panel-deep);
+    border-width: 1px;
+    border-color: rgba(90, 120, 150, 0.6);
+    padding: 28px 36px;
+}
+
+/* Obrazovka přes celé okno; překryv může ztmavit hru pod sebou. */
+.civ-screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.civ-fill-center {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.civ-dim {
+    background-color: var(--civ-dim-backdrop);
+}
+
+/* --- Tlačítka ----------------------------------------------------------- */
+
+.civ-button {
+    background-color: var(--civ-button);
+    border-width: 0;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: var(--civ-edge-light);
+    border-bottom-color: var(--civ-edge-dark);
+    border-radius: 0;
+    color: var(--civ-text-bright);
+    margin: 0;
+    padding: 0 12px;
+    -unity-text-align: middle-center;
+}
+
+.civ-button:hover {
+    background-color: var(--civ-button-hover);
+}
+
+.civ-button:active {
+    background-color: var(--civ-button-active);
+}
+
+.civ-button:disabled {
+    color: var(--civ-text-faint);
+    opacity: 0.85;
+}
+
+.civ-menu-button {
+    width: 300px;
+    height: 46px;
+    font-size: 18px;
+    align-self: center;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+.civ-primary {
+    height: 64px;
+    font-size: 22px;
+    background-color: var(--civ-panel-accent);
+}
+
+.civ-primary:hover {
+    background-color: rgba(48, 98, 116, 0.96);
+}
+
+.civ-small-button {
+    height: 36px;
+    margin: 2px 4px;
+}
+
+.civ-tool-button {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.civ-tool-button.civ-selected {
+    background-color: var(--civ-panel-accent);
+    border-color: var(--civ-accent);
+    border-width: 1px;
+}
+
+.civ-icon {
+    background-size: contain;
+    flex-shrink: 0;
+}
+
+/* --- Tooltip ------------------------------------------------------------ */
+
+.civ-tooltip {
+    background-color: var(--civ-panel-deep);
+    border-width: 1px;
+    border-color: var(--civ-accent-dim);
+    padding: 8px 10px;
+}
+
+.civ-tooltip-row {
+    margin: 1px 0;
+    font-size: 15px;
+}
+
+/* --- Formuláře ---------------------------------------------------------- */
+
+.civ-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 3px 0;
+}
+
+.civ-row-label {
+    width: 200px;
+    color: var(--civ-text);
+}
+
+.civ-root TextField > .unity-text-field__input,
+.civ-root DropdownField > .unity-base-popup-field__input {
+    background-color: var(--civ-panel-deep);
+    border-color: var(--civ-border);
+    color: var(--civ-text-bright);
+}
+
+.civ-root Toggle > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--civ-panel-deep);
+    border-color: var(--civ-border);
+}
+
+.civ-root ScrollView .unity-scroller {
+    opacity: 0.7;
+}
+
+/* --- Obrazovky menu ----------------------------------------------------- */
+
+.civ-menu-panel {
+    min-width: 340px;
+    align-items: center;
+}
+
+.civ-menu-logo {
+    width: 112px;
+    height: 112px;
+    background-size: contain;
+    align-self: center;
+}
+
+.civ-menu-buttons {
+    margin-top: 12px;
+    align-items: center;
+}
+
+.civ-devlog {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    width: 380px;
+}
+
+.civ-devlog-list {
+    height: 330px;
+}
+
+.civ-devlog-entry {
+    margin-top: 8px;
+}
+
+.civ-hint {
+    width: 420px;
+    align-self: center;
+    margin-bottom: 6px;
+}
+
+.civ-buttons-gap {
+    margin-top: 14px;
+    align-items: center;
+    justify-content: center;
+}
+
+.civ-seed-field {
+    width: 220px;
+    margin-right: 6px;
+}
+
+.civ-loading {
+    background-color: rgb(12, 16, 24);
+}
+
+.civ-loading-title {
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.civ-progress {
+    width: 320px;
+    height: 10px;
+    background-color: var(--civ-panel-deep);
+    border-width: 1px;
+    border-color: var(--civ-border);
+    margin-bottom: 12px;
+}
+
+.civ-progress-fill {
+    height: 100%;
+    width: 0%;
+    background-color: var(--civ-accent);
+}
+
+.civ-settings-rows {
+    max-height: 640px;
+    min-width: 520px;
+}
+
+.civ-howto {
+    max-width: 760px;
+}
+
+.civ-howto-steps {
+    margin-top: 10px;
+}
+
+.civ-section-gap {
+    margin-top: 12px;
+}
+
+.civ-error {
+    max-width: 720px;
+}

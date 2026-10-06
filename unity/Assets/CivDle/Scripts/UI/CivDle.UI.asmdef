@@ -1,0 +1,16 @@
+{
+    "name": "CivDle.UI",
+    "rootNamespace": "CivDle.UI",
+    "references": [
+        "CivDle.World"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

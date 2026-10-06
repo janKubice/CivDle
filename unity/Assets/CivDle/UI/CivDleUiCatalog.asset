@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b264a1f8103632b46b94c7caf17bfeb8, type: 3}
+  m_Name: CivDleUiCatalog
+  m_EditorClassIdentifier: CivDle.UI::CivDle.UI.UiCatalog
+  _trees:
+  - {fileID: 9197481963319205126, guid: 71b2e62423a1e3b458fefe15c4131a53, type: 3}
+  - {fileID: 9197481963319205126, guid: 0d04060114fbf454780d0fd03901fef6, type: 3}
+  - {fileID: 9197481963319205126, guid: 7e0170689135b6344a98ca5411ce6b92, type: 3}
+  - {fileID: 9197481963319205126, guid: 4b45e23472daacb4eaaf121088448845, type: 3}
+  - {fileID: 9197481963319205126, guid: 420782d8be058bb4e8ecff82beb27694, type: 3}
+  - {fileID: 9197481963319205126, guid: 7e383d20be80b3f4381e8dc4356ab60c, type: 3}
+  - {fileID: 9197481963319205126, guid: 5e98934f0e3662e458b8756ab66ad361, type: 3}

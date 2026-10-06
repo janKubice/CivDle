@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Jak hrát (MonoGame HowToPlayScreen): kroky jádra, vrstvy navíc, režimy. -->
+    <ui:VisualElement name="howto-root" class="civ-fill-center" picking-mode="Ignore">
+        <ui:VisualElement name="howto-panel" class="civ-backdrop civ-howto">
+            <civ:LocLabel key="howto.title" class="civ-heading civ-center civ-text-accent" />
+            <civ:LocLabel key="howto.intro" class="civ-wrap" />
+            <ui:VisualElement name="steps" class="civ-howto-steps" />
+            <civ:LocLabel key="howto.more.title" class="civ-text-accent civ-section-gap" />
+            <ui:VisualElement name="more" />
+            <civ:LocLabel key="howto.modes" class="civ-text-warn civ-wrap civ-section-gap" />
+            <ui:VisualElement name="buttons" class="civ-row civ-buttons-gap" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

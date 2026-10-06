@@ -2,6 +2,7 @@
 using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Save;
+using CivDle.UI;
 using CivDle.World;
 using CivDle.World.Meshes;
 
@@ -32,6 +33,7 @@ namespace CivDle.App
             Settings = new SettingsService(paths, content);
             Loc = new Localization(content.Languages, Settings.Current.Language);
             Profile = new ProfileService(paths);
+            Flow = new GameFlow(this);
         }
 
         /// <summary>Kde leží data, mody a profil.</summary>
@@ -77,8 +79,21 @@ namespace CivDle.App
         /// <summary>Vrstvy UI (UI Toolkit); <c>null</c>, dokud je nepřipojí Boot (testy bez UI).</summary>
         public UiHost? Ui { get; private set; }
 
-        /// <summary>Připojí UI — volá kompoziční kořen, jakmile má panel.</summary>
-        public void AttachUi(UiHost ui) => Ui = ui;
+        /// <summary>Kontext obrazovek UI (zásobník, tooltipy, tok hry); <c>null</c> bez UI.</summary>
+        public UiContext? UiContext { get; private set; }
+
+        /// <summary>Tok hry: menu, načítání, hra, ukládání.</summary>
+        public GameFlow Flow { get; }
+
+        /// <summary>Připojí UI — volá kompoziční kořen, jakmile má panel a katalog šablon.</summary>
+        public void AttachUi(UiHost ui, UiCatalog catalog)
+        {
+            Ui = ui;
+            UiContext = new UiContext(
+                catalog, Content, Galaxy, Loc, Settings, Profile, Saves, Sprites, Atlas, Input, Flow,
+                ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo);
+            Flow.Attach(UiContext);
+        }
 
         /// <summary>Uvolní textury atlasu (konec hry, konec testu).</summary>
         public void Dispose()

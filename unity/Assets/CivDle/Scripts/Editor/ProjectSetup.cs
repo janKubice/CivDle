@@ -254,6 +254,12 @@ namespace CivDle.Editor
         /// <summary>Panel UI Toolkit, který dostane kompoziční kořen.</summary>
         public const string PanelPath = UiFolder + "/CivDlePanel.asset";
 
+        /// <summary>Katalog UXML šablon (obrazovky, HUD).</summary>
+        public const string CatalogPath = UiFolder + "/CivDleUiCatalog.asset";
+
+        /// <summary>Obsah tématu: výchozí běhové téma Unity + styly hry.</summary>
+        private const string ThemeContent = "@import url(\"unity-theme://default\");\n@import url(\"civdle.uss\");\n";
+
         private const string ThemePath = UiFolder + "/CivDleTheme.tss";
 
         /// <summary>
@@ -265,9 +271,9 @@ namespace CivDle.Editor
         {
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "CivDle", "UI"));
             string themeFile = Path.Combine(Application.dataPath, "..", ThemePath);
-            if (!File.Exists(themeFile))
+            if (!File.Exists(themeFile) || File.ReadAllText(themeFile) != ThemeContent)
             {
-                File.WriteAllText(themeFile, "@import url(\"unity-theme://default\");" + System.Environment.NewLine);
+                File.WriteAllText(themeFile, ThemeContent);
                 AssetDatabase.ImportAsset(ThemePath);
             }
 
@@ -283,6 +289,23 @@ namespace CivDle.Editor
             panel.scale = 1f;
             panel.clearColor = false;
             EditorUtility.SetDirty(panel);
+
+            // Katalog šablon: všechny UXML pod Assets/CivDle/UI, seřazené podle cesty.
+            var catalog = AssetDatabase.LoadAssetAtPath<CivDle.UI.UiCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<CivDle.UI.UiCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+
+            var trees = AssetDatabase.FindAssets("t:VisualTreeAsset", new[] { UiFolder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .OrderBy(path => path, System.StringComparer.Ordinal)
+                .Select(AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>)
+                .Where(tree => tree != null)
+                .ToList();
+            catalog.SetTrees(trees);
+            EditorUtility.SetDirty(catalog);
         }
 
         private static long StableId(string name)
@@ -313,11 +336,15 @@ namespace CivDle.Editor
                     changed = true;
                 }
 
-                // Kořen scény, který převezme služby od Boot (IGameSceneEntry).
+                // Kořen scény, který převezme služby od Boot (IGameSceneEntry, IMenuSceneEntry).
                 if (name == "Boot")
                 {
                     changed |= EnsureRoot<GameBootstrap>("GameBootstrap");
                     changed |= AssignPanel(Object.FindAnyObjectByType<GameBootstrap>());
+                }
+                else if (name == "Menu")
+                {
+                    changed |= EnsureRoot<MenuScene>("MenuScene");
                 }
                 else if (name == "Game")
                 {
@@ -335,18 +362,21 @@ namespace CivDle.Editor
                 .ToArray();
         }
 
-        /// <summary>Dá kořeni Boot panel UI; vrací, jestli se něco změnilo.</summary>
+        /// <summary>Dá kořeni Boot panel a katalog UI; vrací, jestli se něco změnilo.</summary>
         private static bool AssignPanel(GameBootstrap bootstrap)
         {
             var serialized = new SerializedObject(bootstrap);
-            var field = serialized.FindProperty("_panelSettings");
+            var panelField = serialized.FindProperty("_panelSettings");
+            var catalogField = serialized.FindProperty("_uiCatalog");
             var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(PanelPath);
-            if (field.objectReferenceValue == panel)
+            var catalog = AssetDatabase.LoadAssetAtPath<CivDle.UI.UiCatalog>(CatalogPath);
+            if (panelField.objectReferenceValue == panel && catalogField.objectReferenceValue == catalog)
             {
                 return false;
             }
 
-            field.objectReferenceValue = panel;
+            panelField.objectReferenceValue = panel;
+            catalogField.objectReferenceValue = catalog;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }

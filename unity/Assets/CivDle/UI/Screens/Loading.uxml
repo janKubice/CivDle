@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Načítání a dohánění offline času (MonoGame LoadingScreen). -->
+    <ui:VisualElement name="loading-root" class="civ-fill-center civ-loading">
+        <ui:Label name="title" class="civ-text-accent civ-center civ-loading-title" />
+        <ui:VisualElement name="bar" class="civ-progress">
+            <ui:VisualElement name="bar-fill" class="civ-progress-fill" />
+        </ui:VisualElement>
+        <ui:Label name="status" text=" " class="civ-center" />
+        <civ:LocButton key="loading.skipCatchUp" name="skip" class="civ-button civ-small-button" />
+    </ui:VisualElement>
+</ui:UXML>

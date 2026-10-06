@@ -1,0 +1,199 @@
+#nullable enable
+using System;
+using CivDle.Core.Save;
+using CivDle.Core.Sim;
+using CivDle.UI;
+using CivDle.UI.Screens;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace CivDle.App
+{
+    /// <summary>
+    /// Tok hry: menu → načítání → hra → menu (implementace <see cref="IGameFlow"/>;
+    /// obdoba MonoGame <c>WorldLauncher</c>, <c>MainMenuScreen.ContinueGame</c>
+    /// a <c>ScreenManager.SaveGame</c>).
+    ///
+    /// <para>Jediné místo, které mění scény: <c>Menu</c> (živé město za
+    /// menu) a <c>Game</c>. Načítání a dohánění offline času běží jako
+    /// obrazovka nad scénou, ze které se odchází; scéna hry se načte, až je
+    /// simulace hotová.</para>
+    ///
+    /// <para><b>Ukládání</b> jde přes galaktickou session (stav ostatních
+    /// světů a hodin), když hra nějakou má — stejně jako v MonoGame.</para>
+    /// </summary>
+    public sealed class GameFlow : IGameFlow
+    {
+        /// <summary>Scéna hlavního menu.</summary>
+        public const string MenuScene = "Menu";
+
+        /// <summary>Herní scéna.</summary>
+        public const string GameScene = "Game";
+
+        private readonly GameServices _services;
+        private readonly System.Random _random = new System.Random();
+        private UiContext? _ui;
+
+        public GameFlow(GameServices services) => _services = services;
+
+        /// <summary>Hra, která se právě hraje (save, autosave); <c>null</c> v menu.</summary>
+        public GameLaunch? Current { get; private set; }
+
+        public bool HasSave => _services.Saves.HasSave;
+
+        /// <summary>Připojí UI (kontext vzniká až s panelem).</summary>
+        public void Attach(UiContext ui) => _ui = ui;
+
+        /// <inheritdoc />
+        public string? Continue()
+        {
+            var loaded = _services.Saves.TryLoad(_services.Galaxy, out string? error);
+            if (loaded == null)
+            {
+                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}).");
+                return _services.Loc["menu.loadFailed"];
+            }
+
+            var launch = GameLaunch.FromSave(loaded, _services.Paths.MainSavePath, _services.Galaxy);
+            // Dohon offline času si vezme načítací obrazovka po dávkách, aby okno žilo.
+            var catchUp = new OfflineCatchUp(loaded.Simulation, loaded.Metadata.SavedAtUtc, DateTime.UtcNow);
+            Load("loading.savedGame", launch, catchUp);
+            return null;
+        }
+
+        /// <inheritdoc />
+        public void QuickStart()
+        {
+            var content = _services.Content;
+            var seeds = content.Gameplay.Onboarding.QuickStartSeeds;
+            long seed = seeds.Count > 0 ? seeds[_random.Next(seeds.Count)] : Core.WorldGen.SeedUtil.NewRandom();
+            StartCustom(seed, content.WorldGen.DefaultPresetIndex, sandbox: false, frontier: false);
+        }
+
+        /// <inheritdoc />
+        public void StartCustom(long seed, int presetIndex, bool sandbox, bool frontier)
+        {
+            var launch = GameLaunch.NewWorld(_services.Content, seed, presetIndex, sandbox, frontier, _services.Galaxy);
+            Load("loading.newWorld", launch, catchUp: null);
+        }
+
+        /// <inheritdoc />
+        public bool SaveNow()
+        {
+            if (Current is not { } game)
+            {
+                return false;
+            }
+
+            var simulation = game.Simulation;
+            var metadata = new SaveMetadata(game.Metadata.Seed, game.Metadata.SizeId, game.Metadata.PresetId, DateTime.UtcNow);
+            if (game.Session is { } session && ReferenceEquals(session.Active, simulation) && !simulation.InScenario)
+            {
+                session.State.Observe(simulation);
+                session.State.Refresh(simulation);
+                return _services.Saves.TrySave(simulation, metadata, session.State);
+            }
+
+            return SavesFor(simulation).TrySave(simulation, metadata);
+        }
+
+        /// <inheritdoc />
+        public void QuitToMenu()
+        {
+            SaveNow();
+            ShowMenu(status: null);
+        }
+
+        /// <inheritdoc />
+        public void Exit()
+        {
+            SaveNow();
+            Current = null;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        /// <summary>Hlavní menu nad živým městem (scéna <c>Menu</c>).</summary>
+        public void ShowMenu(string? status)
+        {
+            Current = null;
+            _ui?.UseWorldContent(null);
+            LoadScene(MenuScene, root =>
+            {
+                if (root.GetComponent<IMenuSceneEntry>() is { } entry)
+                {
+                    entry.Enter(_services, status);
+                    return true;
+                }
+
+                return false;
+            });
+        }
+
+        /// <summary>Rovnou do hry (přepínače příkazové řádky, testy) — bez menu a načítací obrazovky.</summary>
+        public void EnterGame(GameLaunch launch)
+        {
+            Current = launch;
+            _ui?.Screens.Clear();
+            _ui?.UseWorldContent(launch.Session?.Active.Content ?? launch.Simulation.Content);
+            LoadScene(GameScene, root =>
+            {
+                if (root.GetComponent<IGameSceneEntry>() is { } entry)
+                {
+                    entry.Enter(_services, launch);
+                    return true;
+                }
+
+                return false;
+            });
+        }
+
+        private void Load(string titleKey, GameLaunch launch, OfflineCatchUp? catchUp)
+        {
+            if (_ui == null)
+            {
+                EnterGame(launch);
+                return;
+            }
+
+            _ui.Screens.ReplaceAll(new LoadingScreen(_ui, titleKey, catchUp, offline => EnterGame(launch.WithOffline(offline))));
+        }
+
+        private SaveStore SavesFor(Simulation simulation) =>
+            simulation.InScenario ? _services.Saves.Sibling("challenge.civdle") : _services.Saves;
+
+        /// <summary>Načte scénu a předá vstup kořeni, který ho přijme.</summary>
+        private static void LoadScene(string name, Func<GameObject, bool> enter)
+        {
+            var loading = SceneManager.LoadSceneAsync(name);
+            if (loading == null)
+            {
+                Debug.LogError($"CivDle: scéna '{name}' není v Build Settings — spusť CivDle ▸ Nastavit projekt.");
+                return;
+            }
+
+            loading.completed += _ =>
+            {
+                var scene = SceneManager.GetSceneByName(name);
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    if (enter(root))
+                    {
+                        return;
+                    }
+                }
+
+                Debug.LogError($"CivDle: scéna '{name}' nemá vstupní kořen — spusť CivDle ▸ Nastavit projekt.");
+            };
+        }
+    }
+
+    /// <summary>Vstup scény menu: převezme služby (a případnou hlášku, třeba „save nejde načíst").</summary>
+    public interface IMenuSceneEntry
+    {
+        void Enter(GameServices services, string? status);
+    }
+}

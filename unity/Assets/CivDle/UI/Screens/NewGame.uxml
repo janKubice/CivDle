@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!-- Vlastní svět (MonoGame NewGameScreen): seed, typ světa, režim, obrana. -->
+    <ui:VisualElement name="newgame-root" class="civ-fill-center" picking-mode="Ignore">
+        <ui:VisualElement name="newgame-panel" class="civ-backdrop">
+            <civ:LocLabel key="newgame.title" class="civ-heading civ-center" />
+            <ui:VisualElement name="seed-row" class="civ-row">
+                <civ:LocLabel key="newgame.seed" class="civ-row-label" />
+                <ui:TextField name="seed" class="civ-seed-field" />
+                <civ:LocButton key="newgame.seedRandom" name="seed-random" class="civ-button civ-small-button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="preset-row" class="civ-row">
+                <civ:LocLabel key="newgame.worldType" class="civ-row-label" />
+            </ui:VisualElement>
+            <ui:VisualElement name="mode-row" class="civ-row">
+                <civ:LocLabel key="newgame.mode" class="civ-row-label" />
+            </ui:VisualElement>
+            <civ:LocLabel key="newgame.mode.hint" class="civ-text-dim civ-wrap civ-hint" />
+            <ui:VisualElement name="frontier-block">
+                <ui:VisualElement name="frontier-row" class="civ-row">
+                    <civ:LocLabel key="newgame.frontier" class="civ-row-label" />
+                </ui:VisualElement>
+                <civ:LocLabel key="newgame.frontier.hint" class="civ-text-dim civ-wrap civ-hint" />
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" class="civ-buttons-gap" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
