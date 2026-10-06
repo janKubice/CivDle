@@ -7,11 +7,17 @@ using CivDle.Core.Config;
 using CivDle.Core.Content;
 using CivDle.Core.Content.Mods;
 using CivDle.Core.Save;
+using CivDle.Core.Sim;
+using CivDle.Core.World;
 using CivDle.Logic.Input;
+using CivDle.Logic.Scene;
+using CivDle.Logic.Ui;
 using CivDle.UI;
 using CivDle.UI.Controls;
+using CivDle.UI.Hud;
 using CivDle.UI.Screens;
 using CivDle.World;
+using CivDle.World.Overlays;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -30,7 +36,7 @@ namespace CivDle.Tests.EditMode
 
         private static readonly string[] ScreenTemplates =
         {
-            "MainMenu", "Pause", "NewGame", "Loading", "Settings", "HowToPlay", "Error",
+            "MainMenu", "Pause", "NewGame", "Loading", "Settings", "HowToPlay", "Error", "Dialog", "Tech", "Hud",
         };
 
         [Test]
@@ -72,8 +78,19 @@ namespace CivDle.Tests.EditMode
             {
                 var flow = new RecordingFlow();
                 var ui = Context(content, sprites, atlas, savePath, flow);
-                var screens = new Func<IUiScreen>[]
+                var sim = Town(content);
+                int eventIndex = content.Events.Count > 0 ? 0 : -1;
+                var offline = new OfflineSummary(3600, 3600, new double[content.Resources.Count], 12, 3);
+                offline.ResourceGains[0] = 250;
+                var screens = new List<Func<IUiScreen>>
                 {
+                    () => new AscensionScreen(ui, sim),
+                    () => new QuestsScreen(ui, sim),
+                    () => new TechScreen(ui, sim),
+                    () => new BuildingInfoScreen(ui, sim, 0, _ => { }),
+                    () => new RunSummaryScreen(ui, content, RunSummary.None),
+                    () => new OfflineSummaryScreen(ui, content, offline),
+                    () => new DailyRewardScreen(ui, content, 3, new[] { new ResourceAmount(0, 10) }),
                     () => new MainMenuScreen(ui, "status"),
                     () => new NewGameScreen(ui),
                     () => new PauseScreen(ui),
@@ -82,6 +99,10 @@ namespace CivDle.Tests.EditMode
                     () => new LoadingScreen(ui, "loading.newWorld", null, _ => { }),
                     () => new ErrorScreen(ui, "title", "message", "advice", "log", null, "quit"),
                 };
+                if (eventIndex >= 0)
+                {
+                    screens.Add(() => new EventScreen(ui, sim, eventIndex));
+                }
 
                 foreach (var open in screens)
                 {
@@ -140,6 +161,88 @@ namespace CivDle.Tests.EditMode
                 atlas.Dispose();
                 File.Delete(savePath);
             }
+        }
+
+        [Test]
+        public void TheHudBuildsAndSpeaksInEveryRowWithoutMissingTexts()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            HudController? hud = null;
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                var sim = Town(content);
+                var camera = new Camera2D();
+                camera.SetViewport(1280, 720);
+                camera.CenterOn(new System.Numerics.Vector2(3.5f * 16f, 3.5f * 16f), 2f);
+                var pointer = new StillPointer();
+                var tools = new MapTools(sim, camera, pointer, content);
+                var guide = new OnboardingGuide(content, sim, new PlayerProfile());
+                var context = new HudContext(ui, sim, tools, camera, new WorldOverlays(), new GameSpeed(), guide, pointer, new StillHost());
+                hud = new HudController(context, new HudScreens(ui, sim, null));
+                for (int i = 0; i < 4; i++)
+                {
+                    hud.Update(0.3f);
+                }
+
+                Assert.AreSame(hud.Root, ui.HudLayer[0], "HUD leží ve vrstvě HUD");
+                hud.SetBuildMenuOpen(true);
+                hud.Update(0.3f);
+                Assert.IsTrue(hud.BuildMenu.IsOpen);
+                Assert.IsNotEmpty(hud.BuildMenu.Items, "v katalogu je co stavět");
+
+                // Výběr budovy z katalogu a Escape: nejdřív nástroj, pak katalog.
+                tools.ToggleBuilding(hud.BuildMenu.Items[0]);
+                Assert.IsTrue(tools.CancelTopmost());
+                Assert.IsTrue(hud.CloseTopmostMenu());
+                Assert.IsFalse(hud.BuildMenu.IsOpen);
+
+                hud.Toasts.Add("zpráva", Logic.Ui.UiPalette.Good);
+                hud.Banner.Show("titulek", "podtitul", Logic.Ui.UiPalette.Accent, 3f);
+                hud.Update(0.3f);
+
+                var untranslated = new List<string>();
+                hud.Root.Query<TextElement>().ForEach(text =>
+                {
+                    if (text.text != null && text.text.Contains("~"))
+                    {
+                        untranslated.Add(text.text);
+                    }
+                });
+                Assert.IsEmpty(untranslated, string.Join(", ", untranslated));
+            }
+            finally
+            {
+                hud?.Dispose();
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
+        /// <summary>Malé město: blok domů, pár odtikaných sekund.</summary>
+        private static Simulation Town(GameContent content)
+        {
+            var sim = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
+            sim.SkipTutorial();
+            sim.DebugFillStorages();
+            int house = content.Buildings.IndexOf("house");
+            for (int y = 1; y < 4; y++)
+            {
+                for (int x = 1; x < 4; x++)
+                {
+                    sim.TryPlaceBuildingFree(house, x, y);
+                }
+            }
+
+            for (int i = 0; i < 50; i++)
+            {
+                sim.Tick();
+            }
+
+            return sim;
         }
 
         private static UiContext Context(
@@ -239,6 +342,38 @@ namespace CivDle.Tests.EditMode
             public void Save()
             {
             }
+        }
+
+        private sealed class StillPointer : IPointerInput
+        {
+            public System.Numerics.Vector2 MousePosition => new System.Numerics.Vector2(640, 360);
+
+            public System.Numerics.Vector2 MouseDelta => System.Numerics.Vector2.Zero;
+
+            public bool IsLeftDown => false;
+
+            public bool IsRightDown => false;
+
+            public bool IsMiddleDown => false;
+
+            public int ScrollDelta => 0;
+
+            public bool WasLeftPressed => false;
+
+            public bool WasLeftReleased => false;
+
+            public bool WasRightPressed => false;
+
+            public bool WasRightReleased => false;
+        }
+
+        private sealed class StillHost : IHudHost
+        {
+            public bool PhotoMode => false;
+
+            public bool CaptureMode => false;
+
+            public bool PointerOverUi => false;
         }
 
         private sealed class ScriptedKeyboard : IKeyboardInput

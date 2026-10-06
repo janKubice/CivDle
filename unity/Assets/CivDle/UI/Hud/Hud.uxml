@@ -1,0 +1,104 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!--
+        HUD herní obrazovky (MonoGame GameplayScreen.BuildUi): nahoře vlevo suroviny,
+        nahoře vpravo stav světa a pod ním zprávy, vlevo uprostřed „co teď", dole
+        nástroje (nad nimi vyskakovací katalog budov), vpravo dole odbočky a minimapa.
+        Kontejnery propouštějí myš (picking-mode Ignore) — kliká se jen na panely.
+    -->
+    <Style src="hud.uss" />
+    <ui:VisualElement name="hud-root" class="civ-hud" picking-mode="Ignore">
+        <ui:VisualElement name="resources" class="civ-dark-panel civ-hud-resources">
+            <ui:VisualElement name="resource-rows" class="civ-resource-rows" picking-mode="Ignore" />
+            <ui:VisualElement name="summary-row" class="civ-hud-summary" picking-mode="Ignore">
+                <ui:VisualElement name="world-switcher" class="civ-world-switcher" />
+                <ui:Label name="population" class="civ-hud-population" />
+                <ui:Label name="idle" class="civ-text-warn" />
+                <ui:Label name="event-effects" />
+            </ui:VisualElement>
+            <ui:Label name="governor" class="civ-hud-governor" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="world-info" class="civ-dark-panel civ-hud-world">
+            <ui:Label name="sandbox" />
+            <ui:Label name="frontier" />
+            <ui:Label name="era" />
+            <ui:Label name="era-next" />
+            <ui:Label name="tier" />
+            <ui:Label name="currency" />
+            <ui:Label name="power" />
+            <ui:Label name="weather" />
+            <ui:Label name="hazard" />
+            <ui:Label name="season" />
+            <ui:Label name="tools" />
+            <ui:Label name="pollution" />
+            <ui:Label name="happiness" />
+            <ui:Label name="day" />
+            <ui:Label name="cursor" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="toasts" class="civ-toasts" picking-mode="Ignore" />
+
+        <ui:VisualElement name="objectives" class="civ-dark-panel civ-objectives" />
+
+        <ui:VisualElement name="legends" class="civ-legends" picking-mode="Ignore">
+            <ui:VisualElement name="subsea-legend" class="civ-dark-panel civ-legend">
+                <civ:LocLabel key="hud.subseaOverlay" class="civ-text-bright" />
+                <ui:Label name="subsea-status" class="civ-wrap civ-legend-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="network-legend" class="civ-dark-panel civ-legend">
+                <ui:Label name="network-title" class="civ-text-bright" />
+                <ui:VisualElement name="network-rows" />
+                <civ:LocLabel key="power.legend.hint" class="civ-text-faint civ-wrap civ-legend-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="bottleneck-legend" class="civ-dark-panel civ-legend">
+                <civ:LocLabel key="inspector.title" class="civ-text-bright" />
+                <ui:VisualElement name="bottleneck-rows" />
+                <civ:LocLabel key="inspector.hint" class="civ-text-faint civ-wrap civ-legend-text" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="bottom" class="civ-hud-bottom" picking-mode="Ignore">
+            <ui:VisualElement name="build-menu" class="civ-dark-panel civ-build-menu">
+                <ui:VisualElement class="civ-row civ-build-search-row">
+                    <civ:LocLabel key="search.label" />
+                    <ui:TextField name="build-search" class="civ-build-search" />
+                </ui:VisualElement>
+                <ui:VisualElement name="build-categories" class="civ-build-tabs" />
+                <ui:ScrollView name="build-items" mode="Horizontal" class="civ-build-items" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tool-menu" class="civ-dark-panel civ-tool-menu">
+                <ui:ScrollView name="tool-menu-items" mode="Horizontal" class="civ-tool-menu-items" />
+            </ui:VisualElement>
+            <ui:VisualElement name="status" class="civ-dark-panel civ-status">
+                <ui:Label name="status-text" class="civ-status-text" />
+                <ui:VisualElement name="road-modes" class="civ-row-flow" />
+                <ui:VisualElement name="batches" class="civ-row-flow" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tool-bar" class="civ-dark-panel civ-tool-bar" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="screen-buttons" class="civ-dark-panel civ-screen-buttons" />
+
+        <ui:VisualElement name="minimap" class="civ-minimap" picking-mode="Ignore">
+            <ui:Image name="minimap-image" class="civ-minimap-image" picking-mode="Ignore" />
+            <ui:VisualElement name="minimap-markers" class="civ-minimap-layer" picking-mode="Ignore" />
+            <ui:VisualElement name="minimap-view" class="civ-minimap-view" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="moment" class="civ-moment" picking-mode="Ignore">
+            <ui:Label name="moment-title" class="civ-moment-title" />
+            <ui:Label name="moment-subtitle" class="civ-moment-subtitle" />
+            <ui:VisualElement name="moment-line" class="civ-moment-line" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="celebration" class="civ-celebration" picking-mode="Ignore">
+            <ui:Label name="celebration-text" class="civ-celebration-text" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="hover" class="civ-hover" picking-mode="Ignore">
+            <ui:Label name="hover-title" class="civ-hover-title" />
+            <ui:Label name="hover-body" class="civ-hover-body" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:Label name="photo-hint" class="civ-photo-hint" picking-mode="Ignore" />
+</ui:UXML>

@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!--
+        Společný rám panelů nad hrou (Vzestup, výzkum, úkoly, detail budovy,
+        události, souhrny): ztmavená hra, uprostřed tmavý panel s nadpisem,
+        obsahem a řadou tlačítek. Obsah skládá controller obrazovky.
+    -->
+    <ui:VisualElement name="dialog-root" class="civ-fill-center civ-dialog-dim">
+        <ui:VisualElement name="dialog" class="civ-dark-panel civ-dialog">
+            <ui:Label name="title" class="civ-dialog-title" />
+            <ui:Label name="subtitle" class="civ-dialog-subtitle civ-wrap" />
+            <ui:VisualElement name="body" class="civ-dialog-body" />
+            <ui:VisualElement name="buttons" class="civ-dialog-buttons" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

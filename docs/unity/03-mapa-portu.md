@@ -258,6 +258,17 @@ přistání), Warp 124 (přechod), Orbit 290 (planeta).
 | `JuiceController` | World | částice, „+2", ohňostroj, třes, zvuky akcí |
 | `PhotoModeController` | Tools | F11 (fotorežim, tilt-shift), F12 (sdílecí karta), záznam kamery |
 
+> **Skutečnost po F3 (6. 10. 2026):** kompozici a smyčku převzal `GameScene`
+> (App). Texty a pravidla HUD jsou v logice (`CivDle.Logic.Ui.Hud`), takže
+> controllery jsou tenké: `HudController` s pohledy (`BuildMenuView` místo
+> `BuildMenuController`, `ToolBarView` místo `ToolMenuController`,
+> `ScreenButtonsView`, `ObjectivesView`, `MinimapView`, `LegendsView`…),
+> přepínače překryvů `OverlayToggles` (stav světa drží `WorldOverlays`),
+> oznámení a profil `GameNotifications` + `ProfileSync`, vstup
+> `WorldInteraction`, duchové a průvodce `InteractionSync` (World) nad
+> malíři `ToolGhostPainter` a `GuidePainter` (Art). `JuiceController`
+> a `PhotoModeController` čekají na F4/F7 (F11 už HUD schová).
+
 ---
 
 ## 3. Testy

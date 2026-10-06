@@ -248,6 +248,43 @@ EditMode testy synchronizátorů a poolů zelené.
 **Hotovo, když:** bez MonoGame jde z menu založit hru, projít úvod a dojít
 k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 
+> **Průběh F3**
+>
+> * **Vstup (bod 1) — 6. 10. 2026.** `InputService` čte Input System
+>   (klávesy podle jmen MonoGame, takže přemapování z profilu platí),
+>   `CameraControl` a `KeyMap` jsou v logice. Oproti návrhu zatím bez
+>   `.inputactions` — mapa akcí přijde s gamepadem (F6).
+> * **Kostra UI a obrazovky (body 3, 4).** `ScreenStack`, katalog UXML,
+>   `LocLabel`/`LocButton`, tooltipy s barevnými řádky, téma z `UiPalette`;
+>   hlavní menu nad živým městem (`MenuTown` v logice), vlastní svět,
+>   načítání s dohnáním offline po dávkách, pauza, nastavení, návod,
+>   chybová obrazovka. Písmo zatím výchozí (Noto Sans čeká na souhlas se
+>   stažením).
+> * **HUD (bod 5).** Celý převod HUD MonoGame (viz 02-architektura §8):
+>   suroviny s dojížděním a bilancí, stav světa, katalog budov s hledáním,
+>   nástroje s podmenu a proužkem stavu, odbočky s odznaky a písmeny
+>   zkratek, panel „co teď", zprávy, nápisy průvodce, oslavy, minimapa,
+>   legendy překryvů, bublina dlaždice. Duchové nástrojů a průvodce (táborák,
+>   kroužky, šipka) se kreslí do světa.
+> * **Obrazovky přetažené z F5:** úvod hry potřebuje výzkum (krok „research")
+>   a úkoly, první Vzestup jeho obrazovku — proto jsou ve F3 Výzkum
+>   (souhvězdí přes `Painter2D`, rozvržení `TechGraphLayout` v logice),
+>   Úkoly, Vzestup s bilancí běhu, detail budovy, událost, souhrn offline
+>   a denní odměna. Odbočky, jejichž obrazovky ještě nejsou (sídla, řetězce,
+>   kronika…), HUD zatím nenabízí — `HudScreens` je jediné místo, kam je F5
+>   přidá.
+> * **Ukládání (bod 6).** Autosave po 120 s, ruční z pauzy, při zavření okna,
+>   Pokračovat z menu; před uložením se zapíše kronika do profilu.
+> * **Oproti MonoGame:** efekty klikání (třísky, „+2", paprsek, ohňostroj,
+>   zvuky), bubliny, karavany a zlaté úlovky jsou F4/F6 — pravidla (sklizeň,
+>   kácení stromu, paprsek) fungují už teď. Minimapa počítá dlaždice
+>   zaokrouhlením dolů (MonoGame k nule — sloupec u středu byl dvojitý).
+> * **Testy:** logika HUD a obrazovek v `CivDle.Art.Tests` (423 zelených);
+>   EditMode: každá šablona v katalogu, klíče textů ve všech jazycích, každá
+>   obrazovka se otevře bez chybějícího textu, HUD se sestaví a ovládá;
+>   PlayMode `GameFlowTests`: menu → nová hra s HUD → výzkum → první
+>   Vzestup → uložit → menu → Pokračovat → nastavení přežije restart.
+
 ## F4 — Atmosféra a život (14–20 dní)
 
 1. **Světlo:** `LightingController` (Global Light 2D z `DayNightCycle`,

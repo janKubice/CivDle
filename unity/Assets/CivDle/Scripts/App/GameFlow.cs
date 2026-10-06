@@ -39,6 +39,12 @@ namespace CivDle.App
         /// <summary>Hra, která se právě hraje (save, autosave); <c>null</c> v menu.</summary>
         public GameLaunch? Current { get; private set; }
 
+        /// <summary>
+        /// Těsně před uložením rozehrané hry — herní scéna zapíše kroniku do
+        /// profilu (rekordy, odehraný čas), ať je save i profil ze stejné chvíle.
+        /// </summary>
+        public event Action? Saving;
+
         public bool HasSave => _services.Saves.HasSave;
 
         /// <summary>Připojí UI (kontext vzniká až s panelem).</summary>
@@ -85,6 +91,7 @@ namespace CivDle.App
                 return false;
             }
 
+            Saving?.Invoke();
             var simulation = game.Simulation;
             var metadata = new SaveMetadata(game.Metadata.Seed, game.Metadata.SizeId, game.Metadata.PresetId, DateTime.UtcNow);
             if (game.Session is { } session && ReferenceEquals(session.Active, simulation) && !simulation.InScenario)

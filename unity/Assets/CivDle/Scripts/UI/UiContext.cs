@@ -106,5 +106,23 @@ namespace CivDle.UI
 
         /// <summary>Ikona ze spritu knihovny (<c>icon.wood</c>, <c>ui.logo</c>…); <c>null</c>, když chybí.</summary>
         public UnityEngine.Sprite? Icon(string id) => Atlas.Get(id);
+
+        /// <summary>
+        /// Píše hráč do textového pole (hledání, semínko)? Klávesy pak patří
+        /// jemu — „t" v hledání nesmí otevřít výzkum ani posunout kameru.
+        /// </summary>
+        public bool IsTyping()
+        {
+            var focused = ScreenLayer.panel?.focusController?.focusedElement as VisualElement;
+            for (var element = focused; element != null; element = element.parent)
+            {
+                if (element is TextField)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

@@ -113,6 +113,27 @@ namespace CivDle.UI
             return button;
         }
 
+        /// <summary>
+        /// Tlačítko s ikonkou a textem (vylepšit, sloučit) — ikonka nese význam
+        /// rychleji než slovo (MonoGame <c>UiFactory.IconButton</c>).
+        /// </summary>
+        public static Button IconButton(Sprite? icon, string text, Action onClick, string? tooltip = null, Tooltips? tooltips = null)
+        {
+            var button = new Button(onClick);
+            button.AddToClassList("civ-button");
+            button.AddToClassList("civ-icon-button");
+            if (icon != null)
+            {
+                button.Add(Icon(icon, 22f));
+            }
+
+            var label = Label(text);
+            label.pickingMode = PickingMode.Ignore;
+            button.Add(label);
+            AttachTooltip(button, tooltip, tooltips);
+            return button;
+        }
+
         /// <summary>Ikona ze spritu atlasu ve čtverci <paramref name="size"/>.</summary>
         public static VisualElement Icon(Sprite? sprite, float size)
         {

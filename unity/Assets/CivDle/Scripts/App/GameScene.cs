@@ -1,56 +1,95 @@
 #nullable enable
+using System;
 using System.Collections;
-using CivDle.Logic.Input;
+using System.Collections.Generic;
+using CivDle.Core.Content;
+using CivDle.Core.Sim;
+using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
+using CivDle.Logic.Ui;
+using CivDle.UI;
+using CivDle.UI.Hud;
+using CivDle.UI.Screens;
 using CivDle.World;
+using CivDle.World.Interaction;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CivDle.App
 {
     /// <summary>
-    /// Kořen herní scény (<c>Game</c>): převezme služby a simulaci, tiká ji
-    /// a nechává svět promítnout do scény.
+    /// Kořen herní scény (<c>Game</c>) — obdoba MonoGame <c>GameplayScreen</c>
+    /// bez kreslení: převezme služby a simulaci, tiká ji podle rychlosti času,
+    /// promítá svět, skládá HUD, nástroje, průvodce a vstup a stará se o to,
+    /// co se kolem hry děje (oznámení, ředitel obsahu, autosave, profil).
     ///
-    /// <para>Svět promítá <see cref="WorldPresenter"/> (terén, zem, silnice,
-    /// budovy, překryvy, pohled z výšky); kamera má zatím provizorní ovládání,
-    /// HUD a nástroje přijdou ve F3 (docs/unity/04-roadmapa.md).</para>
+    /// <para><b>Obrazovka nad hrou hru zastaví</b> — jako v MonoGame, kde
+    /// tikala jen vrchní obrazovka: s otevřeným výzkumem nebo pauzou simulace
+    /// stojí, svět se dál kreslí. Bez UI (PlayMode testy, focení) běží hra
+    /// bez HUD a vstupu.</para>
     ///
     /// <para>Spuštěná rovnou (Play ve scéně Game) si načte <c>Boot</c> — služby
     /// skládá jen kompoziční kořen.</para>
     /// </summary>
-    public sealed class GameScene : MonoBehaviour, IGameSceneEntry
+    public sealed class GameScene : MonoBehaviour, IGameSceneEntry, IHudHost
     {
+        /// <summary>Jak často se hra uloží sama — idle hru nesmí sežrat pád.</summary>
+        public const float AutosaveIntervalSeconds = 120f;
+
         private readonly Camera2D _camera = new Camera2D();
+        private readonly GameSpeed _speed = new GameSpeed();
+        private readonly Queue<Func<IUiScreen>> _pendingIntros = new Queue<Func<IUiScreen>>();
         private SimulationRunner? _runner;
         private WorldPresenter? _world;
+        private InteractionSync? _interaction;
         private GameServices? _services;
+        private GameLaunch? _launch;
         private Camera? _unityCamera;
+        private MapTools? _tools;
+        private OnboardingGuide? _guide;
+        private HudController? _hud;
+        private HudScreens? _hudScreens;
+        private WorldInteraction? _input;
+        private ProfileSync? _profileSync;
+        private GameNotifications? _notifications;
+        private ContentDirector? _director;
+        private IntroFlight? _intro;
+        private float _autosaveTimer = AutosaveIntervalSeconds;
+        private float _dayTimer;
+        private float _time;
+        private int _guideSelectedBuilding = -1;
+        private bool _wasBlocked;
         private bool _entered;
 
         public void Enter(GameServices services, GameLaunch launch)
         {
             _entered = true;
+            _services = services;
+            _launch = launch;
             var simulation = launch.Simulation;
+            var content = simulation.Content;
             _runner = new SimulationRunner(simulation);
             _unityCamera = Camera.main;
 
             // Kolonie má budovy, které knihovna kreslí z dat až při vstupu na svět.
-            services.Sprites.EnsureContent(simulation.Content);
+            services.Sprites.EnsureContent(content);
             services.Atlas.Sync();
-            _services = services;
             _world = new WorldPresenter(
                 simulation, services.Sprites, services.Atlas, services.Materials, transform,
                 services.Ui?.WorldLabels, services.Loc);
+            _interaction = new InteractionSync(content, services.Sprites, services.Atlas, services.Materials, transform);
+            _tools = new MapTools(simulation, _camera, services.Input, content);
+            _guide = new OnboardingGuide(content, simulation, services.Profile.Current);
 
-            // Pohled na město (u nové hry na místo startu), přiblížení jako MonoGame verze.
             _camera.SetViewport(Screen.width, Screen.height);
-            _camera.CenterOn(
-                new System.Numerics.Vector2(
-                    (simulation.CityCenterX + 0.5f) * TileSpace.PixelsPerTile,
-                    (simulation.CityCenterY + 0.5f) * TileSpace.PixelsPerTile),
-                zoom: 1.6f);
+            _camera.CenterOn(StartFocus(), zoom: 2.2f);
 
+            if (services.UiContext is { } ui)
+            {
+                AttachHud(services, ui, launch);
+            }
+
+            services.Flow.Saving += OnSaving;
             Debug.Log($"CivDle: hraje se {launch.Description} — {simulation.Buildings.Length} budov, {simulation.Population:0} obyvatel.");
 
             if (services.CommandLine.ShotPath != null)
@@ -59,11 +98,65 @@ namespace CivDle.App
             }
         }
 
+        /// <summary>Promítnutí světa (testy).</summary>
+        public WorldPresenter? World => _world;
+
+        /// <summary>Logická kamera scény (testy).</summary>
+        public Camera2D ViewCamera => _camera;
+
+        /// <summary>HUD; <c>null</c> bez UI (testy, focení).</summary>
+        public HudController? Hud => _hud;
+
+        /// <summary>Nástroje mapy (testy).</summary>
+        public MapTools? Tools => _tools;
+
+        /// <summary>Rychlost času (testy).</summary>
+        public GameSpeed Speed => _speed;
+
+        public bool PhotoMode => _input?.PhotoMode ?? false;
+
+        public bool CaptureMode => false;
+
+        public bool PointerOverUi => _services?.Ui?.IsPointerOverUi(_services.Input.MousePosition) ?? false;
+
+        private void AttachHud(GameServices services, UiContext ui, GameLaunch launch)
+        {
+            var simulation = launch.Simulation;
+            var hudContext = new HudContext(ui, simulation, _tools!, _camera, _world!.OverlayState, _speed, _guide!, services.Input, this);
+            _hudScreens = new HudScreens(ui, simulation, SaveTimelapse);
+            _hud = new HudController(hudContext, _hudScreens);
+            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world);
+            _profileSync = new ProfileSync(ui, simulation, () => launch.Session);
+            _profileSync.Begin();
+            _notifications = new GameNotifications(hudContext, _hud, _profileSync);
+            _director = new ContentDirector(simulation.Content, simulation.Seed);
+
+            // Offline postup je hotový (načítací obrazovka) — zaúčtovat a ukázat.
+            if (launch.Offline is { } summary)
+            {
+                _profileSync.SyncAchievements();
+                if (summary.Worthwhile)
+                {
+                    _pendingIntros.Enqueue(() => new OfflineSummaryScreen(ui, simulation.Content, summary));
+                }
+            }
+
+            if (_profileSync.GrantDailyReward(DateTime.UtcNow) is { } daily)
+            {
+                _pendingIntros.Enqueue(() => new DailyRewardScreen(ui, simulation.Content, daily.Streak, daily.Reward));
+            }
+
+            // Nová hra začíná náletem k táboráku a větou „tohle bude tvoje město".
+            if (simulation.TickCount == 0 && simulation.Buildings.Length == 0 && launch.Offline == null && !services.CommandLine.IsAutomated)
+            {
+                StartIntro(ui.Loc);
+            }
+        }
+
         private IEnumerator Start()
         {
             // Bootstrap předá služby hned po načtení scény; když do prvního
-            // snímku nic nepřišlo, byl Play spuštěný rovnou ve scéně Game —
-            // služby skládá jen Boot.
+            // snímku nic nepřišlo, byl Play spuštěný rovnou ve scéně Game.
             yield return null;
             if (!_entered)
             {
@@ -73,18 +166,77 @@ namespace CivDle.App
 
         private void Update()
         {
-            if (_runner == null)
+            if (_runner == null || _services == null)
             {
                 return;
             }
 
-            _runner.Advance(Time.unscaledDeltaTime);
-            if (_services != null)
+            float dt = Time.unscaledDeltaTime;
+            _time += dt;
+            var ui = _services.UiContext;
+            var simulation = _runner.Simulation;
+            _launch?.Session?.Update();
+            RefreshChallengeDay(dt);
+            _profileSync?.AddPlayTime(dt);
+
+            _autosaveTimer -= dt;
+            if (_autosaveTimer <= 0f)
             {
-                bool overUi = _services.Ui?.IsPointerOverUi(_services.Input.MousePosition) ?? false;
-                CameraControl.Update(_camera, _services.Profile.Keys, _services.Input, _services.Input, Time.unscaledDeltaTime, overUi);
+                _autosaveTimer = AutosaveIntervalSeconds;
+                _services.Flow.SaveNow();
             }
-            _camera.UpdateShake(Time.unscaledDeltaTime);
+
+            // Uvítací okna (offline, denní odměna) po jednom na první snímky.
+            if (ui != null && !ui.Screens.IsBlocking && _pendingIntros.Count > 0)
+            {
+                ui.Screens.Push(_pendingIntros.Dequeue()());
+            }
+
+            bool blocked = ui != null && ui.Screens.IsBlocking;
+            if (blocked)
+            {
+                // Obrazovka nad hrou hru zastaví (MonoGame tikal jen vrchní obrazovku).
+                // Zkratka panelu ho týmž písmenem zavře — jen když hráč nepíše do pole.
+                bool toggled = !ui!.IsTyping() && _hudScreens != null
+                    && _hudScreens.TryTogglePanel(_services.Profile.Keys, _services.Input);
+                if (!toggled)
+                {
+                    ui.Screens.Update(dt);
+                }
+
+                _wasBlocked = true;
+            }
+            else
+            {
+                if (_wasBlocked)
+                {
+                    OnResumed();
+                }
+
+                bool active = _input?.HandleKeys() ?? true;
+                bool cameraTaken = UpdateIntro(dt);
+                if (active && !(ui?.Screens.IsBlocking ?? false))
+                {
+                    if (_input != null)
+                    {
+                        _input.Update(dt, PointerOverUi, cameraTaken);
+                    }
+                    else if (!cameraTaken)
+                    {
+                        CameraControl(dt);
+                    }
+                }
+
+                _runner.Speed = _speed.IsPaused ? 0 : _speed.Multiplier;
+                _runner.Advance(dt);
+                UpdateDirector(dt);
+                UpdateGuide(dt);
+            }
+
+            ConsumeVisualEvents(simulation);
+            _notifications?.Drain();
+            _hud?.Update(dt);
+            _camera.UpdateShake(dt);
         }
 
         private void LateUpdate()
@@ -100,8 +252,19 @@ namespace CivDle.App
         }
 
         /// <summary>Srovná svět s kamerou (jednou za snímek).</summary>
-        private void PresentWorld(float deltaTime) =>
-            _world?.Present(_runner!.Simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f);
+        private void PresentWorld(float deltaTime)
+        {
+            var simulation = _runner!.Simulation;
+            _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f);
+            if (_interaction != null && _tools != null)
+            {
+                bool showGuide = _services?.UiContext != null && !PhotoMode;
+                _interaction.Present(simulation, _camera, _tools, showGuide ? _guide : null,
+                    showPointer: !simulation.IsTutorialFinished,
+                    calm: _services?.Settings.Current.ReduceMotion ?? false,
+                    time: _time);
+            }
+        }
 
         /// <summary>
         /// Vyrenderuje svět do textury v <b>jejím</b> rozlišení — výřez se počítá
@@ -119,9 +282,7 @@ namespace CivDle.App
             CameraRig.Apply(_camera, _unityCamera);
             PresentWorld(deltaTime: 0f);
 
-            // Pohledy, které vznikly právě teď (fotka je větší než okno), mají
-            // nové SortingGroup — ty Unity registruje až v herní smyčce před
-            // vykreslením. Bez tohohle by se ruční render bez nich obešel.
+            // Nové SortingGroup Unity registruje až v herní smyčce — ruční render je musí obnovit sám.
             UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
 
             var previous = _unityCamera.targetTexture;
@@ -133,12 +294,227 @@ namespace CivDle.App
             CameraRig.Apply(_camera, _unityCamera);
         }
 
-        /// <summary>Promítnutí světa (testy, ovládání ve F3).</summary>
-        public WorldPresenter? World => _world;
+        private void OnDestroy()
+        {
+            if (_services != null)
+            {
+                _services.Flow.Saving -= OnSaving;
+            }
 
-        /// <summary>Logická kamera scény (testy, ovládání ve F3).</summary>
-        public Camera2D ViewCamera => _camera;
+            _hud?.Dispose();
+            _interaction?.Dispose();
+            _world?.Dispose();
+        }
 
-        private void OnDestroy() => _world?.Dispose();
+        /// <summary>Uložení (autosave, ruční, zavření okna): napřed kronika do profilu.</summary>
+        private void OnSaving() => _profileSync?.SyncChronicle();
+
+        /// <summary>
+        /// Návrat z obrazovky nad hrou (výzkum, detail budovy, Vzestup): mohlo se
+        /// odemknout nebo zresetovat — katalog a cíle se přestaví.
+        /// </summary>
+        private void OnResumed()
+        {
+            _wasBlocked = false;
+            _services?.Input.Resync();
+            _hud?.RefreshBuildMenu();
+            _hud?.Objectives.MarkDirty();
+        }
+
+        /// <summary>Kamera bez UI (PlayMode testy): jen klávesnice a myš.</summary>
+        private void CameraControl(float dt) =>
+            Logic.Input.CameraControl.Update(_camera, _services!.Profile.Keys, _services.Input, _services.Input, dt, pointerOverUi: false);
+
+        /// <summary>Kde začít: u první budovy, jinak na místě startu, které vybral průvodce.</summary>
+        private System.Numerics.Vector2 StartFocus()
+        {
+            var simulation = _runner!.Simulation;
+            var buildings = simulation.Buildings;
+            float tile = BuildingGeometry.TileSize;
+            if (buildings.Length > 0)
+            {
+                return new System.Numerics.Vector2((buildings[0].X + 0.5f) * tile, (buildings[0].Y + 0.5f) * tile);
+            }
+
+            var (x, y) = _guide!.StartTile;
+            return new System.Numerics.Vector2((x + 0.5f) * tile, (y + 0.5f) * tile);
+        }
+
+        /// <summary>Nálet kamery z výšky k táboráku a uvítací věta.</summary>
+        private void StartIntro(Localization loc)
+        {
+            var target = StartFocus();
+            float tile = BuildingGeometry.TileSize;
+            _intro = new IntroFlight(target, new System.Numerics.Vector2(-18f * tile, 14f * tile), fromZoom: 0.7f, toZoom: 2.2f, seconds: 3.2f);
+            _camera.CenterOn(_intro.Position, _intro.Zoom);
+            _hud?.Banner.Show(loc["onboarding.welcome.title"], loc["onboarding.welcome.subtitle"], UiPalette.Accent, seconds: 6f);
+        }
+
+        /// <summary>Posune nálet; kdo sáhne na myš nebo klávesnici, převezme kameru hned. Vrací, jestli kameru drží.</summary>
+        private bool UpdateIntro(float dt)
+        {
+            if (_intro == null || _services == null)
+            {
+                return false;
+            }
+
+            var input = _services.Input;
+            if (input.WasLeftPressed || input.IsRightDown || input.IsMiddleDown || input.ScrollDelta != 0 || input.AnyKeyPressed)
+            {
+                _intro.Finish();
+            }
+            else
+            {
+                _intro.Update(dt);
+            }
+
+            _camera.CenterOn(_intro.Position, _intro.Zoom);
+            if (_intro.IsDone)
+            {
+                _intro = null;
+            }
+
+            return true;
+        }
+
+        /// <summary>Ředitel obsahu: jestli je zrovna na řadě událost nebo rada.</summary>
+        private void UpdateDirector(float dt)
+        {
+            if (_director == null || _services?.UiContext is not { } ui)
+            {
+                return;
+            }
+
+            var decision = _director.Advance(_runner!.Simulation, dt);
+            switch (decision.Cue)
+            {
+                case DirectorCue.Event when decision.EventIndex >= 0:
+                    ui.Screens.Push(new EventScreen(ui, _runner.Simulation, decision.EventIndex));
+                    break;
+
+                case DirectorCue.Hint:
+                    _hud?.Toasts.Add(ui.Loc[decision.HintKey], UiPalette.TextBright);
+                    break;
+            }
+        }
+
+        /// <summary>Průvodce: krok (výběr budovy), velké okamžiky.</summary>
+        private void UpdateGuide(float dt)
+        {
+            var simulation = _runner!.Simulation;
+            if (_guide == null || _hud == null || simulation.IsTutorialFinished)
+            {
+                return;
+            }
+
+            _guide.Update(dt, DayNightCycle.NightFactor(simulation.TimeOfDay01));
+            if (_guide.TryTakeStepChange(out var step))
+            {
+                OnGuideStep(step);
+            }
+
+            if (!_hud.Banner.IsShowing && _guide.TryTakeMoment(out var moment))
+            {
+                ShowMoment(moment);
+            }
+        }
+
+        /// <summary>Nový krok průvodce: chce-li stavbu, budova se rovnou vybere — hráč jen klikne na vyznačené místo.</summary>
+        private void OnGuideStep(TutorialStepDef step)
+        {
+            // Budovu, kterou vybral průvodce, po sobě i uklidí — jinak by další klik na strom stavěl.
+            if (_guideSelectedBuilding >= 0 && _tools!.SelectedBuilding == _guideSelectedBuilding)
+            {
+                _tools.ToggleBuilding(_guideSelectedBuilding);
+                _hud!.SetBuildMenuOpen(false);
+            }
+
+            _guideSelectedBuilding = -1;
+            if (step.Focus.Kind == FocusKind.Build)
+            {
+                _hud!.Focus(step.Focus);
+                _guideSelectedBuilding = _tools!.SelectedBuilding == step.Focus.BuildingIndex ? step.Focus.BuildingIndex : -1;
+            }
+        }
+
+        /// <summary>Velký okamžik: nápis přes obrazovku (ohňostroj a cinknutí přijdou s F4/F6).</summary>
+        private void ShowMoment(OnboardingMoment moment)
+        {
+            var loc = _services!.Loc;
+            var banner = _hud!.Banner;
+            switch (moment)
+            {
+                case OnboardingMoment.WorksAlone:
+                    int resource = _guide!.WorksAloneResource;
+                    string subtitle = resource >= 0
+                        ? loc.Format("onboarding.worksAlone.subtitle", loc[_runner!.Simulation.Content.Resources[resource].NameKey])
+                        : loc["onboarding.worksAlone.subtitleAny"];
+                    banner.Show(loc["onboarding.worksAlone.title"], subtitle, UiPalette.Good, seconds: 6.5f);
+                    break;
+
+                case OnboardingMoment.FirstNight:
+                    banner.Show(loc["onboarding.firstNight.title"], loc["onboarding.firstNight.subtitle"], UiPalette.Accent, seconds: 6f);
+                    break;
+
+                default:
+                    banner.Show(loc["onboarding.safeToClose.title"], loc["onboarding.safeToClose.subtitle"], UiPalette.TextBright, seconds: 7f);
+                    break;
+            }
+
+            _services.Profile.Save(); // viděný okamžik se nemá vrátit, ani když hra spadne
+        }
+
+        /// <summary>
+        /// Fronta vizuálních událostí simulace: první výroba bez kliku je háček
+        /// úvodu (průvodce si ji vezme odtud). Frontu jinak vybírá pulz města —
+        /// ten přijde s F4, do té doby se tady vyprazdňuje.
+        /// </summary>
+        private void ConsumeVisualEvents(Simulation simulation)
+        {
+            var queue = simulation.VisualEvents;
+            if (queue.Count == 0)
+            {
+                return;
+            }
+
+            if (!simulation.IsTutorialFinished && _guide != null)
+            {
+                for (int i = 0; i < queue.Count; i++)
+                {
+                    if (queue[i].Kind == VisualEventKind.Produced && queue[i].ResourceIndex >= 0)
+                    {
+                        _guide.OnProduced(queue[i].ResourceIndex);
+                    }
+                }
+            }
+
+            queue.Clear();
+        }
+
+        /// <summary>Den pro denní výzvy (simulace si na hodiny nesahá, datum je vstup).</summary>
+        private void RefreshChallengeDay(float dt)
+        {
+            _dayTimer -= dt;
+            if (_dayTimer > 0f)
+            {
+                return;
+            }
+
+            _dayTimer = 1f;
+            _runner!.Simulation.SetChallengeDay(DailyReward.TodayKey(DateTime.UtcNow));
+        }
+
+        /// <summary>Časosběr běhu do sbírky před Vzestupem (Vzestup ho smaže).</summary>
+        private void SaveTimelapse()
+        {
+            if (_runner == null || _services == null || _launch == null)
+            {
+                return;
+            }
+
+            var simulation = _runner.Simulation;
+            simulation.CaptureHistoryNow();
+            _services.Saves.Timelapses.TrySave(simulation.History, simulation.Seed, _launch.Metadata.SizeId, _launch.Metadata.PresetId);
+        }
     }
 }

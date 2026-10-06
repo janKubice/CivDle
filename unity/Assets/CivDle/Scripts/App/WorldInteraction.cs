@@ -1,0 +1,254 @@
+#nullable enable
+using System;
+using CivDle.Core.Sim;
+using CivDle.Logic.Input;
+using CivDle.Logic.Primitives;
+using CivDle.Logic.Scene;
+using CivDle.Logic.Ui;
+using CivDle.UI;
+using CivDle.UI.Hud;
+using CivDle.UI.Screens;
+using CivDle.World;
+
+namespace CivDle.App
+{
+    /// <summary>
+    /// Vstup do světa během hry (převod vstupní části MonoGame
+    /// <c>GameplayScreen.Update</c>): Escape (nástroj → menu → pauza),
+    /// zkratky (překryvy, zpět, fotorežim, násobič stavby, panely), kamera
+    /// a klik do mapy — nástroj si ho vezme, nebo projde na ruční sběr
+    /// a rozkliknutí budovy.
+    ///
+    /// <para>Co v MonoGame k těmto akcím patřilo navíc (třísky, „+2", paprsek,
+    /// bubliny, karavany, zvuky), je efekt — přijde s F4/F6. Pravidla zůstávají
+    /// v simulaci a v <see cref="MapTools"/>.</para>
+    /// </summary>
+    public sealed class WorldInteraction
+    {
+        private readonly GameServices _services;
+        private readonly UiContext _ui;
+        private readonly Simulation _simulation;
+        private readonly Camera2D _camera;
+        private readonly MapTools _tools;
+        private readonly HudController _hud;
+        private readonly HudScreens _screens;
+        private readonly WorldPresenter _world;
+        private readonly int _maxVisualHeight;
+        private float _laserCooldown;
+
+        public WorldInteraction(
+            GameServices services, UiContext ui, Simulation simulation, Camera2D camera, MapTools tools,
+            HudController hud, HudScreens screens, WorldPresenter world)
+        {
+            _services = services;
+            _ui = ui;
+            _simulation = simulation;
+            _camera = camera;
+            _tools = tools;
+            _hud = hud;
+            _screens = screens;
+            _world = world;
+            _maxVisualHeight = BuildingGeometry.MaxVisualHeight(simulation.Content);
+        }
+
+        /// <summary>Fotorežim (F11): HUD zmizí, hra běží dál.</summary>
+        public bool PhotoMode { get; private set; }
+
+        /// <summary>
+        /// Klávesy nad hrou. Vrací <c>false</c>, když hráč otevřel obrazovku
+        /// (pauzu, panel) — svět ten snímek dál vstup nedostane.
+        /// </summary>
+        public bool HandleKeys()
+        {
+            var keyboard = _services.Input;
+            var keys = _services.Profile.Keys;
+            if (_ui.IsTyping())
+            {
+                // Hledání v katalogu budov: klávesy patří poli; Escape katalog zavře.
+                if (keyboard.WasPressed(GameKey.Escape))
+                {
+                    _hud.CloseTopmostMenu();
+                }
+
+                return true;
+            }
+
+            if (keyboard.WasPressed(GameKey.Escape) && !_tools.CancelTopmost() && !_hud.CloseTopmostMenu())
+            {
+                _ui.Screens.Push(new PauseScreen(_ui));
+                return false;
+            }
+
+            if (_screens.TryTogglePanel(keys, keyboard))
+            {
+                return false;
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.HideHud))
+            {
+                PhotoMode = !PhotoMode;
+                _tools.Clear(); // s nástrojem v ruce by ve fotce zůstal duch budovy
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.Bottlenecks))
+            {
+                _hud.PressScreenButton(Logic.Ui.Hud.HudScreenButton.Bottlenecks);
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.PowerOverlay) && Logic.Ui.Hud.OverlayNetworks.Count(_simulation.Content) > 0)
+            {
+                _hud.PressScreenButton(Logic.Ui.Hud.HudScreenButton.Network);
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.SubseaOverlay) && _simulation.Subsea.IsEnabled)
+            {
+                _hud.PressScreenButton(Logic.Ui.Hud.HudScreenButton.Subsea);
+            }
+
+            // Ctrl+Z: samotné Z je moc blízko WASD.
+            if (keys.WasPressed(keyboard, GameAction.Undo) && _services.Input.IsControlDown)
+            {
+                Undo();
+            }
+
+            // Tab přepíná násobič hromadné stavby — ruka zůstává u WASD.
+            if (keys.WasPressed(keyboard, GameAction.CycleBatch) && _tools.SelectedBuilding >= 0)
+            {
+                _tools.CycleBatchSize();
+            }
+
+            return true;
+        }
+
+        /// <summary>Kamera, nástroje a klik do mapy.</summary>
+        /// <param name="cameraTaken">Kameru drží úvodní nálet — ovládání ji nepohne.</param>
+        public void Update(float deltaTime, bool pointerOverUi, bool cameraTaken)
+        {
+            bool typing = _ui.IsTyping();
+            if (!cameraTaken)
+            {
+                CameraControl.Update(_camera, _services.Profile.Keys, typing ? NoKeys.Instance : (IKeyboardInput)_services.Input,
+                    _services.Input, deltaTime, pointerOverUi);
+            }
+
+            // Nástroj si vstup buď vezme (staví, maluje, přesouvá), nebo ho pustí dál na ruční sběr.
+            if (!_tools.Update(pointerOverUi))
+            {
+                UpdateHarvest(deltaTime, pointerOverUi);
+            }
+        }
+
+        /// <summary>
+        /// Klik do mapy bez nástroje: skrýš, budova (detail), ruční sběr. Držené
+        /// tlačítko s odemčeným paprskem sbírá v rytmu (efekt paprsku je F4).
+        /// </summary>
+        private void UpdateHarvest(float deltaTime, bool pointerOverUi)
+        {
+            var input = _services.Input;
+            if (_tools.SelectedBuilding >= 0 || pointerOverUi)
+            {
+                _laserCooldown = 0f;
+                return;
+            }
+
+            var world = _camera.ScreenToWorld(input.MousePosition);
+            int tileX = (int)MathF.Floor(world.X / BuildingGeometry.TileSize);
+            int tileY = (int)MathF.Floor(world.Y / BuildingGeometry.TileSize);
+
+            if (UpdateLaser(deltaTime, tileX, tileY))
+            {
+                return;
+            }
+
+            if (!input.WasLeftPressed)
+            {
+                return;
+            }
+
+            // Skrýš na mapě — klik ji vyzvedne.
+            if (_simulation.TryClaimDiscovery(tileX, tileY, out int resource, out int amount))
+            {
+                _hud.Toasts.Add($"+{amount} {_ui.Loc[_simulation.Content.Resources[resource].NameKey]}", UiPalette.TextBright);
+                return;
+            }
+
+            // Klik na budovu ji rozklikne (detail, vylepšení, přesun, zboření).
+            if (BuildingGeometry.TryPick(_simulation, _simulation.Content, tileX, tileY, _maxVisualHeight, out int building))
+            {
+                _ui.Screens.Push(new BuildingInfoScreen(_ui, _simulation, building, _tools.StartMove));
+                return;
+            }
+
+            if (_simulation.TryHarvest(tileX, tileY, out _, out _, out _))
+            {
+                // Strom se po pár klicích skácí (stav pro kreslení; třísky a „+2" jsou F4).
+                _world.Props.Chops.RegisterChop(tileX, tileY);
+            }
+        }
+
+        /// <summary>Orbitální paprsek: dokud hráč drží tlačítko, sbírá se pod kurzorem (a v poloměru z dat).</summary>
+        private bool UpdateLaser(float deltaTime, int tileX, int tileY)
+        {
+            var input = _services.Input;
+            var config = _simulation.Content.Gameplay.Laser;
+            if (!_simulation.LaserUnlocked || !input.IsLeftDown || input.WasLeftPressed)
+            {
+                _laserCooldown = 0f;
+                return false;
+            }
+
+            _laserCooldown -= deltaTime;
+            if (_laserCooldown > 0f)
+            {
+                return true;
+            }
+
+            _laserCooldown = (float)config.SecondsPerHarvest;
+            int radius = config.RadiusTiles;
+            for (int dy = -radius; dy <= radius; dy++)
+            {
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    if (_simulation.TryHarvest(tileX + dx, tileY + dy, out _, out _, out _))
+                    {
+                        _world.Props.Chops.RegisterChop(tileX + dx, tileY + dy);
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Vrátí poslední akci a řekne, jak to dopadlo — mlčení vypadá jako rozbitá hra.</summary>
+        private void Undo()
+        {
+            var loc = _ui.Loc;
+            switch (_simulation.TryUndo())
+            {
+                case UndoResult.Ok:
+                    _hud.Toasts.Add(loc["undo.done"], UiPalette.TextBright);
+                    _hud.RefreshBuildMenu();
+                    break;
+                case UndoResult.Empty:
+                    _hud.Toasts.Add(loc["undo.empty"], UiPalette.Text);
+                    break;
+                case UndoResult.WorldChanged:
+                    _hud.Toasts.Add(loc["undo.worldChanged"], UiPalette.Warn);
+                    break;
+                case UndoResult.NotEnoughResources:
+                    _hud.Toasts.Add(loc["undo.tooPoor"], UiPalette.Warn);
+                    break;
+            }
+        }
+
+        /// <summary>Klávesnice, na které nic není stisknuté (kamera při psaní do pole).</summary>
+        private sealed class NoKeys : IKeyboardInput
+        {
+            public static readonly NoKeys Instance = new NoKeys();
+
+            public bool IsDown(GameKey key) => false;
+
+            public bool WasPressed(GameKey key) => false;
+        }
+    }
+}

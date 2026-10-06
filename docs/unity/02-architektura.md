@@ -404,10 +404,33 @@ terén, atlas i galerie) a průsvitné barvy rendererů se píšou jako
   i TextMeshPro — latinka včetně češtiny, polštiny, němčiny a španělštiny;
   soubor licence `OFL.txt` vedle fontu v repu.
 
-`GameplayScreen` (5 908 řádků) se nepřevádí jako celek — rozpadne se na
-controllery: `HudController`, `BuildMenuController`, `ToolMenuController`,
-`OverlayController`, `NotificationPresenter`, `JuiceController`,
-`PhotoModeController` a `WorldInteraction` (viz [03](03-mapa-portu.md)).
+`GameplayScreen` (5 908 řádků) se nepřevádí jako celek — rozpadl se na
+(stav F3, viz [03](03-mapa-portu.md)):
+
+* **logiku HUD bez enginu** (`CivDle.Logic.Ui.Hud`): texty a barvy řádků
+  (`HudText`), bubliny surovin (`ResourceTooltip`), přírůstky a plné sklady
+  (`ResourceRates`), řádek guvernéra, proužek nástrojů (`ToolStatus`),
+  stavební katalog (`BuildCatalog`), která tlačítka patří do HUD
+  (`HudButtons`), panel cílů (`Objectives`), zprávy, nápisy a oslavy
+  (`ToastFeed`, `MomentBanner`, `Celebration`), bublina dlaždice
+  (`TileHover`) a obrázek minimapy (`MinimapImage`) — vše testované v
+  `CivDle.Art.Tests`;
+* **`HudController`** (`CivDle.UI.Hud`, šablona `Hud.uxml` + `hud.uss`)
+  s pohledy `ResourceBarView`, `WorldInfoView`, `BuildMenuView`,
+  `ToolBarView`, `ScreenButtonsView`, `ObjectivesView`, `ToastsView`,
+  `BannersView`, `MinimapView`, `LegendsView`, `HoverView`; přepínače
+  překryvů (`OverlayToggles`), odbočky do obrazovek (`HudScreens`),
+  oznámení ze simulace (`GameNotifications`) a zápisy do profilu
+  (`ProfileSync`);
+* **`WorldInteraction`** (App): Escape, zkratky, kamera, nástroje, klik do
+  mapy; **`InteractionSync`** (World): duchové nástrojů a průvodce ve světě
+  (malíři `ToolGhostPainter` a `GuidePainter` v `CivDle.Art`);
+* **`GameScene`** (App) to skládá: tik podle `GameSpeed`, obrazovka nad
+  hrou hru zastaví (jako MonoGame, kde tikala jen vrchní obrazovka),
+  ředitel obsahu, průvodce, úvodní nálet, autosave.
+
+Efekty (`JuiceController`: třísky, „+2", ohňostroj) a fotorežim s
+tilt-shiftem přijdou ve F4.
 
 ---
 

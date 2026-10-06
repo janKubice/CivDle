@@ -325,3 +325,232 @@
 .civ-error {
     max-width: 720px;
 }
+
+/* --- Panely nad hrou (Dialog.uxml) ------------------------------------- */
+
+.civ-dialog-dim {
+    background-color: rgba(0, 0, 0, 0.62);
+}
+
+.civ-dialog {
+    max-height: 92%;
+    align-items: stretch;
+}
+
+.civ-dialog-title {
+    font-size: 22px;
+    color: var(--civ-accent);
+    -unity-text-align: middle-center;
+    margin-bottom: 4px;
+}
+
+.civ-dialog-subtitle {
+    color: var(--civ-text-dim);
+    -unity-text-align: middle-center;
+    margin-bottom: 6px;
+}
+
+.civ-dialog-body {
+    flex-shrink: 1;
+    align-items: stretch;
+}
+
+.civ-dialog-body > Label {
+    white-space: normal;
+}
+
+.civ-dialog-buttons {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.civ-dialog-buttons > Button {
+    margin: 4px 6px;
+}
+
+.civ-card {
+    background-color: var(--civ-panel);
+    border-width: 1px;
+    border-color: rgba(90, 84, 120, 0.51);
+    padding: 12px 16px;
+    margin: 4px 0;
+}
+
+.civ-card-accent {
+    background-color: var(--civ-panel-accent);
+    border-color: rgba(170, 140, 235, 0.78);
+}
+
+.civ-card-locked {
+    background-color: var(--civ-panel-deep);
+    border-color: rgba(70, 70, 84, 0.47);
+}
+
+.civ-card-done {
+    border-color: rgba(90, 150, 110, 0.67);
+}
+
+.civ-card-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.civ-line {
+    white-space: normal;
+    margin: 1px 0;
+}
+
+.civ-line-center {
+    -unity-text-align: middle-center;
+}
+
+.civ-scroll-list {
+    flex-shrink: 1;
+}
+
+.civ-action-row {
+    height: 34px;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.civ-action-row > Button {
+    height: 30px;
+    padding: 0 14px;
+}
+
+.civ-picker {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin: 4px 0;
+}
+
+.civ-picker > Button {
+    height: 30px;
+    min-width: 44px;
+    margin: 0 3px;
+}
+
+.civ-picker > Button.civ-selected {
+    background-color: var(--civ-panel-accent);
+}
+
+.civ-big-button {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 18px;
+    align-self: center;
+    margin: 6px 0;
+}
+
+.civ-big-button.civ-confirm {
+    background-color: var(--civ-panel-bad);
+}
+
+.civ-big-button.civ-go {
+    background-color: var(--civ-panel-accent);
+}
+
+/* --- Strom výzkumu (Tech.uxml) ----------------------------------------- */
+
+.civ-tech-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(6, 8, 16, 0.92);
+}
+
+.civ-tech-graph {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.civ-tech-header {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    translate: -50% 0;
+    align-items: center;
+}
+
+.civ-tech-search-row {
+    justify-content: center;
+}
+
+.civ-tech-search {
+    width: 260px;
+    margin: 0 8px;
+}
+
+.civ-tech-close {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    translate: -50% 0;
+}
+
+.civ-tech-label {
+    position: absolute;
+    -unity-text-align: upper-left;
+    white-space: nowrap;
+}
+
+/* Bublina u kurzoru (sdílená s HUD — hud.uss tu načtený není). */
+.civ-root .civ-hover {
+    position: absolute;
+    max-width: 340px;
+    padding: 8px 10px;
+    background-color: rgba(16, 20, 28, 0.96);
+    border-width: 1px;
+    border-color: rgb(90, 110, 135);
+}
+
+.civ-root .civ-hover-title {
+    color: rgb(235, 235, 245);
+    white-space: normal;
+}
+
+.civ-root .civ-hover-body {
+    color: rgb(185, 195, 210);
+    white-space: normal;
+}
+
+.civ-icon-button {
+    flex-direction: row;
+    align-items: center;
+    align-self: center;
+    height: 38px;
+    padding: 0 14px;
+    margin: 4px 0;
+}
+
+.civ-icon-button > Label {
+    margin-left: 8px;
+}
+
+.civ-choice {
+    width: 340px;
+    height: auto;
+    min-height: 40px;
+    padding: 6px 10px;
+    margin: 4px 0;
+    align-self: center;
+    align-items: center;
+    background-color: var(--civ-panel);
+}
+
+.civ-choice > Label {
+    -unity-text-align: middle-center;
+    max-width: 320px;
+}

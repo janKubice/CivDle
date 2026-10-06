@@ -1,0 +1,485 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using CivDle.Art.Scene;
+using CivDle.Core.Content;
+using CivDle.Logic.Primitives;
+using CivDle.Logic.Scene;
+using CivDle.Logic.Ui;
+using CivDle.Logic.Ui.Hud;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace CivDle.UI.Hud
+{
+    /// <summary>
+    /// HUD herní obrazovky (převod HUD části MonoGame <c>GameplayScreen</c>):
+    /// složí šablonu <c>Hud.uxml</c> do vrstvy HUD a řídí její části — lištu
+    /// surovin, stav světa, katalog budov, nástroje, odbočky, cíle, zprávy,
+    /// velké okamžiky, minimapu, legendy překryvů a bublinu dlaždice.
+    ///
+    /// <para>Pravidla textů a stavů jsou v logice (<c>CivDle.Logic.Ui.Hud</c>);
+    /// tady se jen přepisují prvky — většina řádků několikrát za sekundu
+    /// (<see cref="SlowRefreshSeconds"/>), co se hýbe (čísla surovin, zprávy,
+    /// nástroje), každý snímek a jen při změně.</para>
+    ///
+    /// <para>HUD do simulace nezapisuje jinak než akcemi hráče (výběr nástroje,
+    /// slavnost, výzkum v obrazovkách) — stejně jako MonoGame verze.</para>
+    /// </summary>
+    public sealed class HudController : IDisposable
+    {
+        /// <summary>Jak často se přepisují pomalé řádky (stav světa, odznaky, pokrok cílů).</summary>
+        public const float SlowRefreshSeconds = 0.25f;
+
+        private readonly HudContext _hud;
+        private readonly HudScreens _screens;
+        private readonly VisualElement _root;
+        private readonly VisualElement _hudRoot;
+        private readonly Label _photoHint;
+        private readonly ResourceRates _rates;
+        private readonly HudLayout _layout;
+        private readonly ResourceBarView _resources;
+        private readonly WorldInfoView _worldInfo;
+        private readonly BuildMenuView _buildMenu;
+        private readonly ToolBarView _toolBar;
+        private readonly ScreenButtonsView _screenButtons;
+        private readonly ObjectivesView _objectivesView;
+        private readonly ToastsView _toastsView;
+        private readonly BannersView _banners;
+        private readonly MinimapView _minimap;
+        private readonly LegendsView _legends;
+        private readonly HoverView _hover;
+        private readonly TileHover _tileHover = new TileHover();
+        private readonly List<int> _fullStorage = new List<int>();
+        private readonly int _maxVisualHeight;
+        private float _slowTimer;
+        private int _lastSeason = int.MinValue;
+        private bool _visible = true;
+
+        public HudController(HudContext hud, HudScreens screens)
+        {
+            _hud = hud;
+            _screens = screens;
+            var ui = hud.Ui;
+            _root = ui.Catalog.Instantiate("Hud");
+            _root.name = "Hud";
+            ui.HudLayer.Add(_root);
+            UiKit.Localize(_root, ui.Loc, ui.Tooltips);
+            _hudRoot = _root.Q<VisualElement>("hud-root");
+            _photoHint = _root.Q<Label>("photo-hint");
+            _photoHint.style.display = DisplayStyle.None;
+
+            var content = ui.Content;
+            _rates = new ResourceRates(content.Resources.Count);
+            _rates.Reset(hud.Simulation);
+            _layout = new HudLayout(content, hud.Simulation);
+            _maxVisualHeight = BuildingGeometry.MaxVisualHeight(content);
+
+            Toasts = new ToastFeed();
+            Banner = new MomentBanner();
+            Celebration = new Celebration { Enabled = !ui.Settings.Current.ReduceMotion };
+            Objectives = new Objectives();
+            Toggles = new OverlayToggles();
+
+            _resources = new ResourceBarView(hud, _root, _rates);
+            _worldInfo = new WorldInfoView(hud, _root);
+            _buildMenu = new BuildMenuView(hud, _root);
+            _toolBar = new ToolBarView(hud, _root, ToggleBuildMenu, () => _buildMenu.IsOpen);
+            _screenButtons = new ScreenButtonsView(hud, _root, screens, Toggles, PressScreenButton);
+            _objectivesView = new ObjectivesView(hud, _root, Objectives, Focus, SkipGuide);
+            _toastsView = new ToastsView(_root, Toasts);
+            _banners = new BannersView(_root, Banner, Celebration);
+            _minimap = new MinimapView(hud, _root);
+            _legends = new LegendsView(hud, _root, Toggles);
+            _hover = new HoverView(_root);
+
+            _root.RegisterCallback<GeometryChangedEvent>(_ => _resources.Layout(_root.layout.width));
+            _worldInfo.Panel.RegisterCallback<GeometryChangedEvent>(_ => _toastsView.PlaceBelow(_worldInfo.Bottom + 8f));
+            ui.Loc.LanguageChanged += OnLanguageChanged;
+            ui.Settings.Changed += OnSettingsChanged;
+
+            RebuildLayout();
+            RefreshSlow();
+        }
+
+        /// <summary>Zprávy u pravého okraje.</summary>
+        public ToastFeed Toasts { get; }
+
+        /// <summary>Velký nápis průvodce.</summary>
+        public MomentBanner Banner { get; }
+
+        /// <summary>Oslava milníku.</summary>
+        public Celebration Celebration { get; }
+
+        /// <summary>Obsah panelu „co teď".</summary>
+        public Objectives Objectives { get; }
+
+        /// <summary>Překryvy zapnuté hráčem.</summary>
+        public OverlayToggles Toggles { get; }
+
+        /// <summary>Stavební katalog (testy, smoke).</summary>
+        public BuildMenuView BuildMenu => _buildMenu;
+
+        /// <summary>Nástroje (testy, smoke).</summary>
+        public ToolBarView ToolBar => _toolBar;
+
+        /// <summary>Kořen HUD (testy).</summary>
+        public VisualElement Root => _root;
+
+        /// <summary>
+        /// Snímek HUD. <paramref name="realDeltaTime"/> je reálný čas — čísla
+        /// a zprávy dojíždějí i v pauze.
+        /// </summary>
+        public void Update(float realDeltaTime)
+        {
+            var sim = _hud.Simulation;
+            bool photo = _hud.Host.PhotoMode;
+            SetVisible(!photo && !CoveredByScreen());
+            _photoHint.style.display = photo ? DisplayStyle.Flex : DisplayStyle.None;
+            if (photo)
+            {
+                _photoHint.text = _hud.Ui.Loc["hud.photoMode"];
+            }
+
+            Toggles.Apply(_hud.Overlays, _hud.Ui.Content, _hud.Tools);
+
+            // Odemčená funkce musí být vidět hned, ne až po restartu.
+            if (_layout.HasChanged(sim))
+            {
+                RebuildLayout();
+            }
+
+            _fullStorage.Clear();
+            if (_rates.Update(realDeltaTime, sim, _fullStorage))
+            {
+                _legends.RefreshCounts();
+                AnnounceFullStorage();
+            }
+
+            Toasts.Update(realDeltaTime);
+            Banner.Update(realDeltaTime);
+            Celebration.Update(realDeltaTime);
+            WatchSeason();
+
+            if (!_visible)
+            {
+                _hover.Hide();
+                return;
+            }
+
+            _resources.Update(realDeltaTime);
+            _objectivesView.RebuildIfNeeded();
+            _buildMenu.Update();
+            _toolBar.Update();
+            _legends.Update();
+            _toastsView.Update();
+            _banners.Update(_root.layout.height);
+            _minimap.Update(realDeltaTime);
+            UpdateCursor(realDeltaTime);
+
+            _slowTimer -= realDeltaTime;
+            if (_slowTimer <= 0f)
+            {
+                _slowTimer = SlowRefreshSeconds;
+                RefreshSlow();
+            }
+        }
+
+        /// <summary>Přestaví katalog podle toho, co je teď stavitelné (Vzestup, výzkum, splněný cíl).</summary>
+        public void RefreshBuildMenu() => _buildMenu.Refresh();
+
+        /// <summary>Otevře / zavře katalog budov; zavření ruší i rozestavěnou volbu.</summary>
+        public void ToggleBuildMenu() => SetBuildMenuOpen(!_buildMenu.IsOpen);
+
+        /// <summary>
+        /// Katalog budov: otevření i zavření vždy začíná s čistým stolem — duch
+        /// budovy bez menu, ze kterého vznikl, by jen mátl.
+        /// </summary>
+        public void SetBuildMenuOpen(bool open)
+        {
+            if (open)
+            {
+                _toolBar.CloseMenu(); // dvě menu nad sebou = neprůhledný spodek obrazovky
+                _buildMenu.Refresh();
+            }
+
+            _buildMenu.SetOpen(open);
+            _hud.Tools.Clear();
+        }
+
+        /// <summary>Escape: zavře otevřené podmenu nebo katalog; vrací, jestli něco zavřel.</summary>
+        public bool CloseTopmostMenu()
+        {
+            if (_toolBar.CloseMenu())
+            {
+                return true;
+            }
+
+            if (_buildMenu.IsOpen)
+            {
+                SetBuildMenuOpen(false);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Tlačítko odbočky nebo pohledu.</summary>
+        public void PressScreenButton(HudScreenButton button)
+        {
+            switch (button)
+            {
+                case HudScreenButton.Speed:
+                    _hud.Speed.Next();
+                    _screenButtons.Refresh();
+                    break;
+                case HudScreenButton.Home:
+                    RecenterOnCity();
+                    break;
+                case HudScreenButton.Bottlenecks:
+                    Toggles.ToggleBottlenecks();
+                    AfterToggle();
+                    break;
+                case HudScreenButton.Network:
+                    Toggles.ToggleNetwork(_hud.Ui.Content);
+                    AfterToggle();
+                    break;
+                case HudScreenButton.Subsea:
+                    Toggles.ToggleSubsea();
+                    AfterToggle();
+                    break;
+                case HudScreenButton.Achievements or HudScreenButton.Leaderboards when _hud.Ui.IsDemo:
+                    // Ticho po kliknutí by vypadalo jako rozbité tlačítko.
+                    Toasts.Add(_hud.Ui.Loc["demo.locked"], UiPalette.Warn);
+                    break;
+                default:
+                    _screens.Open(button);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// „Ukaž mi" u hlavního cíle: otevře to, co krok potřebuje. Data říkají
+        /// jen „tohle je cíl", překlad na obrazovku nebo nástroj patří sem.
+        /// </summary>
+        public void Focus(FocusHint focus)
+        {
+            var sim = _hud.Simulation;
+            switch (focus.Kind)
+            {
+                case FocusKind.Map:
+                    RecenterOnCity();
+                    break;
+
+                case FocusKind.Harvest:
+                    var target = _hud.Guide.Target;
+                    if (target.Kind == GuidePointer.Harvest)
+                    {
+                        var tree = new System.Numerics.Vector2((target.X + 0.5f) * BuildingGeometry.TileSize, (target.Y + 0.5f) * BuildingGeometry.TileSize);
+                        _hud.Camera.CenterOn(tree, Mathf.Max(_hud.Camera.Zoom, 2.2f));
+                    }
+                    else
+                    {
+                        RecenterOnCity();
+                    }
+
+                    break;
+
+                case FocusKind.Build:
+                    SetBuildMenuOpen(true);
+                    _buildMenu.ShowCategoryOf(focus.BuildingIndex);
+                    // Rovnou i vybrat — hráč jen klikne do mapy. Už vybranou nechat (přepínač by ji vypnul).
+                    if (sim.IsBuildingBuildable(focus.BuildingIndex) && _hud.Tools.SelectedBuilding != focus.BuildingIndex)
+                    {
+                        _hud.Tools.ToggleBuilding(focus.BuildingIndex);
+                    }
+
+                    break;
+
+                case FocusKind.Tool when focus.Target == "plant":
+                    SetBuildMenuOpen(false);
+                    _hud.Tools.TogglePlant();
+                    break;
+
+                case FocusKind.Screen when focus.Target == "tech":
+                    _screens.Open(HudScreenButton.Tech);
+                    break;
+
+                case FocusKind.Screen when focus.Target == "quests":
+                    _screens.Open(HudScreenButton.Quests);
+                    break;
+
+                case FocusKind.Screen when focus.Target == "ascend":
+                    _screens.Open(HudScreenButton.Ascend);
+                    break;
+            }
+        }
+
+        /// <summary>„Zpět na město": těžiště zástavby (nebo start, když nic nestojí).</summary>
+        public void RecenterOnCity()
+        {
+            var camera = _hud.Camera;
+            var buildings = _hud.Simulation.Buildings;
+            if (buildings.Length == 0)
+            {
+                var (x, y) = _hud.Guide.StartTile;
+                camera.CenterOn(new System.Numerics.Vector2((x + 0.5f) * BuildingGeometry.TileSize, (y + 0.5f) * BuildingGeometry.TileSize), Mathf.Max(camera.Zoom, 1.8f));
+                return;
+            }
+
+            double sumX = 0, sumY = 0;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                sumX += buildings[i].X + 0.5;
+                sumY += buildings[i].Y + 0.5;
+            }
+
+            camera.CenterOn(new System.Numerics.Vector2(
+                (float)(sumX / buildings.Length * BuildingGeometry.TileSize),
+                (float)(sumY / buildings.Length * BuildingGeometry.TileSize)), Mathf.Max(camera.Zoom, 1.8f));
+        }
+
+        /// <summary>Vypne průvodce natrvalo; hlavním cílem se stane první nesplněný úkol.</summary>
+        public void SkipGuide()
+        {
+            _hud.Simulation.SkipTutorial();
+            Objectives.MarkDirty();
+        }
+
+        /// <summary>Po Vzestupu nebo načtení: čísla bez dojíždění, měření od nuly.</summary>
+        public void Snap()
+        {
+            _resources.Snap();
+            _rates.Reset(_hud.Simulation);
+        }
+
+        public void Dispose()
+        {
+            _hud.Ui.Loc.LanguageChanged -= OnLanguageChanged;
+            _hud.Ui.Settings.Changed -= OnSettingsChanged;
+            _minimap.Dispose();
+            _hud.Ui.Tooltips.HideAll();
+            _root.RemoveFromHierarchy();
+        }
+
+        private void RebuildLayout()
+        {
+            _toolBar.Rebuild();
+            _screenButtons.Rebuild(galaxyOpen: false);
+            _buildMenu.Refresh();
+        }
+
+        private void RefreshSlow()
+        {
+            _worldInfo.Refresh(_hud.Ui.IsDemo);
+            _resources.RefreshSlow();
+            _screenButtons.Refresh();
+            _objectivesView.RefreshProgress();
+            _toolBar.RefreshSlow();
+            _buildMenu.RefreshSlow();
+        }
+
+        private void AfterToggle()
+        {
+            _screenButtons.Refresh();
+            _legends.Update();
+            _legends.RefreshCounts();
+        }
+
+        /// <summary>Sklad přetéká a výroba propadá — jednou za čas to říct (idle hra nesmí vyrábět do prázdna potichu).</summary>
+        private void AnnounceFullStorage()
+        {
+            if (_hud.Host.CaptureMode)
+            {
+                return;
+            }
+
+            var loc = _hud.Ui.Loc;
+            foreach (int resource in _fullStorage)
+            {
+                Toasts.Add(loc.Format("toast.storageFull", loc[_hud.Ui.Content.Resources[resource].NameKey]), UiPalette.TextBright);
+            }
+        }
+
+        /// <summary>Změna období je událost, ne stav — ohlásí se jednou.</summary>
+        private void WatchSeason()
+        {
+            var sim = _hud.Simulation;
+            int index = sim.CurrentSeasonIndex;
+            if (_lastSeason != int.MinValue && index != _lastSeason && sim.CurrentSeason is { } season && !_hud.Host.CaptureMode)
+            {
+                Toasts.Add(_hud.Ui.Loc.Format("toast.season", _hud.Ui.Loc[season.NameKey]), season.TintColor.ToRgba());
+            }
+
+            _lastSeason = index;
+        }
+
+        /// <summary>Terén pod kurzorem a bublina dlaždice (až kurzor chvíli stojí).</summary>
+        private void UpdateCursor(float deltaTime)
+        {
+            var pointer = _hud.Pointer.MousePosition;
+            var (tileX, tileY) = WorldInfoView.TileUnder(_hud.Camera, pointer);
+            _worldInfo.RefreshCursor(tileX, tileY);
+
+            bool canHover = !_hud.Host.PointerOverUi && !_hud.Host.CaptureMode
+                && _hud.Camera.Zoom >= DetailLevel.Scale(LandmarkPainter.MinZoom);
+            if (!canHover)
+            {
+                _tileHover.Reset();
+                _hover.Hide();
+                return;
+            }
+
+            if (!_tileHover.Update(tileX, tileY, deltaTime))
+            {
+                _hover.Hide();
+                return;
+            }
+
+            var panel = _root.panel;
+            if (panel == null)
+            {
+                return;
+            }
+
+            var info = TileHover.Describe(_hud.Ui.Content, _hud.Ui.Loc, _hud.Simulation, tileX, tileY, _maxVisualHeight);
+            var cursor = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(pointer.X, pointer.Y));
+            _hover.Show(tileX, tileY, info, cursor, _root.layout.size);
+        }
+
+        /// <summary>Zakrývá hru obrazovka, která není překryvem (nastavení, menu)?</summary>
+        private bool CoveredByScreen()
+        {
+            var top = _hud.Ui.Screens.Top;
+            return top != null && !top.IsOverlay;
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (visible == _visible)
+            {
+                return;
+            }
+
+            _visible = visible;
+            _hudRoot.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible)
+            {
+                _hud.Ui.Tooltips.HideAll();
+            }
+        }
+
+        private void OnLanguageChanged()
+        {
+            UiKit.Localize(_root, _hud.Ui.Loc, _hud.Ui.Tooltips);
+            Objectives.MarkDirty();
+            RebuildLayout();
+            RefreshSlow();
+        }
+
+        private void OnSettingsChanged(Core.Config.GameSettings settings)
+        {
+            Celebration.Enabled = !settings.ReduceMotion;
+        }
+    }
+}

@@ -1,0 +1,526 @@
+/*
+ * HUD herní obrazovky (docs/unity/02-architektura.md §8). Rozvržení podle
+ * MonoGame GameplayScreen.BuildUi: horní okraj patří surovinám (vlevo) a stavu
+ * světa (vpravo), spodek ovládání, pravý dolní roh odbočkám a minimapě.
+ * Barvy jsou proměnné z civdle.uss (UiPalette).
+ */
+
+.civ-hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* --- Suroviny (vlevo nahoře) ------------------------------------------- */
+
+.civ-hud-resources {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+}
+
+.civ-resource-rows {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.civ-resource-chip {
+    flex-direction: row;
+    align-items: center;
+    margin: 2px 14px 2px 0;
+}
+
+.civ-resource-swatch {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
+}
+
+.civ-resource-amount {
+    min-width: 96px;
+    margin-left: 5px;
+    color: rgb(255, 255, 255);
+}
+
+.civ-resource-rate {
+    min-width: 56px;
+    color: var(--civ-good);
+}
+
+.civ-hud-summary {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.civ-hud-summary > Label {
+    margin-right: 14px;
+}
+
+.civ-hud-population {
+    min-width: 96px;
+    color: var(--civ-accent);
+}
+
+.civ-world-switcher {
+    flex-direction: row;
+    margin-right: 10px;
+}
+
+.civ-hud-governor {
+    margin-top: 4px;
+}
+
+/* --- Stav světa (vpravo nahoře) ---------------------------------------- */
+
+.civ-hud-world {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    align-items: flex-end;
+}
+
+.civ-hud-world > Label {
+    -unity-text-align: upper-right;
+    margin: 1px 0;
+}
+
+/* --- Zprávy pod stavem světa ------------------------------------------- */
+
+.civ-toasts {
+    position: absolute;
+    right: 10px;
+    top: 240px;
+    width: 300px;
+}
+
+.civ-toast {
+    height: 34px;
+    margin-bottom: 5px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(16, 20, 28, 0.92);
+}
+
+.civ-toast-bar {
+    width: 4px;
+    height: 100%;
+}
+
+.civ-toast-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 10px;
+    margin-right: 8px;
+    color: rgb(255, 255, 255);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --- Co teď (vlevo uprostřed) ------------------------------------------ */
+
+.civ-objectives {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 300px;
+}
+
+.civ-objective-card {
+    background-color: var(--civ-panel-deep);
+    border-width: 1px;
+    border-color: rgba(96, 196, 220, 0.55);
+    padding: 8px 10px;
+    margin-bottom: 6px;
+}
+
+.civ-objective-name {
+    color: rgb(255, 214, 120);
+    white-space: normal;
+}
+
+.civ-objective-hint {
+    color: rgb(186, 198, 214);
+    white-space: normal;
+    margin: 2px 0 4px 0;
+}
+
+.civ-objective-progress {
+    color: rgb(150, 220, 150);
+}
+
+.civ-objective-side {
+    margin-top: 4px;
+}
+
+.civ-bar {
+    height: 6px;
+    width: 190px;
+    background-color: var(--civ-panel-deep);
+    border-width: 1px;
+    border-color: var(--civ-border);
+    margin: 2px 0;
+}
+
+.civ-bar-tall {
+    height: 8px;
+}
+
+.civ-bar-fill {
+    height: 100%;
+    width: 0%;
+    background-color: rgb(150, 220, 150);
+}
+
+/* --- Legendy překryvů (vlevo dole) ------------------------------------- */
+
+.civ-legends {
+    position: absolute;
+    left: 10px;
+    bottom: 96px;
+}
+
+.civ-legend {
+    margin-top: 6px;
+    max-width: 300px;
+}
+
+.civ-legend-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 2px 0;
+}
+
+.civ-legend-swatch {
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+}
+
+.civ-legend-count {
+    margin-left: 8px;
+    color: var(--civ-text-dim);
+}
+
+.civ-legend-text {
+    max-width: 280px;
+}
+
+/* --- Ovládání (dole uprostřed) ----------------------------------------- */
+
+.civ-hud-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    align-items: center;
+}
+
+.civ-hud-bottom > VisualElement {
+    margin-top: 8px;
+}
+
+.civ-build-menu {
+    max-width: 1180px;
+    align-items: center;
+}
+
+.civ-build-search-row {
+    justify-content: center;
+}
+
+.civ-build-search {
+    width: 220px;
+    margin-left: 8px;
+}
+
+.civ-build-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 6px 0;
+}
+
+.civ-build-tab {
+    height: 30px;
+    padding: 0 12px;
+    margin: 0 3px;
+    color: rgb(211, 211, 211);
+}
+
+.civ-build-tab.civ-selected {
+    background-color: var(--civ-panel-accent);
+    color: rgb(255, 255, 255);
+}
+
+.civ-build-items {
+    max-width: 1160px;
+}
+
+.civ-build-items .unity-scroll-view__content-container {
+    flex-direction: row;
+}
+
+.civ-build-item {
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 10px;
+    margin: 0 4px;
+    height: auto;
+    min-width: 96px;
+    background-color: var(--civ-panel);
+}
+
+.civ-build-item.civ-unaffordable {
+    background-color: rgba(30, 34, 42, 0.67);
+}
+
+.civ-build-item.civ-selected {
+    border-width: 1px;
+    border-color: var(--civ-accent);
+}
+
+.civ-build-item > Label {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    max-width: 180px;
+}
+
+.civ-build-name {
+    color: var(--civ-text-bright);
+}
+
+.civ-build-effect {
+    color: var(--civ-good);
+}
+
+.civ-tool-menu-items .unity-scroll-view__content-container {
+    flex-direction: row;
+}
+
+.civ-tool-menu-item {
+    height: 38px;
+    padding: 0 14px;
+    margin: 0 4px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.civ-tool-menu-item > Label {
+    margin-left: 8px;
+}
+
+.civ-status {
+    flex-direction: row;
+    align-items: center;
+}
+
+.civ-status-text {
+    -unity-text-align: middle-center;
+}
+
+.civ-row-flow {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.civ-mode-button {
+    height: 30px;
+    min-width: 36px;
+    margin: 0 2px;
+}
+
+.civ-mode-button.civ-selected {
+    background-color: var(--civ-accent);
+    color: rgb(16, 20, 28);
+}
+
+.civ-tool-bar {
+    flex-direction: row;
+    align-items: center;
+}
+
+.civ-tool-bar > * {
+    margin: 0 3px;
+}
+
+.civ-tool-button.civ-active {
+    background-color: var(--civ-panel-accent);
+}
+
+.civ-tool-button.civ-warning {
+    background-color: var(--civ-panel-bad);
+}
+
+/* Tlačítko s odznakem počtu (vpravo nahoře) a písmenem zkratky (vlevo dole). */
+.civ-badged {
+    width: 46px;
+    height: 46px;
+}
+
+.civ-badge {
+    position: absolute;
+    right: 0;
+    top: 0;
+    padding: 0 4px;
+    font-size: 12px;
+    color: rgb(255, 255, 255);
+    background-color: var(--civ-panel-bad);
+}
+
+.civ-key-hint {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    padding: 0 3px;
+    font-size: 12px;
+    color: var(--civ-text);
+    background-color: var(--civ-panel-deep);
+}
+
+/* --- Odbočky (vpravo dole nad minimapou) ------------------------------- */
+
+.civ-screen-buttons {
+    position: absolute;
+    right: 12px;
+    bottom: 256px;
+}
+
+.civ-section-label {
+    color: var(--civ-text-dim);
+    margin-top: 2px;
+}
+
+.civ-icon-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 208px;
+}
+
+.civ-icon-grid > * {
+    margin: 0 6px 6px 0;
+}
+
+/* --- Minimapa ---------------------------------------------------------- */
+
+.civ-minimap {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 238px;
+    height: 238px;
+    border-width: 2px;
+    border-color: rgba(90, 120, 150, 0.63);
+    background-color: rgba(12, 16, 22, 0.92);
+    padding: 1px;
+    overflow: hidden;
+}
+
+.civ-minimap-image {
+    width: 232px;
+    height: 232px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.civ-minimap-layer {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    width: 232px;
+    height: 232px;
+}
+
+.civ-minimap-view {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.75);
+}
+
+.civ-minimap-marker {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+}
+
+/* --- Velké okamžiky ---------------------------------------------------- */
+
+.civ-moment {
+    position: absolute;
+    top: 90px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.civ-moment-title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    padding: 12px 30px 4px 30px;
+    background-color: rgba(12, 16, 24, 0.78);
+    -unity-text-align: middle-center;
+}
+
+.civ-moment-subtitle {
+    color: rgb(255, 255, 255);
+    padding: 4px 30px 12px 30px;
+    background-color: rgba(12, 16, 24, 0.78);
+    -unity-text-align: middle-center;
+}
+
+.civ-moment-line {
+    height: 3px;
+    align-self: center;
+}
+
+.civ-celebration {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 32%;
+    height: 48px;
+    translate: 0 -50%;
+    justify-content: center;
+    background-color: rgba(8, 10, 18, 0.72);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+}
+
+.civ-celebration-text {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+}
+
+/* --- Bublina u kurzoru ------------------------------------------------- */
+
+.civ-hover {
+    position: absolute;
+    max-width: 340px;
+    padding: 8px 10px;
+    background-color: rgba(16, 20, 28, 0.96);
+    border-width: 1px;
+    border-color: rgb(90, 110, 135);
+}
+
+.civ-hover-title {
+    color: rgb(235, 235, 245);
+    white-space: normal;
+}
+
+.civ-hover-body {
+    color: rgb(185, 195, 210);
+    white-space: normal;
+}
+
+.civ-photo-hint {
+    position: absolute;
+    bottom: 18px;
+    left: 0;
+    right: 0;
+    -unity-text-align: middle-center;
+    color: rgba(255, 255, 255, 0.35);
+}

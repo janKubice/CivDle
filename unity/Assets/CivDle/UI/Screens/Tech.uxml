@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
+    <!--
+        Strom výzkumu jako souhvězdí (MonoGame TechScreen): plátno přes celé okno
+        (kreslí ho TechGraphView přes Painter2D), nahoře hlavička s hledáním,
+        dole tlačítko Zavřít, bublina uzlu u kurzoru.
+    -->
+    <ui:VisualElement name="tech-root" class="civ-tech-root">
+        <ui:VisualElement name="graph" class="civ-tech-graph" />
+        <ui:VisualElement name="header" class="civ-dark-panel civ-tech-header">
+            <civ:LocLabel key="hud.tech" class="civ-dialog-title" />
+            <civ:LocLabel key="tech.graphHelp" class="civ-center civ-text-dim" />
+            <ui:Label name="auto" class="civ-center civ-text-good" />
+            <ui:VisualElement class="civ-row civ-tech-search-row">
+                <civ:LocLabel key="search.label" />
+                <ui:TextField name="search" class="civ-tech-search" />
+                <ui:Label name="search-result" class="civ-text-dim" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <civ:LocButton name="close" key="panel.close" class="civ-button civ-menu-button civ-tech-close" />
+        <ui:VisualElement name="hover" class="civ-hover" picking-mode="Ignore">
+            <ui:Label name="hover-title" class="civ-hover-title" />
+            <ui:Label name="hover-body" class="civ-hover-body" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
