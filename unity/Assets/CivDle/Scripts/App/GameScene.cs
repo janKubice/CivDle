@@ -135,7 +135,7 @@ namespace CivDle.App
             _hudScreens = new HudScreens(ui, simulation, SaveTimelapse);
             _hud = new HudController(hudContext, _hudScreens);
             _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world);
-            _profileSync = new ProfileSync(ui, simulation, () => launch.Session);
+            _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
             _notifications = new GameNotifications(hudContext, _hud, _profileSync);
             _director = new ContentDirector(simulation.Content, simulation.Seed);

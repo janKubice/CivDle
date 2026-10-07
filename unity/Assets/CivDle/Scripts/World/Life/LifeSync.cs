@@ -1,8 +1,10 @@
 #nullable enable
 using System;
+using CivDle.Art;
 using CivDle.Art.Scene;
 using CivDle.Core.Content;
 using CivDle.Core.Sim;
+using CivDle.Logic.Life;
 using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
 using CivDle.World.Meshes;
@@ -12,9 +14,19 @@ namespace CivDle.World.Life
 {
     /// <summary>
     /// Ambientní život města (docs/unity/04-roadmapa.md, F4 bod 6) — co se
-    /// hýbe, i když hráč nic nedělá. Zatím kouř z komínů, chvění nad hutěmi
-    /// a hejna ptáků (<see cref="AmbientLifePainter"/>): bez stavu, z času
-    /// a polohy, ve vrstvě vzduchu nad střechami.
+    /// hýbe, i když hráč nic nedělá. Mozky jsou v <c>CivDle.Logic.Life</c>
+    /// (bez enginu, testované), kresba v Art, tady jen vrstvy:
+    ///
+    /// <list type="bullet">
+    /// <item><description>provoz na silnicích (<see cref="Traffic"/>) — ve
+    /// vrstvě silnic, takže auto zajede za dům;</description></item>
+    /// <item><description>kouř z komínů, chvění nad hutěmi a hejna ptáků
+    /// (<see cref="AmbientLifePainter"/>) — bez stavu, nad střechami;</description></item>
+    /// <item><description>zvěř ve stádech (<see cref="Fauna"/>) — plaší utíkají
+    /// před lidmi a šelmami;</description></item>
+    /// <item><description>balony, vzducholodě a letadla (<see cref="AirTraffic"/>)
+    /// nad vším, se stínem na zemi.</description></item>
+    /// </list>
     ///
     /// <para>Čas běží herní rychlostí — v pauze město stojí (MonoGame
     /// <c>worldDt</c>). Simulaci jen čte.</para>
@@ -24,15 +36,48 @@ namespace CivDle.World.Life
         /// <summary>Řazení kouře a ptáků ve vrstvě vzduchu — nad střechami, pod třískami.</summary>
         public const int AmbientOrder = 10;
 
+        /// <summary>Řazení zvěře ve vrstvě vzduchu — nad kouřem (jako v MonoGame nad zástavbou).</summary>
+        public const int FaunaOrder = 15;
+
+        /// <summary>Řazení letadel ve vrstvě vzduchu — nad zvěří.</summary>
+        public const int AirOrder = 20;
+
+        /// <summary>Řazení provozu ve vrstvě silnic — nad silnicí, pod budovami.</summary>
+        public const int TrafficOrder = 50;
+
         private readonly AmbientLifePainter _ambient;
         private readonly ImmediateLayer _ambientLayer;
+        private readonly TrafficPainter _trafficPainter;
+        private readonly ImmediateLayer _trafficLayer;
+        private readonly AirTrafficPainter _airPainter;
+        private readonly ImmediateLayer _airLayer;
+        private readonly FaunaPainter _faunaPainter;
+        private readonly ImmediateLayer _faunaLayer;
         private float _time;
 
-        public LifeSync(GameContent content, Transform parent, QuadBatch batch, WorldMaterials materials)
+        public LifeSync(GameContent content, SpriteCatalog sprites, Transform parent, QuadBatch batch, WorldMaterials materials, long seed)
         {
             _ambient = new AmbientLifePainter(content);
             _ambientLayer = new ImmediateLayer("Smoke and birds", parent, SortingLayers.Air, AmbientOrder, batch, materials);
+            Traffic = new Traffic(content, unchecked((int)seed ^ 0x7AFF1C));
+            _trafficPainter = new TrafficPainter(content, sprites);
+            _trafficLayer = new ImmediateLayer("Traffic", parent, SortingLayers.Roads, TrafficOrder, batch, materials);
+            Air = new AirTraffic(content, unchecked((int)seed ^ 0xA1F));
+            _airPainter = new AirTrafficPainter(content, sprites);
+            _airLayer = new ImmediateLayer("Air traffic", parent, SortingLayers.Air, AirOrder, batch, materials);
+            Fauna = new Fauna(content, unchecked((int)seed ^ 0xFA0A));
+            _faunaPainter = new FaunaPainter(content, sprites);
+            _faunaLayer = new ImmediateLayer("Fauna", parent, SortingLayers.Air, FaunaOrder, batch, materials);
         }
+
+        /// <summary>Provoz na silnicích.</summary>
+        public Traffic Traffic { get; }
+
+        /// <summary>Letadla a balony.</summary>
+        public AirTraffic Air { get; }
+
+        /// <summary>Zvěř (i viděné druhy pro Muzeum světů).</summary>
+        public Fauna Fauna { get; }
 
         /// <summary>Obdélníků kouře a ptáků v posledním snímku (testy).</summary>
         public int AmbientQuads => _ambientLayer.QuadCount;
@@ -41,26 +86,67 @@ namespace CivDle.World.Life
         public void Present(Simulation simulation, Camera2D camera, float worldDeltaTime)
         {
             _time += worldDeltaTime;
-            if (!AmbientLifePainter.IsVisible(camera.Zoom))
-            {
-                _ambientLayer.Hide();
-                return;
-            }
-
             var (min, max) = camera.VisibleWorldBounds();
             var view = new RectI(
                 (int)Math.Floor(min.X), (int)Math.Floor(min.Y),
                 (int)Math.Ceiling(max.X - min.X), (int)Math.Ceiling(max.Y - min.Y));
             var tiles = CameraRig.VisibleTiles(camera);
-            var sink = _ambientLayer.Begin(new Vector2Int(tiles.xMin + tiles.width / 2, tiles.yMin + tiles.height / 2));
-            _ambient.Paint(simulation, view, camera.Zoom, _time, sink);
-            _ambientLayer.End();
-            if (_ambientLayer.QuadCount == 0)
+            var center = new Vector2Int(tiles.xMin + tiles.width / 2, tiles.yMin + tiles.height / 2);
+
+            Traffic.Update(worldDeltaTime, simulation, camera.Zoom, min.X, min.Y, max.X, max.Y);
+            if (Traffic.Count > 0)
+            {
+                _trafficPainter.Paint(Traffic, DayNightCycle.NightFactor(simulation.TimeOfDay01), _trafficLayer.Begin(center));
+                _trafficLayer.End();
+            }
+            else
+            {
+                _trafficLayer.Hide();
+            }
+
+            if (AmbientLifePainter.IsVisible(camera.Zoom))
+            {
+                _ambient.Paint(simulation, view, camera.Zoom, _time, _ambientLayer.Begin(center));
+                _ambientLayer.End();
+                if (_ambientLayer.QuadCount == 0)
+                {
+                    _ambientLayer.Hide();
+                }
+            }
+            else
             {
                 _ambientLayer.Hide();
             }
+
+            Fauna.Update(worldDeltaTime, simulation, camera.Zoom, min.X, min.Y, max.X, max.Y);
+            if (Fauna.Count > 0)
+            {
+                _faunaPainter.Paint(Fauna, _faunaLayer.Begin(center));
+                _faunaLayer.End();
+            }
+            else
+            {
+                _faunaLayer.Hide();
+            }
+
+            Air.Update(worldDeltaTime, simulation, camera.Zoom, min.X, min.Y, max.X, max.Y);
+            if (Air.Count > 0)
+            {
+                _airPainter.Paint(Air, _airLayer.Begin(center));
+                _airLayer.End();
+            }
+            else
+            {
+                _airLayer.Hide();
+            }
         }
 
-        public void Dispose() => _ambientLayer.Dispose();
+        public void Dispose()
+        {
+            _ambientLayer.Dispose();
+            _trafficLayer.Dispose();
+            _airLayer.Dispose();
+            _faunaLayer.Dispose();
+        }
     }
 }

@@ -50,7 +50,36 @@ public sealed class AmbientLifePainter
     private readonly GameContent _content;
     private readonly List<int> _visible = new();
 
-    public AmbientLifePainter(GameContent content) => _content = content;
+    /// <summary>
+    /// Druh komína po typech budov, spočítaný jednou: kategorie se porovnává
+    /// řetězcem a u tisíců budov ve výřezu to za snímek stálo milisekundy.
+    /// U domů rozhoduje až poloha (komín má jen část chalup).
+    /// </summary>
+    private readonly StackByDef[] _byDef;
+
+    public AmbientLifePainter(GameContent content)
+    {
+        _content = content;
+        _byDef = new StackByDef[content.Buildings.Count];
+        for (int i = 0; i < _byDef.Length; i++)
+        {
+            var def = content.Buildings[i];
+            _byDef[i] = def.Category switch
+            {
+                "production" when def.Recipe is not null => StackByDef.Works,
+                "power" => StackByDef.Works,
+                "housing" => StackByDef.MaybeHome,
+                _ => StackByDef.None,
+            };
+        }
+    }
+
+    private enum StackByDef : byte
+    {
+        None,
+        Works,
+        MaybeHome,
+    }
 
     /// <summary>Co budově stoupá nad střechu.</summary>
     public enum Stack
@@ -124,11 +153,18 @@ public sealed class AmbientLifePainter
                 continue;
             }
 
+            var kind = _byDef[building.DefIndex];
+            if (kind == StackByDef.None
+                || (kind == StackByDef.MaybeHome && BuildingVariation.For(building.X, building.Y, 0).Extra != BuildingExtra.Chimney))
+            {
+                continue;
+            }
+
             var def = _content.Buildings[building.DefIndex];
             int x = building.X * TileSize;
             int y = building.Y * TileSize;
             int width = def.FootprintWidth * TileSize;
-            switch (StackKind(def, building.X, building.Y))
+            switch (kind == StackByDef.Works ? Stack.Works : Stack.Home)
             {
                 case Stack.Works:
                     SmokeColumn(x + width / 2, y, Smoke, 1f, time, sink);

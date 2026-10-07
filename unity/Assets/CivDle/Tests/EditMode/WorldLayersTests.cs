@@ -248,7 +248,7 @@ namespace CivDle.Tests.EditMode
 
             Assert.AreEqual(PlacementResult.Ok, sim.DebugPlaceBuilding(works, 8, 4));
             sim.DebugCompleteConstruction();
-            var life = new LifeSync(_content, _root, new QuadBatch(_atlas), _materials);
+            var life = new LifeSync(_content, new SpriteCatalog(_content.Fauna, _content.Buildings.All), _root, new QuadBatch(_atlas), _materials, sim.Seed);
             var camera = new Camera2D();
             camera.SetViewport(1280, 720);
             camera.CenterOn(new System.Numerics.Vector2(140f, 80f), 0.6f);

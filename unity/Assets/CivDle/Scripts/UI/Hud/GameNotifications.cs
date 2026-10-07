@@ -24,13 +24,16 @@ namespace CivDle.UI.Hud
         private readonly UiContext _ui;
         private readonly Simulation _simulation;
         private readonly Func<GalaxySession?> _session;
+        private readonly Func<IReadOnlyCollection<int>?> _seenFauna;
         private double _unsavedPlaySeconds;
 
-        public ProfileSync(UiContext ui, Simulation simulation, Func<GalaxySession?> session)
+        /// <param name="seenFauna">Druhy zvěře, které se ukázaly u kamery (Muzeum světů); <c>null</c> = žádné.</param>
+        public ProfileSync(UiContext ui, Simulation simulation, Func<GalaxySession?> session, Func<IReadOnlyCollection<int>?>? seenFauna = null)
         {
             _ui = ui;
             _simulation = simulation;
             _session = session;
+            _seenFauna = seenFauna ?? (() => null);
         }
 
         private PlayerProfile Profile => _ui.Profile.Current;
@@ -135,13 +138,23 @@ namespace CivDle.UI.Hud
                 }
             }
 
-            // Muzeum světů jen s otevřenou galaxií; viděná zvěř přijde s faunou (F4).
+            // Muzeum světů jen s otevřenou galaxií: hvězdy, zvěř viděná u kamery, rekord, divy.
             if (_session() is { IsOpen: true } && !_simulation.InScenario)
             {
+                var fauna = _simulation.Content.Fauna;
+                var seen = new List<string>();
+                if (_seenFauna() is { } indices)
+                {
+                    foreach (int index in indices)
+                    {
+                        seen.Add(fauna[index].Id);
+                    }
+                }
+
                 changed |= Profile.RecordWorld(
                     _simulation.Content.World.Id,
                     GalaxyState.StarsOf(_simulation),
-                    Array.Empty<string>(),
+                    seen,
                     _simulation.Population,
                     _simulation.WondersCompleted);
             }

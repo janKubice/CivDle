@@ -66,7 +66,7 @@ namespace CivDle.World
             NightLights = new NightLightsSync(content, sprites, Child("Night lights"), _batch, materials);
             Sky = new SkySync(content, simulation.Seed, Child("Sky"), _batch, materials);
             Water = new WaterShimmerSync(Child("Water"), _batch, materials);
-            Life = new LifeSync(content, Child("Life"), _batch, materials);
+            Life = new LifeSync(content, sprites, Child("Life"), _batch, materials, simulation.Seed);
             if (labelLayer != null && loc != null)
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
@@ -104,7 +104,7 @@ namespace CivDle.World
         /// <summary>Třpyt na hladině.</summary>
         public WaterShimmerSync Water { get; }
 
-        /// <summary>Ambientní život — kouř, ptáci (a s dalšími body F4 chodci, provoz, zvěř).</summary>
+        /// <summary>Ambientní život — provoz, kouř, ptáci, letadla (a s dalšími body F4 chodci a zvěř).</summary>
         public LifeSync Life { get; }
 
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
