@@ -14,9 +14,10 @@ namespace CivDle.Art.Scene;
 /// <c>LaserHitFeedback</c>, <c>EmitNewBuildingJuice</c>,
 /// <c>CollectFeedback</c>) na jedno místo bez enginu.
 ///
-/// <para>Drží tři bazény: <see cref="Bursts"/> (třísky, prach),
-/// <see cref="Pulse"/> (odezva na práci simulace) a <see cref="Texts"/>
-/// (plovoucí popisky). Engine je jen kreslí; přístupnostní volba „omezit
+/// <para>Drží bazény <see cref="Bursts"/> (třísky, prach), <see cref="Pulse"/>
+/// (odezva na práci simulace), <see cref="Texts"/> (plovoucí popisky),
+/// <see cref="Fireworks"/> (salva nad městem při milníku) a <see cref="Laser"/>
+/// (orbitální paprsek). Engine je jen kreslí; přístupnostní volba „omezit
 /// pohyb" je vypne všechny najednou (<see cref="Enabled"/>).</para>
 ///
 /// <para>Texty „+N" se drží v cache — žádné skládání řetězců při kliku.</para>
@@ -30,6 +31,7 @@ public sealed class JuiceEffects
     private readonly Dictionary<long, string> _popupTexts = new();
     private readonly Random _random;
     private int _knownBuildings = -1;
+    private int _salvos;
 
     public JuiceEffects(GameContent content, Localization loc, int seed = 0x7E1CE)
     {
@@ -49,6 +51,12 @@ public sealed class JuiceEffects
     /// <summary>Plovoucí popisky.</summary>
     public FloatingTexts Texts { get; } = new();
 
+    /// <summary>Ohňostroj nad městem (milníky).</summary>
+    public Fireworks Fireworks { get; } = new();
+
+    /// <summary>Orbitální těžební paprsek.</summary>
+    public OrbitalLaser Laser { get; } = new();
+
     /// <summary>Efekty zapnuté? (Vypíná je „omezit pohyb".)</summary>
     public bool Enabled
     {
@@ -58,6 +66,13 @@ public sealed class JuiceEffects
             Bursts.Enabled = value;
             Pulse.Enabled = value;
             Texts.Enabled = value;
+            Fireworks.Enabled = value;
+            Laser.Enabled = value;
+            if (!value)
+            {
+                Fireworks.Clear();
+                Laser.Clear();
+            }
         }
     }
 
@@ -67,28 +82,41 @@ public sealed class JuiceEffects
         Bursts.Update(dt);
         Pulse.Update(dt);
         Texts.Update(dt);
+        Fireworks.Update(dt);
+        Laser.Update(dt);
     }
 
     /// <summary>
-    /// Odezva na událost simulace: pulz města pro všechno, hlína a voda
-    /// navíc pro přetvořenou dlaždici. Vrací <c>true</c>, když se něco
-    /// přetvořilo (zvuk se pak zahraje jednou za snímek, ne stokrát).
+    /// Odezva na událost simulace: pulz města pro všechno, ohňostroj nad
+    /// těžištěm města při milníku, hlína a voda pro přetvořenou dlaždici.
+    /// Vrací <c>true</c>, když se něco přetvořilo (zvuk se pak zahraje jednou
+    /// za snímek, ne stokrát).
     /// </summary>
     public bool OnVisualEvent(in VisualEvent visualEvent)
     {
         Pulse.Spawn(visualEvent);
-        if (visualEvent.Kind != VisualEventKind.Terraformed)
-        {
-            return false;
-        }
-
-        // Zásah do krajiny mění jen barvu dlaždice — bez efektu není poznat, že proběhl.
         float x = (visualEvent.X + 0.5f) * TileSize;
         float y = (visualEvent.Y + 0.5f) * TileSize;
-        Bursts.SpawnBurst(x, y, UiPalette.TextBright, 12, 40f, 150f);
-        Bursts.SpawnBurst(x, y, UiPalette.Accent, 6, 30f, 110f);
-        return true;
+        switch (visualEvent.Kind)
+        {
+            case VisualEventKind.MilestoneReached:
+                // Seed z místa a pořadí salvy: dvě salvy po sobě vypadají jinak.
+                Fireworks.Burst(x, y, Seed(visualEvent.X, visualEvent.Y, ++_salvos));
+                return false;
+
+            case VisualEventKind.Terraformed:
+                // Zásah do krajiny mění jen barvu dlaždice — bez efektu není poznat, že proběhl.
+                Bursts.SpawnBurst(x, y, UiPalette.TextBright, 12, 40f, 150f);
+                Bursts.SpawnBurst(x, y, UiPalette.Accent, 6, 30f, 110f);
+                return true;
+
+            default:
+                return false;
+        }
     }
+
+    /// <summary>Paprsek míří na dlaždici (každý snímek, kdy hráč drží tlačítko).</summary>
+    public void AimLaser(int tileX, int tileY) => Laser.Aim((tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize);
 
     /// <summary>
     /// Prach dopadu pro každou nově vzniklou budovu — ruční stavba i guvernér
@@ -201,6 +229,16 @@ public sealed class JuiceEffects
             : $"+{amount} {_loc[_content.Resources[resourceIndex].NameKey]}";
         Texts.Add(worldX, worldY, text, UiPalette.TextBright);
         Bursts.SpawnBurst(worldX, worldY, UiPalette.TextBright, 16, 55f, 190f);
+    }
+
+    private static int Seed(int x, int y, int salvo)
+    {
+        unchecked
+        {
+            uint h = (uint)(x * 374761393 + y * 668265263 + salvo * 1442695041);
+            h = (h ^ (h >> 13)) * 1274126177;
+            return (int)(h ^ (h >> 16));
+        }
     }
 
     /// <summary>„+N" z cache — klik nesmí skládat řetězec.</summary>

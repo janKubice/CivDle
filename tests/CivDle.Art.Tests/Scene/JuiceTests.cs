@@ -149,6 +149,134 @@ public sealed class JuiceTests
         Assert.InRange(juice.Texts.Count, 2, 25);
     }
 
+    [Fact]
+    public void AMilestoneFiresASalvoThatRisesBurstsAndFades()
+    {
+        var (content, loc, _) = World();
+        var juice = new JuiceEffects(content, loc);
+        juice.OnVisualEvent(new VisualEvent(VisualEventKind.MilestoneReached, 10, 10, -1));
+        Assert.Equal(Fireworks.ShellsPerBurst, juice.Fireworks.ShellCount);
+        Assert.True(juice.Pulse.PopCount > 0, "i na zemi pulz");
+
+        // Světlice startují postupně a na vrcholu prasknou do jisker (za 2 s
+        // prasknou všechny a jiskry první ještě hoří).
+        for (int i = 0; i < 40; i++)
+        {
+            juice.Update(0.05f);
+        }
+
+        Assert.Equal(0, juice.Fireworks.ShellCount);
+        Assert.Equal(Fireworks.ShellsPerBurst * Fireworks.SparksPerShell, juice.Fireworks.SparkCount);
+        var sink = new RecordingSink();
+        juice.Fireworks.Paint(sink);
+        Assert.Equal(juice.Fireworks.SparkCount, sink.Fills.Count);
+
+        for (int i = 0; i < 60; i++)
+        {
+            juice.Update(0.05f);
+        }
+
+        Assert.False(juice.Fireworks.IsPlaying);
+    }
+
+    [Fact]
+    public void TheLaserShinesWhileHeldAndFadesOut()
+    {
+        var (content, loc, _) = World();
+        var juice = new JuiceEffects(content, loc);
+        juice.AimLaser(4, 4);
+        Assert.True(juice.Laser.IsFiring);
+        var sink = new RecordingSink();
+        juice.Laser.Paint(sink);
+        Assert.Equal(3, sink.Fills.Count);
+        Assert.Contains(sink.Fills, fill => fill.Rect.Height == (int)OrbitalLaser.BeamHeight);
+
+        juice.Update(OrbitalLaser.FadeSeconds * 0.5f);
+        Assert.True(juice.Laser.IsFiring, "dohasíná, nezhasne skokem");
+        juice.Update(OrbitalLaser.FadeSeconds);
+        Assert.False(juice.Laser.IsFiring);
+
+        juice.Enabled = false;
+        juice.AimLaser(4, 4);
+        Assert.False(juice.Laser.IsFiring);
+    }
+
+    [Fact]
+    public void FinishedMegastructuresPutOnAShowOnSchedule()
+    {
+        var (content, _, sim) = World();
+        int beacon = content.Buildings.IndexOf("fusion_beacon");
+        Assert.Equal(PlacementResult.Ok, sim.DebugPlaceBuilding(beacon, 0, 0));
+        var painter = new SpectaclePainter(content);
+        var view = new RectI(-200, -200, 600, 600);
+
+        // Rozestavěný div mlčí.
+        bool anyWhileBuilding = false;
+        for (int i = 0; i < 40; i++)
+        {
+            anyWhileBuilding |= sim.Buildings[0].IsComplete is false && painter.Paint(sim, view, 2f, new RecordingSink()) > 0;
+            sim.Tick();
+        }
+
+        Assert.False(anyWhileBuilding);
+        sim.DebugCompleteConstruction();
+
+        // Za jeden interval (4 s) aspoň jednou hraje a aspoň jednou mlčí.
+        int played = 0;
+        int silent = 0;
+        for (int i = 0; i < Simulation.TicksPerSecond * 4; i++)
+        {
+            if (painter.Paint(sim, view, 2f, new RecordingSink()) > 0)
+            {
+                played++;
+            }
+            else
+            {
+                silent++;
+            }
+
+            sim.Tick();
+        }
+
+        Assert.True(played > 0, "maják se nadechl");
+        Assert.True(silent > 0, "a zase odpočívá");
+        Assert.Equal(0, painter.Paint(sim, view, 0.2f, new RecordingSink()));
+    }
+
+    [Fact]
+    public void WorkingChimneysSmokeAndFlocksCircleSomewhere()
+    {
+        var (content, _, sim) = World();
+        int works = Enumerable.Range(0, content.Buildings.Count)
+            .First(i => AmbientLifePainter.StackKind(content.Buildings[i], 0, 0) == AmbientLifePainter.Stack.Works
+                && content.Buildings[i].Category == "power");
+        Assert.Equal(PlacementResult.Ok, sim.DebugPlaceBuilding(works, 2, 2));
+        sim.DebugCompleteConstruction();
+        var painter = new AmbientLifePainter(content);
+        var view = new RectI(-100, -100, 400, 400);
+
+        var sink = new RecordingSink();
+        painter.Paint(sim, view, 2f, time: 1.3f, sink);
+        Assert.True(sink.Fills.Count >= 3, "nad pracující elektrárnou stoupá kouř a chvěje se vzduch");
+
+        // Z výšky nic — tam svítí upečená hustota.
+        var far = new RecordingSink();
+        painter.Paint(sim, view, 0.3f, 1.3f, far);
+        Assert.Empty(far.Fills);
+
+        // Hejna jsou vzácná, ale jsou.
+        int flocks = 0;
+        for (int y = 0; y < 30; y++)
+        {
+            for (int x = 0; x < 30; x++)
+            {
+                flocks += AmbientLifePainter.HasFlock(x, y) ? 1 : 0;
+            }
+        }
+
+        Assert.InRange(flocks, 900 / AmbientLifePainter.FlockChanceOutOf / 2, 900 / AmbientLifePainter.FlockChanceOutOf * 2);
+    }
+
     private static (GameContent Content, Localization Loc, Simulation Sim) World()
     {
         var content = new ContentLoader().LoadFrom(Path.Combine(AppContext.BaseDirectory, "data"));

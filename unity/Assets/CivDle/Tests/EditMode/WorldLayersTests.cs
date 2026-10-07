@@ -11,6 +11,7 @@ using CivDle.World;
 using CivDle.World.Lighting;
 using CivDle.World.Effects;
 using CivDle.World.Ground;
+using CivDle.World.Life;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
@@ -220,16 +221,45 @@ namespace CivDle.Tests.EditMode
             camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
 
             juice.Effects.OnHarvest(sim, 10, 5, 0, 3, HarvestOutcome.Normal, felled: true);
-            juice.Present(camera, 0.016f, 1f);
+            juice.Effects.OnVisualEvent(new VisualEvent(VisualEventKind.MilestoneReached, 10, 5, -1));
+            juice.Present(sim, camera, 0.016f, 1f);
             Assert.AreEqual(1, juice.VisiblePopups, "nad místem kliku visí „+3\"");
             Assert.AreEqual(1, labels.childCount);
             Assert.That(juice.Effects.Bursts.Count, Is.GreaterThan(0), "třísky letí");
+            Assert.That(juice.Effects.Fireworks.IsPlaying, Is.True, "milník odpálil salvu");
 
-            juice.Present(camera, 2f, 1f);
+            juice.Present(sim, camera, 2f, 1f);
             Assert.AreEqual(0, juice.VisiblePopups, "popisek dožil");
             Assert.AreEqual(0, juice.Effects.Bursts.Count, "třísky dopadly");
             juice.Dispose();
             Assert.AreEqual(0, labels.childCount);
+        }
+
+        [Test]
+        public void WorkingBuildingsSmokeEvenFromMidDistance()
+        {
+            var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            int works = 0;
+            while (_content.Buildings[works].Category != "power"
+                || AmbientLifePainter.StackKind(_content.Buildings[works], 0, 0) != AmbientLifePainter.Stack.Works)
+            {
+                works++;
+            }
+
+            Assert.AreEqual(PlacementResult.Ok, sim.DebugPlaceBuilding(works, 8, 4));
+            sim.DebugCompleteConstruction();
+            var life = new LifeSync(_content, _root, new QuadBatch(_atlas), _materials);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(140f, 80f), 0.6f);
+
+            life.Present(sim, camera, 1.3f);
+            Assert.That(life.AmbientQuads, Is.GreaterThan(0), "i z mírné dálky stoupá kouř");
+
+            camera.CenterOn(new System.Numerics.Vector2(140f, 80f), 0.3f);
+            life.Present(sim, camera, 0.1f);
+            Assert.AreEqual(0, life.AmbientQuads, "z výšky ne");
+            life.Dispose();
         }
 
         [Test]

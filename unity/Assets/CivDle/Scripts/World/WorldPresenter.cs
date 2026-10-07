@@ -9,6 +9,7 @@ using CivDle.World.Buildings;
 using CivDle.World.Effects;
 using CivDle.World.Ground;
 using CivDle.World.Labels;
+using CivDle.World.Life;
 using CivDle.World.Lighting;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
@@ -65,6 +66,7 @@ namespace CivDle.World
             NightLights = new NightLightsSync(content, sprites, Child("Night lights"), _batch, materials);
             Sky = new SkySync(content, simulation.Seed, Child("Sky"), _batch, materials);
             Water = new WaterShimmerSync(Child("Water"), _batch, materials);
+            Life = new LifeSync(content, Child("Life"), _batch, materials);
             if (labelLayer != null && loc != null)
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
@@ -101,6 +103,9 @@ namespace CivDle.World
 
         /// <summary>Třpyt na hladině.</summary>
         public WaterShimmerSync Water { get; }
+
+        /// <summary>Ambientní život — kouř, ptáci (a s dalšími body F4 chodci, provoz, zvěř).</summary>
+        public LifeSync Life { get; }
 
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
         public LabelSync? Labels { get; }
@@ -145,9 +150,10 @@ namespace CivDle.World
             NightLights.Present(simulation, camera, night, _time);
             Sky.Present(simulation, camera, worldDeltaTime ?? deltaTime);
             Water.Present(simulation, camera, worldDeltaTime ?? deltaTime);
+            Life.Present(simulation, camera, worldDeltaTime ?? deltaTime);
 
             Labels?.Present(simulation, camera, uiScale);
-            Juice?.Present(camera, worldDeltaTime ?? deltaTime, uiScale);
+            Juice?.Present(simulation, camera, worldDeltaTime ?? deltaTime, uiScale);
         }
 
         public void Dispose()
@@ -162,6 +168,7 @@ namespace CivDle.World
             NightLights.Dispose();
             Sky.Dispose();
             Water.Dispose();
+            Life.Dispose();
             Labels?.Dispose();
             Juice?.Dispose();
             UnityObjects.Release(_root.gameObject);

@@ -141,7 +141,7 @@ namespace CivDle.App
         /// <summary>
         /// Klik do mapy bez nástroje: skrýš, budova (detail), ruční sběr — s třískami
         /// a „+2" (<see cref="World.Effects.JuiceSync"/>). Držené tlačítko
-        /// s odemčeným paprskem sbírá v rytmu (kresba paprsku přijde s ohňostrojem).
+        /// s odemčeným paprskem sbírá v rytmu a paprsek je vidět.
         /// </summary>
         private void UpdateHarvest(float deltaTime, bool pointerOverUi)
         {
@@ -149,6 +149,7 @@ namespace CivDle.App
             if (_tools.SelectedBuilding >= 0 || pointerOverUi)
             {
                 _laserCooldown = 0f;
+                _world.Juice?.Effects.Laser.Clear();
                 return;
             }
 
@@ -207,6 +208,8 @@ namespace CivDle.App
                 return false;
             }
 
+            // Paprsek svítí, dokud hráč drží — sbírá se ale jen v rytmu z dat.
+            _world.Juice?.Effects.AimLaser(tileX, tileY);
             _laserCooldown -= deltaTime;
             if (_laserCooldown > 0f)
             {

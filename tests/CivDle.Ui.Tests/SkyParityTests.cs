@@ -89,6 +89,23 @@ public sealed class SkyParityTests
     }
 
     [Fact]
+    public void TheSameBuildingsSmoke()
+    {
+        var content = new Core.Content.ContentLoader().LoadFrom(System.IO.Path.Combine(System.AppContext.BaseDirectory, "data"));
+        for (int i = 0; i < content.Buildings.Count; i++)
+        {
+            for (int x = 0; x < 6; x++)
+            {
+                var mono = Mono.AmbientLifeRenderer.StackKind(content.Buildings[i], x, 3);
+                var art = ArtScene.AmbientLifePainter.StackKind(content.Buildings[i], x, 3);
+                Assert.Equal((int)mono, (int)art);
+            }
+        }
+
+        Assert.Equal(Mono.AmbientLifeRenderer.SmokeZoom, ArtScene.AmbientLifePainter.SmokeZoom);
+    }
+
+    [Fact]
     public void MotesWrapTheSame()
     {
         foreach (float value in new[] { -1234.5f, -10f, 0f, 37f, 400f, 401f, 9999f })

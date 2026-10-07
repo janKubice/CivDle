@@ -21,6 +21,10 @@ namespace CivDle.World.Effects
     /// testované); herní scéna jí předává kliky, události simulace a nové
     /// stavby. Efekty běží herním časem — při pauze zamrznou jako svět.</para>
     ///
+    /// <para>Ohňostroj, orbitální paprsek a podívané megastruktur
+    /// (<see cref="SpectaclePainter"/>) svítí — kreslí se aditivní vrstvou
+    /// nad třískami.</para>
+    ///
     /// <para>Popisky: pevný bazén (nejvýš <see cref="FloatingTexts.MaxEntries"/>),
     /// nepoužité jsou skryté. Text se přepíše jen při změně.</para>
     /// </summary>
@@ -32,11 +36,16 @@ namespace CivDle.World.Effects
         /// <summary>Řazení pulzu města — nad třískami.</summary>
         public const int PulseOrder = 40;
 
+        /// <summary>Řazení ohňostroje, paprsku a podívaných — svítí nad vším ostatním juice.</summary>
+        public const int GlowOrder = 45;
+
         /// <summary>Velikost písma popisků (pixely panelu).</summary>
         public const float PopupFontSize = 18f;
 
         private readonly ImmediateLayer _bursts;
         private readonly ImmediateLayer _pulse;
+        private readonly ImmediateLayer _glow;
+        private readonly SpectaclePainter _spectacles;
         private readonly VisualElement? _labelLayer;
         private readonly List<Label> _labels = new List<Label>();
 
@@ -46,6 +55,8 @@ namespace CivDle.World.Effects
             Effects = new JuiceEffects(content, loc);
             _bursts = new ImmediateLayer("Bursts", parent, SortingLayers.Air, BurstOrder, batch, materials);
             _pulse = new ImmediateLayer("City pulse", parent, SortingLayers.Air, PulseOrder, batch, materials);
+            _glow = new ImmediateLayer("Fireworks and spectacles", parent, SortingLayers.Air, GlowOrder, batch, materials, additive: true);
+            _spectacles = new SpectaclePainter(content);
             _labelLayer = labelLayer;
         }
 
@@ -55,9 +66,12 @@ namespace CivDle.World.Effects
         /// <summary>Viditelných popisků v posledním snímku (testy).</summary>
         public int VisiblePopups { get; private set; }
 
+        /// <summary>Podívaných megastruktur, které v posledním snímku hrály (testy).</summary>
+        public int PlayingSpectacles { get; private set; }
+
         /// <param name="worldDeltaTime">Herní čas od minula (0 při pauze).</param>
         /// <param name="uiScale">Měřítko UI (pixely obrazovky na pixely panelu).</param>
-        public void Present(Camera2D camera, float worldDeltaTime, float uiScale)
+        public void Present(Core.Sim.Simulation simulation, Camera2D camera, float worldDeltaTime, float uiScale)
         {
             Effects.Update(worldDeltaTime);
             var tiles = CameraRig.VisibleTiles(camera);
@@ -84,6 +98,7 @@ namespace CivDle.World.Effects
                 _pulse.Hide();
             }
 
+            PresentGlow(simulation, camera, center);
             PresentPopups(camera, uiScale);
         }
 
@@ -91,12 +106,30 @@ namespace CivDle.World.Effects
         {
             _bursts.Dispose();
             _pulse.Dispose();
+            _glow.Dispose();
             foreach (var label in _labels)
             {
                 label.RemoveFromHierarchy();
             }
 
             _labels.Clear();
+        }
+
+        private void PresentGlow(Core.Sim.Simulation simulation, Camera2D camera, Vector2Int center)
+        {
+            var (min, max) = camera.VisibleWorldBounds();
+            var view = new Logic.Primitives.RectI(
+                (int)Math.Floor(min.X), (int)Math.Floor(min.Y),
+                (int)Math.Ceiling(max.X - min.X), (int)Math.Ceiling(max.Y - min.Y));
+            var sink = _glow.Begin(center);
+            Effects.Fireworks.Paint(sink);
+            Effects.Laser.Paint(sink);
+            PlayingSpectacles = Effects.Enabled ? _spectacles.Paint(simulation, view, camera.Zoom, sink) : 0;
+            _glow.End();
+            if (_glow.QuadCount == 0)
+            {
+                _glow.Hide();
+            }
         }
 
         private void PresentPopups(Camera2D camera, float uiScale)
