@@ -6,6 +6,7 @@ using CivDle.Core.Sim;
 using CivDle.Logic.Scene;
 using CivDle.World.Aggregate;
 using CivDle.World.Buildings;
+using CivDle.World.Effects;
 using CivDle.World.Ground;
 using CivDle.World.Labels;
 using CivDle.World.Lighting;
@@ -68,6 +69,11 @@ namespace CivDle.World
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
             }
+
+            if (loc != null)
+            {
+                Juice = new JuiceSync(content, loc, Child("Juice"), _batch, materials, labelLayer);
+            }
         }
 
         /// <summary>Které překryvy hráč zapnul (nastavuje ovládání).</summary>
@@ -98,6 +104,9 @@ namespace CivDle.World
 
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
         public LabelSync? Labels { get; }
+
+        /// <summary>Třísky, prach, pulz města a „+2"; <c>null</c> bez textů (testy bez UI).</summary>
+        public JuiceSync? Juice { get; }
 
         /// <summary>Srovná svět s kamerou; volat jednou za snímek po posunu simulace.</summary>
         /// <param name="deltaTime">Skutečný čas od minula (animace běží i při pauze).</param>
@@ -138,6 +147,7 @@ namespace CivDle.World
             Water.Present(simulation, camera, worldDeltaTime ?? deltaTime);
 
             Labels?.Present(simulation, camera, uiScale);
+            Juice?.Present(camera, worldDeltaTime ?? deltaTime, uiScale);
         }
 
         public void Dispose()
@@ -153,6 +163,7 @@ namespace CivDle.World
             Sky.Dispose();
             Water.Dispose();
             Labels?.Dispose();
+            Juice?.Dispose();
             UnityObjects.Release(_root.gameObject);
         }
 

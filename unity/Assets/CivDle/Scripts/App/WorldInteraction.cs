@@ -139,8 +139,9 @@ namespace CivDle.App
         }
 
         /// <summary>
-        /// Klik do mapy bez nástroje: skrýš, budova (detail), ruční sběr. Držené
-        /// tlačítko s odemčeným paprskem sbírá v rytmu (efekt paprsku je F4).
+        /// Klik do mapy bez nástroje: skrýš, budova (detail), ruční sběr — s třískami
+        /// a „+2" (<see cref="World.Effects.JuiceSync"/>). Držené tlačítko
+        /// s odemčeným paprskem sbírá v rytmu (kresba paprsku přijde s ohňostrojem).
         /// </summary>
         private void UpdateHarvest(float deltaTime, bool pointerOverUi)
         {
@@ -168,7 +169,15 @@ namespace CivDle.App
             // Skrýš na mapě — klik ji vyzvedne.
             if (_simulation.TryClaimDiscovery(tileX, tileY, out int resource, out int amount))
             {
-                _hud.Toasts.Add($"+{amount} {_ui.Loc[_simulation.Content.Resources[resource].NameKey]}", UiPalette.TextBright);
+                if (_world.Juice is { } juice)
+                {
+                    juice.Effects.OnCollected((tileX + 0.5f) * BuildingGeometry.TileSize, (tileY + 0.5f) * BuildingGeometry.TileSize, resource, amount);
+                }
+                else
+                {
+                    _hud.Toasts.Add($"+{amount} {_ui.Loc[_simulation.Content.Resources[resource].NameKey]}", UiPalette.TextBright);
+                }
+
                 return;
             }
 
@@ -179,10 +188,11 @@ namespace CivDle.App
                 return;
             }
 
-            if (_simulation.TryHarvest(tileX, tileY, out _, out _, out _))
+            if (_simulation.TryHarvest(tileX, tileY, out int harvested, out int yield, out var outcome))
             {
-                // Strom se po pár klicích skácí (stav pro kreslení; třísky a „+2" jsou F4).
-                _world.Props.Chops.RegisterChop(tileX, tileY);
+                // Strom se po pár klicích skácí — anticipace a pak velký výbuch třísek.
+                bool felled = _world.Props.Chops.RegisterChop(tileX, tileY);
+                _world.Juice?.Effects.OnHarvest(_simulation, tileX, tileY, harvested, yield, outcome, felled);
             }
         }
 
@@ -209,9 +219,10 @@ namespace CivDle.App
             {
                 for (int dx = -radius; dx <= radius; dx++)
                 {
-                    if (_simulation.TryHarvest(tileX + dx, tileY + dy, out _, out _, out _))
+                    if (_simulation.TryHarvest(tileX + dx, tileY + dy, out int harvested, out int yield, out _))
                     {
                         _world.Props.Chops.RegisterChop(tileX + dx, tileY + dy);
+                        _world.Juice?.Effects.OnLaserHit(tileX + dx, tileY + dy, harvested, yield);
                     }
                 }
             }

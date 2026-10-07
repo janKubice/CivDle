@@ -9,6 +9,7 @@ using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
 using CivDle.World;
 using CivDle.World.Lighting;
+using CivDle.World.Effects;
 using CivDle.World.Ground;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
@@ -205,6 +206,30 @@ namespace CivDle.Tests.EditMode
             water.Present(land, camera, 0.1f);
             Assert.AreEqual(0, water.Sparkles, "na souši ne");
             water.Dispose();
+        }
+
+        [Test]
+        public void AHarvestClickShowsChipsAndAFloatingNumber()
+        {
+            var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            var loc = new Localization(_content.Languages, _content.Languages[0].Id);
+            var labels = new UnityEngine.UIElements.VisualElement();
+            var juice = new JuiceSync(_content, loc, _root, new QuadBatch(_atlas), _materials, labels);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
+
+            juice.Effects.OnHarvest(sim, 10, 5, 0, 3, HarvestOutcome.Normal, felled: true);
+            juice.Present(camera, 0.016f, 1f);
+            Assert.AreEqual(1, juice.VisiblePopups, "nad místem kliku visí „+3\"");
+            Assert.AreEqual(1, labels.childCount);
+            Assert.That(juice.Effects.Bursts.Count, Is.GreaterThan(0), "třísky letí");
+
+            juice.Present(camera, 2f, 1f);
+            Assert.AreEqual(0, juice.VisiblePopups, "popisek dožil");
+            Assert.AreEqual(0, juice.Effects.Bursts.Count, "třísky dopadly");
+            juice.Dispose();
+            Assert.AreEqual(0, labels.childCount);
         }
 
         [Test]

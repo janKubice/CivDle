@@ -485,10 +485,25 @@ namespace CivDle.App
         /// </summary>
         private void ConsumeVisualEvents(Simulation simulation)
         {
+            // Prach nových staveb — ruční i guvernérových (pozná se růstem počtu budov).
+            if (_world?.Juice is { } juice)
+            {
+                juice.Effects.Enabled = !(_services?.Settings.Current.ReduceMotion ?? false);
+                juice.Effects.OnBuildingsChanged(simulation);
+            }
+
             var queue = simulation.VisualEvents;
             if (queue.Count == 0)
             {
                 return;
+            }
+
+            if (_world?.Juice is { } pulse)
+            {
+                for (int i = 0; i < queue.Count; i++)
+                {
+                    pulse.Effects.OnVisualEvent(queue[i]);
+                }
             }
 
             if (!simulation.IsTutorialFinished && _guide != null)
