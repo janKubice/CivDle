@@ -26,6 +26,10 @@ namespace CivDle.World.Sky
     /// aditivně, světlo se přičítá (<see cref="AuroraPainter"/>,
     /// <see cref="GodRayPainter"/>).</description></item>
     /// <item><description><b>Papír z výšky</b> násobením přes terén (<see cref="Parchment"/>).</description></item>
+    /// <item><description><b>Počasí</b> — závoj a srážky (déšť, sníh, písek)
+    /// nad vším ve vzduchu (<see cref="WeatherParticles"/>). Oproti plánu
+    /// (Unity <c>ParticleSystem</c>) je to pevný bazén v Art: stejný pohyb
+    /// jako MonoGame, opakovatelný test a žádná alokace.</description></item>
     /// </list>
     ///
     /// <para>Mraky, mlha a drobnosti kreslí výchozí lit materiál, takže je
@@ -50,6 +54,9 @@ namespace CivDle.World.Sky
         /// <summary>Řazení záře a paprsků (nad mraky — záře je vysoko, paprsky letí vzduchem).</summary>
         public const int GlowOrder = 200;
 
+        /// <summary>Řazení počasí — závoj a srážky nad mraky, září i paprsky.</summary>
+        public const int WeatherOrder = 300;
+
         /// <summary>Řazení papíru ve vrstvě země — hned nad terénem, pod porostem.</summary>
         public const int ParchmentOrder = 5;
 
@@ -68,13 +75,16 @@ namespace CivDle.World.Sky
         private readonly ImmediateLayer _mist;
         private readonly ImmediateLayer _motes;
         private readonly ImmediateLayer _glow;
+        private readonly ImmediateLayer _weatherLayer;
+        private readonly WeatherParticles _weather;
         private readonly ValleyMistPainter _mistPainter = new ValleyMistPainter();
         private readonly AmbientMotes _seasonMotes;
         private readonly AmbientMotes _worldMotes;
         private float _time;
 
-        /// <param name="seed">Seed světa (rozsypání drobností).</param>
-        public SkySync(long seed, Transform parent, QuadBatch batch, WorldMaterials materials)
+        /// <param name="content">Obsah světa (druhy počasí).</param>
+        /// <param name="seed">Seed světa (rozsypání drobností a srážek).</param>
+        public SkySync(Core.Content.GameContent content, long seed, Transform parent, QuadBatch batch, WorldMaterials materials)
         {
             _root = new GameObject("Sky").transform;
             _root.SetParent(parent, worldPositionStays: false);
@@ -93,6 +103,8 @@ namespace CivDle.World.Sky
             _mist = new ImmediateLayer("Valley mist", _root, SortingLayers.Ground, MistOrder, batch, materials);
             _motes = new ImmediateLayer("Motes", _root, SortingLayers.Weather, MotesOrder, batch, materials);
             _glow = new ImmediateLayer("Aurora and rays", _root, SortingLayers.Weather, GlowOrder, batch, materials, additive: true);
+            _weatherLayer = new ImmediateLayer("Weather", _root, SortingLayers.Weather, WeatherOrder, batch, materials);
+            _weather = new WeatherParticles(content, seed);
 
             _seasonMotes = new AmbientMotes(seed);
             _worldMotes = new AmbientMotes(seed ^ 0x5A17);
@@ -115,6 +127,9 @@ namespace CivDle.World.Sky
 
         /// <summary>Obdélníků záře a paprsků v posledním snímku (testy).</summary>
         public int GlowQuads => _glow.QuadCount;
+
+        /// <summary>Obdélníků počasí (závoj + srážky) v posledním snímku (testy).</summary>
+        public int WeatherQuads => _weatherLayer.QuadCount;
 
         /// <param name="worldDeltaTime">Herní čas od minula (0 při pauze) — vzduch stojí s hrou.</param>
         public void Present(Simulation simulation, Camera2D camera, float worldDeltaTime)
@@ -163,6 +178,18 @@ namespace CivDle.World.Sky
             {
                 _glow.Hide();
             }
+
+            _weather.Update(worldDeltaTime, simulation.CurrentWeatherIndex, width * camera.Zoom, height * camera.Zoom);
+            if (_weather.Shown >= 0 && _weather.Strength > 0f)
+            {
+                var sink = _weatherLayer.Begin(center);
+                _weather.Paint(view, camera.Zoom, sink);
+                _weatherLayer.End();
+            }
+            else
+            {
+                _weatherLayer.Hide();
+            }
         }
 
         public void Dispose()
@@ -173,6 +200,7 @@ namespace CivDle.World.Sky
             _mist.Dispose();
             _motes.Dispose();
             _glow.Dispose();
+            _weatherLayer.Dispose();
             UnityObjects.Release(_shadowTexture);
             UnityObjects.Release(_cloudTexture);
             UnityObjects.Release(_grainTexture);

@@ -215,6 +215,72 @@ public sealed class SkyTests
         Assert.Equal(0, WaterShimmerPainter.Paint(sea, view, 0.3f, 3f, new RecordingSink()));
     }
 
+    [Fact]
+    public void WeatherFadesInAndTheOldWeatherFadesOutFirst()
+    {
+        var content = LoadContent();
+        int rain = content.Weather.IndexOf("rain");
+        int snow = content.Weather.IndexOf("snowfall");
+        var weather = new WeatherParticles(content, seed: 7);
+
+        weather.Update(0.1f, rain, 1920f, 1080f);
+        Assert.Equal(rain, weather.Shown);
+        Assert.Equal(WeatherParticles.Motion(content.Weather[rain]).Count, weather.ActiveCount);
+        Assert.Equal(0f, weather.Strength);
+
+        // Nástup trvá FadeSeconds, ne jeden snímek.
+        weather.Update(1f, rain, 1920f, 1080f);
+        Assert.InRange(weather.Strength, 0.2f, 0.4f);
+        for (int i = 0; i < 10; i++)
+        {
+            weather.Update(0.5f, rain, 1920f, 1080f);
+        }
+
+        Assert.Equal(1f, weather.Strength);
+
+        // Přechod na sníh: déšť napřed odezní, sníh nastoupí až potom.
+        weather.Update(1f, snow, 1920f, 1080f);
+        Assert.Equal(rain, weather.Shown);
+        Assert.InRange(weather.Strength, 0.6f, 0.8f);
+        for (int i = 0; i < 10; i++)
+        {
+            weather.Update(0.5f, snow, 1920f, 1080f);
+        }
+
+        Assert.Equal(snow, weather.Shown);
+
+        // Kreslí se závoj přes celý výřez a každá částice — a nic mimo obrazovku.
+        for (int i = 0; i < 200; i++)
+        {
+            weather.Update(0.05f, snow, 1920f, 1080f);
+        }
+
+        var view = new RectI(500, 300, 960, 540);
+        var sink = new RecordingSink();
+        weather.Paint(view, 2f, sink);
+        Assert.Contains(sink.Fills, fill => fill.Rect == view);
+        Assert.Equal(weather.ActiveCount, sink.Sprites.Count);
+        Assert.All(sink.Sprites, flake =>
+        {
+            Assert.InRange(flake.X, view.X - 30f, view.Right + 30f);
+            Assert.InRange(flake.Y, view.Y - 600f, view.Bottom + 1f);
+        });
+    }
+
+    [Fact]
+    public void ClearSkyHasNoWeather()
+    {
+        var content = LoadContent();
+        var weather = new WeatherParticles(content, seed: 1);
+        weather.Update(1f, content.Weather.IndexOf("clear"), 1280f, 720f);
+        weather.Update(5f, content.Weather.IndexOf("clear"), 1280f, 720f);
+        var sink = new RecordingSink();
+        weather.Paint(new RectI(0, 0, 640, 360), 2f, sink);
+        Assert.Equal(0, weather.ActiveCount);
+        Assert.Empty(sink.Sprites);
+        Assert.Empty(sink.Fills);
+    }
+
     private static float Fraction(float value) => value - MathF.Floor(value);
 
     private static GameContent LoadContent() =>

@@ -62,7 +62,7 @@ namespace CivDle.World
             Overlays = new OverlaySync(content, sprites, Child("Overlays"), _batch, materials);
             Aggregate = new AggregateViewSync(content, Child("Aggregate"), materials);
             NightLights = new NightLightsSync(content, sprites, Child("Night lights"), _batch, materials);
-            Sky = new SkySync(simulation.Seed, Child("Sky"), _batch, materials);
+            Sky = new SkySync(content, simulation.Seed, Child("Sky"), _batch, materials);
             Water = new WaterShimmerSync(Child("Water"), _batch, materials);
             if (labelLayer != null && loc != null)
             {

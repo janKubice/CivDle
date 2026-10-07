@@ -159,7 +159,7 @@ namespace CivDle.Tests.EditMode
         public void TheSkyHasCloudsAlwaysMistAtDawnAndPaperFromAfar()
         {
             var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
-            var sky = new SkySync(sim.Seed, _root, new QuadBatch(_atlas), _materials);
+            var sky = new SkySync(_content, sim.Seed, _root, new QuadBatch(_atlas), _materials);
             var camera = new Camera2D();
             camera.SetViewport(1280, 720);
             camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
