@@ -21,10 +21,14 @@ namespace CivDle.World.Meshes
         /// <summary>Jméno shaderu záře (Assets/CivDle/Shaders/SpriteAdditive.shader).</summary>
         public const string AdditiveShader = "CivDle/SpriteAdditive";
 
+        /// <summary>Jméno shaderu násobení (Assets/CivDle/Shaders/SpriteMultiply.shader).</summary>
+        public const string MultiplyShader = "CivDle/SpriteMultiply";
+
         private readonly Dictionary<Texture, Material> _byTexture = new Dictionary<Texture, Material>();
         private readonly Dictionary<Texture, Material> _additiveByTexture = new Dictionary<Texture, Material>();
         private Material? _base;
         private Material? _additive;
+        private Material? _multiply;
 
         /// <summary>
         /// Výchozí sprite materiál bez vlastní textury — pro kusy, které dostávají
@@ -48,6 +52,25 @@ namespace CivDle.World.Meshes
                 }
 
                 return _additive;
+            }
+        }
+
+        /// <summary>
+        /// Násobení obrazu (MonoGame <c>MultiplyBlend</c>) — papír z výšky.
+        /// Textura jde přes <see cref="MaterialPropertyBlock"/>.
+        /// </summary>
+        public Material Multiply
+        {
+            get
+            {
+                if (_multiply == null)
+                {
+                    var shader = Shader.Find(MultiplyShader)
+                        ?? throw new InvalidOperationException($"Chybí shader {MultiplyShader} — spusť CivDle ▸ Nastavit projekt.");
+                    _multiply = new Material(shader) { name = "CivDle multiply", hideFlags = HideFlags.DontSave };
+                }
+
+                return _multiply;
             }
         }
 
@@ -93,6 +116,8 @@ namespace CivDle.World.Meshes
             _additiveByTexture.Clear();
             UnityObjects.Release(_additive);
             _additive = null;
+            UnityObjects.Release(_multiply);
+            _multiply = null;
         }
 
         private Material Base

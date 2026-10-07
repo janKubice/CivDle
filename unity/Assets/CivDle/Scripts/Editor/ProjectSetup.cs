@@ -214,7 +214,7 @@ namespace CivDle.Editor
         /// Shadery, které hra hledá podle jména (<c>Shader.Find</c>) a nepoužívá je
         /// žádný materiál v assetech — bez tohohle by v buildu chyběly.
         /// </summary>
-        public static readonly string[] AlwaysIncludedShaders = { "CivDle/SpriteAdditive" };
+        public static readonly string[] AlwaysIncludedShaders = { "CivDle/SpriteAdditive", "CivDle/SpriteMultiply" };
 
         private static void EnsureAlwaysIncludedShaders()
         {

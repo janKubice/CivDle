@@ -60,8 +60,11 @@ namespace CivDle.Tests.PlayMode
 
             var report = new StringBuilder();
             report.AppendLine($"=== výkon promítnutí světa ({buildings} budov, {sim.RoadTiles.Count} silnic, 1920×1080, noc) ===");
-            report.AppendLine($"{"zoom",6} {"sync ms",8} {"max ms",8} {"render ms",10} {"alokací",8} {"objektů",8}");
+            report.AppendLine($"{"zoom",6} {"sync ms",8} {"max ms",8} {"render ms",10} {"alokací",8} {"B/sync",8} {"objektů",8}");
             double worst = 0;
+            var meter = new AllocationMeter();
+            var watch = new Stopwatch();
+            var renderWatch = new Stopwatch();
             foreach (float zoom in Zooms)
             {
                 camera.CenterOn(new System.Numerics.Vector2(sim.CityCenterX * 16f, sim.CityCenterY * 16f), zoom);
@@ -75,16 +78,19 @@ namespace CivDle.Tests.PlayMode
                 double max = 0;
                 double render = 0;
                 long allocated = 0;
+                long presentBytes = 0;
                 for (int i = 0; i < MeasuredFrames; i++)
                 {
-                    var watch = Stopwatch.StartNew();
+                    long before = meter.Bytes();
+                    watch.Restart();
                     world.Present(sim, camera, 0.016f);
                     watch.Stop();
+                    presentBytes += System.Math.Max(0L, meter.Bytes() - before);
                     total += watch.Elapsed.TotalMilliseconds;
                     max = System.Math.Max(max, watch.Elapsed.TotalMilliseconds);
 
                     CameraRig.Apply(camera, unityCamera);
-                    var renderWatch = Stopwatch.StartNew();
+                    renderWatch.Restart();
                     unityCamera.Render();
                     renderWatch.Stop();
                     render += renderWatch.Elapsed.TotalMilliseconds;
@@ -94,11 +100,12 @@ namespace CivDle.Tests.PlayMode
 
                 double average = total / MeasuredFrames;
                 worst = System.Math.Max(worst, average);
-                report.AppendLine($"{zoom,6:0.00} {average,8:0.00} {max,8:0.00} {render / MeasuredFrames,10:0.00} {allocated / MeasuredFrames,8} {root.GetComponentsInChildren<Renderer>().Length,8}");
+                report.AppendLine($"{zoom,6:0.00} {average,8:0.00} {max,8:0.00} {render / MeasuredFrames,10:0.00} {allocated / MeasuredFrames,8} {presentBytes / MeasuredFrames,8} {root.GetComponentsInChildren<Renderer>().Length,8}");
             }
 
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "dist", "unity", "logs"));
             Directory.CreateDirectory(folder);
+            report.AppendLine($"(alokací = vzorky GC.Alloc celého snímku i s testem; B/sync = bajty jen z Present, měřeno {meter.Source})");
             File.WriteAllText(Path.Combine(folder, "perf-world.txt"), report.ToString());
             UnityEngine.Debug.Log(report.ToString());
 
@@ -112,6 +119,27 @@ namespace CivDle.Tests.PlayMode
 
             Assert.That(buildings, Is.GreaterThan(20_000), "město musí být opravdu velké");
             Assert.That(worst, Is.LessThan(100.0), "synchronizace světa nesmí trvat desítky snímků");
+        }
+
+        /// <summary>
+        /// Kolik bajtů se naalokovalo: počítadlo vlákna, když ho běhové prostředí
+        /// vede (ověří se alokací 4 KB), jinak obsazená halda Mono (mezi dvěma
+        /// čteními uvnitř jednoho volání úklid skoro nikdy neproběhne).
+        /// </summary>
+        private sealed class AllocationMeter
+        {
+            private readonly bool _perThread;
+
+            public AllocationMeter()
+            {
+                long before = System.GC.GetAllocatedBytesForCurrentThread();
+                var probe = new byte[4096];
+                _perThread = System.GC.GetAllocatedBytesForCurrentThread() - before >= probe.Length;
+            }
+
+            public string Source => _perThread ? "počítadlem vlákna" : "haldou Mono";
+
+            public long Bytes() => _perThread ? System.GC.GetAllocatedBytesForCurrentThread() : Profiler.GetMonoUsedSizeLong();
         }
 
         /// <summary>

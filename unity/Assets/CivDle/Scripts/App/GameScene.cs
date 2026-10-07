@@ -264,7 +264,10 @@ namespace CivDle.App
         private void PresentWorld(float deltaTime)
         {
             var simulation = _runner!.Simulation;
-            _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f);
+            // Svět běží rychlostí hry a při pauze stojí (MonoGame worldDt): mraky
+            // a mlha plují jen s hrou, jinak by pauza nevypadala jako pauza.
+            float worldDeltaTime = _speed.IsPaused ? 0f : deltaTime * (float)_speed.Multiplier;
+            _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
             if (_interaction != null && _tools != null)
             {

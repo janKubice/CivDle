@@ -36,7 +36,7 @@ namespace CivDle.World
         public const int PageSize = 2048;
 
         /// <summary>Bílý pixel — barevné obdélníky (zjednodušený pohled, lešení, ukazatele).</summary>
-        public const string PixelId = "__pixel";
+        public const string PixelId = FxImages.PixelId;
 
         /// <summary>
         /// Kolik výšky spritu pokryje sníh (MonoGame <c>DrawSnowPass</c>):
@@ -52,6 +52,7 @@ namespace CivDle.World
         private readonly List<Page> _pages = new List<Page>();
         private readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
         private readonly Dictionary<(string Id, int Rows), Sprite> _crops = new Dictionary<(string Id, int Rows), Sprite>();
+        private readonly List<Texture2D> _smoothTextures = new List<Texture2D>();
         private int _catalogRevision = -1;
 
         public RuntimeSpriteAtlas(SpriteCatalog catalog)
@@ -65,6 +66,11 @@ namespace CivDle.World
 
             Place(PixelId, new SpriteImage(4, 4, white, Array.Empty<RectI>(), isFlat: true), insetPixel: true);
             Place(SoftShadowImage.Id, SoftShadowImage.Build(), insetPixel: false);
+            foreach (var (id, image) in FxImages.Smooth())
+            {
+                PlaceSmooth(id, image);
+            }
+
             Sync();
         }
 
@@ -199,6 +205,12 @@ namespace CivDle.World
                 UnityObjects.Release(page.Texture);
             }
 
+            foreach (var texture in _smoothTextures)
+            {
+                UnityObjects.Release(texture);
+            }
+
+            _smoothTextures.Clear();
             _crops.Clear();
             _entries.Clear();
             _pages.Clear();
@@ -219,6 +231,22 @@ namespace CivDle.World
             }
 
             return new SpriteImage(source.Width, rows, pixels, Array.Empty<RectI>(), isFlat: false);
+        }
+
+        /// <summary>
+        /// Efekt, který není pixel art (mlha, paprsek): vlastní textura s bilineárním
+        /// vzorkováním — natažená z atlasu s bodovým vzorkováním by vyšla schodovitá.
+        /// Každá je samostatná stránka (vlastní podsíť), je jich pár.
+        /// </summary>
+        private void PlaceSmooth(string id, SpriteImage image)
+        {
+            var texture = RuntimeTextures.Create(image.Width, image.Height, "CivDle " + id);
+            texture.filterMode = FilterMode.Bilinear;
+            RuntimeTextures.Upload(texture, image.Pixels, image.Width, image.Height, new Color32[image.Width * image.Height]);
+            _smoothTextures.Add(texture);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, image.Width, image.Height), Vector2.zero, pixelsPerUnit: 1f, extrude: 0, SpriteMeshType.FullRect);
+            sprite.name = id;
+            _entries[id] = new Entry(image, sprite);
         }
 
         private void Place(string id, SpriteImage image, bool insetPixel)

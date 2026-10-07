@@ -18,6 +18,16 @@ namespace CivDle.Logic.Scene;
 /// </summary>
 public static class AmbientWind
 {
+    /// <summary>
+    /// Odkud fouká — vodorovná složka směru (mraky, poletující drobnosti,
+    /// částice světa). Pevný směr schválně: vítr, který by se otáčel, by při
+    /// každé změně počasí strhl pozornost k mrakům místo k městu.
+    /// </summary>
+    public const float DirectionX = 0.94f;
+
+    /// <summary>Svislá složka směru větru (Y dolů), viz <see cref="DirectionX"/>.</summary>
+    public const float DirectionY = 0.34f;
+
     /// <summary>Největší náklon stromu v radiánech. Víc už je bouře, ne dech.</summary>
     public const float MaxSway = 0.055f;
 

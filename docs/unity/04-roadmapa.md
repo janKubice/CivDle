@@ -320,6 +320,46 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 **Hotovo, když:** schválíš sadu záběrů; žádné alokace za snímek ve světě
 (PlayMode test); 60 FPS na referenčním městě i se vším zapnutým.
 
+> **Průběh F4 (7. 10. 2026)**
+>
+> * **Světlo — okna a lampy (bod 1).** `NightLightsPainter` (Art) převádí
+>   `LightsRenderer`; okna se mapují na tělo budovy i s falešnou výškou
+>   a zrcadlením (MonoGame je mačkal na půdorys). V Unity se zář, lampy
+>   a okna se stálým jasem **pečou do aditivních sítí po čtvercích**
+>   (`NightLightsSync`) a hloubku noci dodá shader (`_Intensity`,
+>   `noc^4,4` = MonoGame `(a × noc)²` převedené gamou); mihotání oken až od
+>   přiblížení 1,6. Noc na středním oddálení: 20–47 ms → pod 0,4 ms za snímek
+>   (`perf-world.txt` se teď měří v noci). Aditivní sítě přičítají totéž co
+>   `BlendState.Additive`, v lineárním prostoru a plovoucí čárce.
+>   `Point Light 2D` (ohně, láva, maják) zatím ne — přijdou se světy (bod 7).
+> * **Nebe a vzduch (bod 2).** Pravidla v `Logic` (`CloudNoise`,
+>   `CloudLayers` — výřez opakující se textury s větrem a paralaxou,
+>   `ValleyMist`, `Parchment`, směr větru v `AmbientWind`), malíři v Art
+>   (`ValleyMistPainter`, `GodRayPainter`, `AuroraPainter`, `AmbientMotes`),
+>   v Unity `SkySync`: stíny mraků a mraky nad městem jsou jeden obdélník
+>   s posuvnými UV (bez Shader Graphu — stačí opakující se textura), papír
+>   z výšky násobicím shaderem `CivDle/SpriteMultiply`, mlha a drobnosti
+>   okamžitými vrstvami, záře a paprsky aditivně. Měkké efekty (mlha,
+>   paprsek) mají vlastní bilineární textury (`FxImages`), atlas pixel artu
+>   vzorkuje bodově. Vzduch běží herním časem — při pauze stojí.
+> * **Voda (bod 3).** Třpyt na hladině (`WaterShimmerPainter`,
+>   `WaterShimmerSync`); pěna a hloubka se pečou s terénem od F2, sníh na
+>   střechách od F2, drobnosti období výše.
+> * **Oproti MonoGame (záměrně):** textury mraků, mlhy a paprsků jsou
+>   předvynásobené — MonoGame je nepředvynásoboval, takže barva mraků se
+>   přičítala přes celý obraz (mléčný závoj i za jasna) a mlha kreslila
+>   čtvercové skvrny. Poletující drobnosti se po velké změně přiblížení
+>   rozsypou znovu (v MonoGame zůstaly shluknuté ve starém výřezu).
+>   Drobnosti a mraky ztmaví noc (lit materiál); v MonoGame drobnosti v noci
+>   svítily plnou barvou.
+> * **Testy:** `NightLightsPainterTests`, `SkyTests` (Art), paritní
+>   `SkyParityTests` a `WindowsFlickerTheSameAsMonoGame` (Ui.Tests),
+>   EditMode `WorldLayersTests` (aditivní barvy, noční světla, nebe, třpyt).
+> * **Zbývá:** počasí (bod 4), juice (5), ambientní život (6), světy (7),
+>   fotorežim (8), kontrolní bod B (9) a test „žádné alokace za snímek"
+>   — `perf-world.txt` dnes ukazuje 14 alokací za snímek na všech
+>   přiblíženích, je potřeba je dohledat.
+
 ## F4b — Lepší pixel art (8–12 dní)
 
 **Cíl:** zůstat u pixel artu, ale udělat ho lepší (rozhodnuto 4. 10. 2026).

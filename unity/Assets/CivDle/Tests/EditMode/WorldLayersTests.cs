@@ -9,9 +9,11 @@ using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
 using CivDle.World;
 using CivDle.World.Lighting;
+using CivDle.World.Ground;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
+using CivDle.World.Sky;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -151,6 +153,58 @@ namespace CivDle.Tests.EditMode
             lights.Present(sim, camera, nightFactor: 1f, time: 0f);
             Assert.AreEqual(0, lights.QuadCount, "z výšky svítí upečená hustota, ne jednotlivé budovy");
             lights.Dispose();
+        }
+
+        [Test]
+        public void TheSkyHasCloudsAlwaysMistAtDawnAndPaperFromAfar()
+        {
+            var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            var sky = new SkySync(sim.Seed, _root, new QuadBatch(_atlas), _materials);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
+
+            sim.DebugSetTimeOfDay(0.5);
+            sky.Present(sim, camera, 0.016f);
+            Assert.That(sky.ShadowOpacity, Is.GreaterThan(0f), "i za jasna plují stíny mraků");
+            Assert.That(sky.CloudOpacity, Is.GreaterThan(0f), "i za jasna jsou nad městem mraky");
+            Assert.AreEqual(0, sky.MistBlobs, "v poledne mlha není");
+            Assert.AreEqual(0f, sky.ParchmentStrength, "zblízka žádný papír");
+
+            // Rovná zem má výšku 0,5 — pod prahem nížiny, takže za rozbřesku tu leží mlha.
+            sim.DebugSetTimeOfDay(0.22);
+            sky.Present(sim, camera, 0.016f);
+            Assert.That(sky.MistBlobs, Is.GreaterThan(0), "za rozbřesku leží v nížině mlha");
+            Assert.That(sky.GlowQuads, Is.EqualTo(GodRayPainter.RayCount), "za rozbřesku svítí paprsky");
+
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), Parchment.FullZoom);
+            sky.Present(sim, camera, 0.016f);
+            Assert.AreEqual(1f, sky.ParchmentStrength, "z výšky leží mapa na papíře");
+            Assert.AreEqual(0, sky.MistBlobs, "z výšky mlha zmizí");
+            sky.Dispose();
+        }
+
+        [Test]
+        public void WaterSparklesOnlyOnWater()
+        {
+            int ocean = 0;
+            while (!_content.Biomes[ocean].IsWater)
+            {
+                ocean++;
+            }
+
+            var sea = new Simulation(_content, new UniformTerrain(ocean));
+            var land = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            var water = new WaterShimmerSync(_root, new QuadBatch(_atlas), _materials);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(160f, 90f), 2f);
+
+            water.Present(sea, camera, 3f);
+            Assert.That(water.Sparkles, Is.GreaterThan(0), "na moři se třpytí");
+            water.Present(land, camera, 0.1f);
+            Assert.AreEqual(0, water.Sparkles, "na souši ne");
+            water.Dispose();
         }
 
         [Test]

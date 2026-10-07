@@ -1,0 +1,85 @@
+using CivDle.Logic.Primitives;
+
+namespace CivDle.Art;
+
+/// <summary>
+/// Obrázky efektů, které nejsou pixel art: měkká skvrna mlhy a příčný
+/// přechod slunečního paprsku. Unity je nahrává jako samostatné textury
+/// s <b>bilineárním</b> vzorkováním (<see cref="Smooth"/>) — atlas spritů
+/// vzorkuje bodově a skvrna natažená na desítky pixelů by z něj vyšla
+/// schodovitá.
+///
+/// <para>Pixely jsou předvynásobené jako všechno v kresbě (bílá s krytím).
+/// MonoGame tyhle textury nepředvynásoboval, takže kreslil i průhledné
+/// okraje plnou barvou — viz poznámky u <c>ValleyMistPainter</c>
+/// a <c>GodRayPainter</c>.</para>
+/// </summary>
+public static class FxImages
+{
+    /// <summary>Bílý pixel pro barevné obdélníky (atlas ho má vždy).</summary>
+    public const string PixelId = "__pixel";
+
+    /// <summary>Měkká kulatá skvrna mlhy (MonoGame <c>ValleyMistRenderer.BuildBlob</c>).</summary>
+    public const string MistId = "fx.mist";
+
+    /// <summary>Příčný přechod paprsku (MonoGame <c>GodRayRenderer.BuildBeam</c>).</summary>
+    public const string BeamId = "fx.beam";
+
+    /// <summary>Hrana skvrny mlhy v pixelech.</summary>
+    public const int MistSize = 32;
+
+    /// <summary>Výška přechodu paprsku. Čím víc, tím měkčí okraj.</summary>
+    public const int BeamHeight = 64;
+
+    /// <summary>Obrázky, které se vzorkují bilineárně (ID, obrázek).</summary>
+    public static IEnumerable<(string Id, SpriteImage Image)> Smooth()
+    {
+        yield return (MistId, MistBlob());
+        yield return (BeamId, Beam());
+    }
+
+    /// <summary>
+    /// Kulatá skvrna: krytí (1 − vzdálenost)². Kraj je přesně nula, jinak by
+    /// se ze skvrn složil viditelný čtvercový rastr.
+    /// </summary>
+    public static SpriteImage MistBlob()
+    {
+        var pixels = new Rgba[MistSize * MistSize];
+        float radius = MistSize * 0.5f;
+        for (int y = 0; y < MistSize; y++)
+        {
+            for (int x = 0; x < MistSize; x++)
+            {
+                float dx = x + 0.5f - radius;
+                float dy = y + 0.5f - radius;
+                float falloff = Math.Clamp(1f - MathF.Sqrt(dx * dx + dy * dy) / radius, 0f, 1f);
+                pixels[y * MistSize + x] = White(falloff * falloff);
+            }
+        }
+
+        return new SpriteImage(MistSize, MistSize, pixels, Array.Empty<RectI>(), isFlat: true);
+    }
+
+    /// <summary>
+    /// Jeden sloupec: průhledný, uprostřed bílý, zase průhledný (kosinové okno
+    /// na druhou — bez zlomu na okraji). Natažený do délky je z něj paprsek.
+    /// </summary>
+    public static SpriteImage Beam()
+    {
+        var pixels = new Rgba[BeamHeight];
+        for (int i = 0; i < BeamHeight; i++)
+        {
+            float t = i / (BeamHeight - 1f);
+            float falloff = 0.5f - 0.5f * MathF.Cos(t * (MathF.PI * 2f));
+            pixels[i] = White(falloff * falloff);
+        }
+
+        return new SpriteImage(1, BeamHeight, pixels, Array.Empty<RectI>(), isFlat: true);
+    }
+
+    private static Rgba White(float alpha)
+    {
+        int a = (int)MathF.Round(Math.Clamp(alpha, 0f, 1f) * 255f);
+        return new Rgba(a, a, a, a);
+    }
+}

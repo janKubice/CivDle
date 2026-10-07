@@ -20,8 +20,8 @@ namespace CivDle.Tests.PlayMode
     /// Hráč (autor) podle nich schválí směr dřív, než se ladí všechno ostatní.
     ///
     /// <para>Bere největší archivované město hráče (jen čtení); bez něj
-    /// postaví malé město na nové hře. Okna a lampy v noci přijdou ve F4 —
-    /// noc je zatím jen tónem světla.</para>
+    /// postaví malé město na nové hře. Od F4 jsou v záběrech i okna a lampy
+    /// v noci, mraky a jejich stíny, mlha a paprsky za rozbřesku.</para>
     /// </summary>
     public sealed class LookCheckpointTests
     {
@@ -30,6 +30,7 @@ namespace CivDle.Tests.PlayMode
 
         private static readonly (string Name, double Time)[] Times =
         {
+            ("dawn", 0.22),
             ("noon", 0.50),
             ("golden", 0.79),
             ("night", 0.95),

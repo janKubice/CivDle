@@ -12,6 +12,7 @@ using CivDle.World.Lighting;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
+using CivDle.World.Sky;
 using CivDle.World.Terrain;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -61,6 +62,8 @@ namespace CivDle.World
             Overlays = new OverlaySync(content, sprites, Child("Overlays"), _batch, materials);
             Aggregate = new AggregateViewSync(content, Child("Aggregate"), materials);
             NightLights = new NightLightsSync(content, sprites, Child("Night lights"), _batch, materials);
+            Sky = new SkySync(simulation.Seed, Child("Sky"), _batch, materials);
+            Water = new WaterShimmerSync(Child("Water"), _batch, materials);
             if (labelLayer != null && loc != null)
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
@@ -87,13 +90,23 @@ namespace CivDle.World
         /// <summary>Okna, zář a lampy v noci.</summary>
         public NightLightsSync NightLights { get; }
 
+        /// <summary>Mraky, mlha, drobnosti ve vzduchu, záře a paprsky, papír z výšky.</summary>
+        public SkySync Sky { get; }
+
+        /// <summary>Třpyt na hladině.</summary>
+        public WaterShimmerSync Water { get; }
+
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
         public LabelSync? Labels { get; }
 
         /// <summary>Srovná svět s kamerou; volat jednou za snímek po posunu simulace.</summary>
         /// <param name="deltaTime">Skutečný čas od minula (animace běží i při pauze).</param>
         /// <param name="uiScale">Měřítko UI (pixely obrazovky na pixely panelu) pro popisky.</param>
-        public void Present(Simulation simulation, Camera2D camera, float deltaTime, float uiScale = 1f)
+        /// <param name="worldDeltaTime">
+        /// Herní čas od minula (rychlost hry, 0 při pauze) pro to, co je součástí
+        /// světa — mraky, mlha, poletující drobnosti. <c>null</c> = skutečný čas (menu).
+        /// </param>
+        public void Present(Simulation simulation, Camera2D camera, float deltaTime, float uiScale = 1f, float? worldDeltaTime = null)
         {
             _time += deltaTime;
             OverlayState.Advance(deltaTime);
@@ -121,6 +134,8 @@ namespace CivDle.World
             }
 
             NightLights.Present(simulation, camera, night, _time);
+            Sky.Present(simulation, camera, worldDeltaTime ?? deltaTime);
+            Water.Present(simulation, camera, worldDeltaTime ?? deltaTime);
 
             Labels?.Present(simulation, camera, uiScale);
         }
@@ -135,6 +150,8 @@ namespace CivDle.World
             Overlays.Dispose();
             Aggregate.Dispose();
             NightLights.Dispose();
+            Sky.Dispose();
+            Water.Dispose();
             Labels?.Dispose();
             UnityObjects.Release(_root.gameObject);
         }

@@ -20,6 +20,7 @@ namespace CivDle.World.Meshes
         private readonly MeshRenderer _renderer;
         private readonly Mesh _mesh;
         private readonly Color[] _colors = new Color[4];
+        private readonly Vector2[] _uvs = { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private Color32 _color = new Color32(0, 0, 0, 0);
         private Texture? _texture;
@@ -30,7 +31,7 @@ namespace CivDle.World.Meshes
             _gameObject.transform.SetParent(parent, worldPositionStays: false);
             _mesh = new Mesh { name = "CivDle " + name, hideFlags = HideFlags.DontSave };
             _mesh.vertices = new[] { new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(1f, 1f, 0f), new Vector3(0f, 1f, 0f) };
-            _mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            _mesh.uv = _uvs;
             _mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
             _mesh.colors = _colors;
             _mesh.bounds = new Bounds(new Vector3(0.5f, 0.5f, 0f), new Vector3(1f, 1f, 0.1f));
@@ -48,6 +49,20 @@ namespace CivDle.World.Meshes
         {
             _gameObject.transform.localPosition = new Vector3(bottomLeft.x, bottomLeft.y, 0f);
             _gameObject.transform.localScale = new Vector3(size.x, size.y, 1f);
+        }
+
+        /// <summary>
+        /// Výřez textury (souřadnice Unity, V nahoru): levý dolní a pravý horní
+        /// roh. Přes 1 se textura s <c>Repeat</c> opakuje — mraky tak plují
+        /// po jedné opakující se textuře.
+        /// </summary>
+        public void SetUvs(Vector2 bottomLeft, Vector2 topRight)
+        {
+            _uvs[0] = bottomLeft;
+            _uvs[1] = new Vector2(topRight.x, bottomLeft.y);
+            _uvs[2] = topRight;
+            _uvs[3] = new Vector2(bottomLeft.x, topRight.y);
+            _mesh.uv = _uvs;
         }
 
         public void SetTexture(Texture texture)
