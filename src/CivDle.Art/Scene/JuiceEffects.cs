@@ -241,6 +241,15 @@ public sealed class JuiceEffects
         }
     }
 
+    /// <summary>Klik na obyvatele: nad hlavou mu naskočí myšlenka (svět reaguje na dotek).</summary>
+    public void OnCitizenPoked(float worldX, float worldY) =>
+        Texts.Add(worldX, worldY - TileSize * 0.4f, _loc[ThoughtKeys[_random.Next(ThoughtKeys.Length)]], Rgba.White);
+
+    private static readonly string[] ThoughtKeys =
+    {
+        "citizen.thought1", "citizen.thought2", "citizen.thought3", "citizen.thought4", "citizen.thought5",
+    };
+
     /// <summary>„+N" z cache — klik nesmí skládat řetězec.</summary>
     private string PopupText(int resourceIndex, int amount)
     {

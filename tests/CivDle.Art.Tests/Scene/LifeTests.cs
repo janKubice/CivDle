@@ -132,6 +132,88 @@ public sealed class LifeTests
         Assert.Equal(0, fauna.Count);
     }
 
+    [Fact]
+    public void PeopleWalkOnErrandsArriveLingerAndWearPaths()
+    {
+        var (content, sim) = RoadGrid();
+        int house = content.Buildings.IndexOf("house");
+        for (int by = 0; by < 40; by += 5)
+        {
+            for (int bx = 0; bx < 40; bx += 5)
+            {
+                sim.TryPlaceBuildingFree(house, bx + 1, by + 1);
+                sim.TryPlaceBuildingFree(house, bx + 3, by + 2);
+            }
+        }
+
+        sim.DebugCompleteConstruction();
+        sim.DebugSetTimeOfDay(0.55); // odpoledne — plná ulice
+        sim.SetPopulationForTest(800);
+        var agents = new Agents(content, seed: 13);
+        for (int i = 0; i < 3000; i++)
+        {
+            agents.Update(0.05f, sim, 2f, 0f, 0f, 640f, 640f);
+        }
+
+        Assert.InRange(agents.Count, 10, Agents.DesiredCount(sim));
+        Assert.True(agents.Arrivals > 0, "někdo někam došel");
+        Assert.True(agents.Footfall.Count > 0, "lidé šlapou mimo cesty");
+        // Kulisa nehledá cestu: kdo jde rovnou k cíli, může projít rohem domu.
+        // Většina ale musí být venku — v domě se nepostává (práh je pod půdorysem).
+        int inside = 0;
+        for (int i = 0; i < agents.Count; i++)
+        {
+            ref readonly var agent = ref agents[i];
+            if (agent.Kind != AgentKind.Boat && sim.IsOccupied((int)MathF.Floor(agent.X / 16f), (int)MathF.Floor(agent.Y / 16f)))
+            {
+                inside++;
+            }
+        }
+
+        Assert.True(inside * 4 <= agents.Count, $"v budovách stojí {inside} z {agents.Count}");
+
+        // V noci je venku míň lidí.
+        sim.DebugSetTimeOfDay(0.02);
+        Assert.True(Agents.DesiredCount(sim) < Agents.MaxAgents / 2);
+
+        var painter = new AgentPainter(new SpriteCatalog(content.Fauna, content.Buildings.All));
+        var sink = new RecordingSink();
+        painter.Paint(agents, sink);
+        Assert.Equal(agents.Count, sink.Sprites.Count);
+
+        Assert.True(agents.TryPoke(agents[0].X + 2f, agents[0].Y, 10f, out float pokedX, out _));
+        Assert.Equal(agents[0].X, pokedX);
+
+        agents.Update(0.05f, sim, 0.3f, 0f, 0f, 640f, 640f);
+        Assert.Equal(0, agents.Count);
+    }
+
+    [Fact]
+    public void WornPathsShowWhereFeetGoButNotOnRoadsOrUnderHouses()
+    {
+        var (content, sim) = RoadGrid();
+        var footfall = new FootfallMap();
+        for (int i = 0; i < 20; i++)
+        {
+            footfall.Step(2, 2);   // louka
+            footfall.Step(0, 0);   // silnice
+        }
+
+        footfall.Step(3, 3);       // jeden krok — ještě nic
+        var sink = new RecordingSink();
+        int painted = WornPathPainter.Paint(footfall, sim, new Logic.Primitives.RectI(-50, -50, 400, 400), sink);
+        Assert.Equal(1, painted);
+        Assert.Equal(new Logic.Primitives.RectI(32, 32, 16, 16), sink.Fills[0].Rect);
+
+        // Stopy vyprchají.
+        for (int i = 0; i < 200; i++)
+        {
+            footfall.Update(2f);
+        }
+
+        Assert.Equal(0, footfall.Count);
+    }
+
     private sealed class OnePerson : IPeoplePositions
     {
         private readonly float _x;

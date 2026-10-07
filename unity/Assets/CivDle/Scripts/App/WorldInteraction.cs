@@ -189,6 +189,13 @@ namespace CivDle.App
                 return;
             }
 
+            // Klik na obyvatele → myšlenka nad hlavou (svět reaguje na dotek).
+            if (_world.Juice is { } pokeJuice && _world.Life.Agents.TryPoke(world.X, world.Y, BuildingGeometry.TileSize * 0.6f, out float personX, out float personY))
+            {
+                pokeJuice.Effects.OnCitizenPoked(personX, personY);
+                return;
+            }
+
             if (_simulation.TryHarvest(tileX, tileY, out int harvested, out int yield, out var outcome))
             {
                 // Strom se po pár klicích skácí — anticipace a pak velký výbuch třísek.

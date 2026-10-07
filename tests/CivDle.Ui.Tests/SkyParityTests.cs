@@ -106,6 +106,21 @@ public sealed class SkyParityTests
     }
 
     [Fact]
+    public void TheStreetKeepsTheSameDailyRhythm()
+    {
+        for (double t = 0; t < 1.0; t += 0.007)
+        {
+            Assert.Equal((int)Mono.Effects.DayRhythm.ErrandAt(t), (int)CivDle.Logic.Life.DayRhythm.ErrandAt(t));
+            Assert.Equal(Mono.Effects.DayRhythm.CrowdAt(t), CivDle.Logic.Life.DayRhythm.CrowdAt(t));
+        }
+
+        for (float wear = 0f; wear <= 1f; wear += 0.03f)
+        {
+            Assert.Equal(Mono.WornPathRenderer.Alpha(wear), ArtScene.WornPathPainter.Alpha(wear));
+        }
+    }
+
+    [Fact]
     public void MotesWrapTheSame()
     {
         foreach (float value in new[] { -1234.5f, -10f, 0f, 37f, 400f, 401f, 9999f })
