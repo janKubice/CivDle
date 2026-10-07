@@ -8,6 +8,7 @@ using CivDle.Core.World;
 using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
 using CivDle.World;
+using CivDle.World.Lighting;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
@@ -18,7 +19,8 @@ namespace CivDle.Tests.EditMode
 {
     /// <summary>
     /// Sítě světa (docs/unity/04-roadmapa.md, F2): příjemce malířů, vrstvy po
-    /// čtvercích a okamžité vrstvy, silnice, prolnutí překryvů.
+    /// čtvercích a okamžité vrstvy, silnice, prolnutí překryvů; z F4 aditivní
+    /// vrstvy a noční světla.
     /// </summary>
     public sealed class WorldLayersTests
     {
@@ -87,6 +89,68 @@ namespace CivDle.Tests.EditMode
             Assert.AreEqual(new Vector3(0f, -1f, 0f), mesh.vertices[0]);
             Assert.AreEqual(new Vector3(1f, 0f, 0f), mesh.vertices[2]);
             Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void AdditiveLayersAddWhatMonoGameAdds()
+        {
+            // MonoGame BlendState.Additive přičte rgb × a předvynásobené barvy:
+            // (100, 50, 25, 127) → (50, 25, 12). Vrchol to nese s alfou 1.
+            var batch = new QuadBatch(_atlas);
+            batch.Begin(Vector2.zero, additive: true);
+            batch.Fill(new RectI(0, 0, 16, 16), new Rgba(200, 100, 50) * 0.5f);
+            var mesh = new Mesh();
+            var materials = new System.Collections.Generic.List<Material>();
+            batch.WriteTo(mesh, _materials, materials);
+
+            Color32 color = mesh.colors[0].gamma;
+            Assert.AreEqual(255, color.a);
+            Assert.That(color.r, Is.InRange(48, 52));
+            Assert.That(color.g, Is.InRange(23, 27));
+            Assert.That(color.b, Is.InRange(11, 14));
+            Assert.AreEqual(WorldMaterials.AdditiveShader, materials[0].shader.name);
+            Object.DestroyImmediate(mesh);
+
+            // Na černém podkladu vyjde přesně přičtená hodnota.
+            var layer = new ImmediateLayer("Glow", _root, "Default", 0, new QuadBatch(_atlas), _materials, additive: true);
+            var sink = layer.Begin(Vector2Int.zero);
+            sink.Fill(new RectI(-16, -16, 32, 32), Rgba.White * 0.5f);
+            layer.End();
+            var pixel = RenderCenter(new Vector3(0f, 0f, -10f));
+            Assert.That(pixel.r, Is.InRange(56, 72), $"barva {pixel}");
+            layer.Dispose();
+        }
+
+        [Test]
+        public void NightLightsShineOnlyAtNightAndCloseUp()
+        {
+            var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));
+            sim.SkipTutorial();
+            sim.DebugFillStorages();
+            int house = _content.Buildings.IndexOf("house");
+            for (int i = 0; i < 6; i++)
+            {
+                sim.TryPlaceBuildingFree(house, i * 2, 0);
+                sim.TryBuildRoad(i * 2, 2);
+                sim.TryBuildRoad(i * 2 + 1, 2);
+            }
+
+            var sprites = new SpriteCatalog(_content.Fauna, _content.Buildings.All);
+            var lights = new NightLightsSync(_content, sprites, _root, new QuadBatch(_atlas), _materials);
+            var camera = new Camera2D();
+            camera.SetViewport(1280, 720);
+            camera.CenterOn(new System.Numerics.Vector2(96f, 24f), 2f);
+
+            lights.Present(sim, camera, nightFactor: 0f, time: 0f);
+            Assert.AreEqual(0, lights.QuadCount, "ve dne nic nesvítí");
+
+            lights.Present(sim, camera, nightFactor: 1f, time: 0f);
+            Assert.That(lights.QuadCount, Is.GreaterThanOrEqualTo(6 * 3), "v noci aspoň tři vrstvy záře nad každým domem");
+
+            camera.CenterOn(new System.Numerics.Vector2(96f, 24f), WorldLod.AggregateZoom * 0.5f);
+            lights.Present(sim, camera, nightFactor: 1f, time: 0f);
+            Assert.AreEqual(0, lights.QuadCount, "z výšky svítí upečená hustota, ne jednotlivé budovy");
+            lights.Dispose();
         }
 
         [Test]

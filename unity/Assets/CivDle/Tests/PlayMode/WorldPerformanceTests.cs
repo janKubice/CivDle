@@ -39,6 +39,9 @@ namespace CivDle.Tests.PlayMode
             string data = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data"));
             var content = new ContentLoader().LoadFrom(data);
             var sim = BigCity(content, out int buildings);
+
+            // V noci: měří se i okna, zář a lampy (F4) — ve dne je ta vrstva skrytá.
+            sim.DebugSetTimeOfDay(0.95);
             var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
             var atlas = new RuntimeSpriteAtlas(sprites);
             var materials = new WorldMaterials();
@@ -56,7 +59,7 @@ namespace CivDle.Tests.PlayMode
             unityCamera.targetTexture = target;
 
             var report = new StringBuilder();
-            report.AppendLine($"=== výkon promítnutí světa ({buildings} budov, {sim.RoadTiles.Count} silnic, 1920×1080) ===");
+            report.AppendLine($"=== výkon promítnutí světa ({buildings} budov, {sim.RoadTiles.Count} silnic, 1920×1080, noc) ===");
             report.AppendLine($"{"zoom",6} {"sync ms",8} {"max ms",8} {"render ms",10} {"alokací",8} {"objektů",8}");
             double worst = 0;
             foreach (float zoom in Zooms)

@@ -26,6 +26,9 @@ namespace CivDle.Tests.PlayMode
     {
         private const int FrameBudget = 1200;
 
+        /// <summary>Kolik skutečných sekund se nejméně čeká (načítání, dohánění).</summary>
+        private const float SecondsBudget = 30f;
+
         [UnityTest]
         public IEnumerator FromTheMenuToTheFirstAscensionAndBack()
         {
@@ -107,9 +110,16 @@ namespace CivDle.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// Čeká, až podmínka platí — nejméně <see cref="FrameBudget"/> snímků
+        /// a zároveň <see cref="SecondsBudget"/> skutečného času. Jen snímky
+        /// nestačí: v dávkovém režimu jsou snímky tak krátké, že by načítací
+        /// obrazovka (nejméně sekunda) nestihla skončit.
+        /// </summary>
         internal static IEnumerator WaitFor(Func<bool> condition, string what)
         {
-            for (int i = 0; i < FrameBudget; i++)
+            float deadline = Time.realtimeSinceStartup + SecondsBudget;
+            for (int i = 0; i < FrameBudget || Time.realtimeSinceStartup < deadline; i++)
             {
                 if (condition())
                 {

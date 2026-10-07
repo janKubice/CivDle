@@ -7,11 +7,16 @@
 //
 // Bez LightMode tagu (SRPDefaultUnlit): vykreslí ho 2D renderer URP i běžný
 // renderer. Světlo 2D na záři nepůsobí — záře je zdroj světla, ne povrch.
+//
+// _Intensity násobí přičítané světlo: sítě upečené jednou na plnou noc
+// (okna, lampy) tak dostanou hloubku noci bez překreslení
+// (MaterialPropertyBlock na rendereru, viz ChunkMeshLayer.SetIntensity).
 Shader "CivDle/SpriteAdditive"
 {
     Properties
     {
         [MainTexture] _MainTex ("Texture", 2D) = "white" {}
+        _Intensity ("Intensity", Float) = 1
     }
 
     SubShader
@@ -55,6 +60,11 @@ Shader "CivDle/SpriteAdditive"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
 
+            CBUFFER_START(UnityPerMaterial)
+                float4 _MainTex_ST;
+                half _Intensity;
+            CBUFFER_END
+
             Varyings Vertex(Attributes input)
             {
                 Varyings output;
@@ -67,7 +77,7 @@ Shader "CivDle/SpriteAdditive"
             half4 Fragment(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
-                return half4(color.rgb * color.a, 0);
+                return half4(color.rgb * (color.a * _Intensity), 0);
             }
             ENDHLSL
         }

@@ -15,13 +15,21 @@ namespace CivDle.World.Meshes
     ///
     /// <para><b>Souřadnice:</b> malíř kreslí ve world pixelech (Y dolů), síť je
     /// v jednotkách Unity (dlaždice, Y nahoru) relativně k
-    /// <see cref="Begin(Vector2)"/> — tak zůstanou čísla ve vrcholech malá
+    /// <see cref="Begin(Vector2, bool)"/> — tak zůstanou čísla ve vrcholech malá
     /// i daleko od počátku nekonečné mapy.</para>
     ///
     /// <para><b>Barvy:</b> malíři píšou barvy jako MonoGame (předvynásobené
     /// krytím); do vrcholů jdou s přímou alfou (<see cref="RuntimeTextures.ToStraight"/>)
     /// a v lineárním prostoru (<see cref="WorldDraw.Linear"/>) — Unity barvy
     /// vrcholů nepřevádí, takže by jinak vyšly přesvětlené.</para>
+    ///
+    /// <para><b>Aditivní síť</b> (<see cref="Begin(Vector2, bool)"/> s <c>additive</c>):
+    /// MonoGame <c>BlendState.Additive</c> přičítá k obrazu <c>rgb × a</c>
+    /// předvynásobené barvy v gamma prostoru. Do vrcholu proto jde rovnou
+    /// lineární hodnota toho, co se má přičíst (alfa 1), a shader
+    /// <c>CivDle/SpriteAdditive</c> ji přičte. Nad tmavým podkladem (noc) to
+    /// sedí přesně; nad světlým je přírůstek v lineárním prostoru o něco
+    /// jemnější — sčítání ve dvou různých prostorech se shodovat nedá.</para>
     ///
     /// <para><b>Stránky atlasu:</b> každá stránka je vlastní podsíť s vlastním
     /// materiálem. Pořadí mezi stránkami se tím neudrží (Unity kreslí podsítě
@@ -40,18 +48,21 @@ namespace CivDle.World.Meshes
         private readonly Dictionary<string, Sprite?> _lookup = new Dictionary<string, Sprite?>(System.StringComparer.Ordinal);
         private int _atlasRevision = -1;
         private Vector2 _origin;
+        private bool _additive;
         private Vector2 _min;
         private Vector2 _max;
 
         public QuadBatch(RuntimeSpriteAtlas atlas) => _atlas = atlas;
 
-        /// <summary>Kolik obdélníků se od <see cref="Begin(Vector2)"/> nasbíralo.</summary>
+        /// <summary>Kolik obdélníků se od <see cref="Begin(Vector2, bool)"/> nasbíralo.</summary>
         public int QuadCount => _vertices.Count / 4;
 
         /// <summary>Začne novou síť; <paramref name="originUnits"/> je její počátek v jednotkách Unity.</summary>
-        public void Begin(Vector2 originUnits)
+        /// <param name="additive">Síť se bude sčítat (světla, záře) — jiný převod barev, viz popis třídy.</param>
+        public void Begin(Vector2 originUnits, bool additive = false)
         {
             _origin = originUnits;
+            _additive = additive;
             _vertices.Clear();
             _colors.Clear();
             _uvs.Clear();
@@ -138,7 +149,7 @@ namespace CivDle.World.Meshes
             for (int page = 0; page < _pages.Count; page++)
             {
                 mesh.SetIndices(_indices[page], MeshTopology.Triangles, page, calculateBounds: false);
-                materials.Add(worldMaterials.For(_pages[page]));
+                materials.Add(_additive ? worldMaterials.AdditiveFor(_pages[page]) : worldMaterials.For(_pages[page]));
             }
 
             var size = _max - _min;
@@ -229,11 +240,11 @@ namespace CivDle.World.Meshes
             AddVertex(cornerTopRight);
             AddVertex(cornerTopLeft);
 
-            var straight = WorldDraw.Linear(RuntimeTextures.ToStraight(color));
-            _colors.Add(straight);
-            _colors.Add(straight);
-            _colors.Add(straight);
-            _colors.Add(straight);
+            var vertexColor = _additive ? AdditiveColor(color) : WorldDraw.Linear(RuntimeTextures.ToStraight(color));
+            _colors.Add(vertexColor);
+            _colors.Add(vertexColor);
+            _colors.Add(vertexColor);
+            _colors.Add(vertexColor);
 
             _uvs.Add(bottomLeft);
             _uvs.Add(bottomRight);
@@ -247,6 +258,18 @@ namespace CivDle.World.Meshes
             indices.Add(first);
             indices.Add(first + 3);
             indices.Add(first + 2);
+        }
+
+        /// <summary>
+        /// Co MonoGame <c>BlendState.Additive</c> přičte (<c>rgb × a</c> předvynásobené
+        /// barvy), v lineárním prostoru a s alfou 1.
+        /// </summary>
+        internal static Color AdditiveColor(Rgba premultiplied)
+        {
+            // V plovoucí čárce, ne po bajtech: slabá zář (0,07²) by se zaokrouhlila na nulu.
+            float alpha = premultiplied.A / (255f * 255f);
+            var added = new Color(premultiplied.R * alpha, premultiplied.G * alpha, premultiplied.B * alpha, 1f);
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? added.linear : added;
         }
 
         private void AddVertex(Vector2 worldPixels)

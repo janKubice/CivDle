@@ -54,6 +54,18 @@ public sealed class ScenePainterParityTests
     }
 
     [Fact]
+    public void WindowsFlickerTheSameAsMonoGame()
+    {
+        for (int seed = -500; seed < 500; seed += 37)
+        {
+            for (float time = 0f; time < 60f; time += 1.7f)
+            {
+                Assert.Equal(LightsRenderer.WindowAlpha(seed, time), ArtScene.NightLightsPainter.WindowAlpha(seed, time), 5);
+            }
+        }
+    }
+
+    [Fact]
     public void TheBottleneckColoursMatch()
     {
         var (sim, content) = City();

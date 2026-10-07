@@ -33,6 +33,8 @@ namespace CivDle.World.Meshes
     /// </summary>
     public sealed class ChunkMeshLayer : IDisposable
     {
+        private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+
         private readonly Transform _root;
         private readonly string _sortingLayer;
         private readonly int _sortingOrder;
@@ -47,16 +49,21 @@ namespace CivDle.World.Meshes
         private readonly List<Material> _scratchMaterials = new List<Material>();
         private readonly Comparison<Chunk> _byDistance;
         private readonly Comparison<long> _bySeen;
+        private readonly bool _additive;
+        private readonly MaterialPropertyBlock _intensityBlock = new MaterialPropertyBlock();
+        private float _intensity = 1f;
         private int _frame;
         private Vector2 _viewCenter;
 
         /// <param name="name">Jméno kořene ve scéně.</param>
         /// <param name="chunkTiles">Strana čtverce v dlaždicích.</param>
         /// <param name="maxChunks">Strop čtverců v paměti (viditelné se nevracejí nikdy).</param>
+        /// <param name="additive">Čtverce se sčítají (světla) — viz <see cref="QuadBatch"/> a <see cref="SetIntensity"/>.</param>
         public ChunkMeshLayer(
             string name, Transform parent, string sortingLayer, int sortingOrder, int chunkTiles, int maxChunks,
-            QuadBatch batch, WorldMaterials materials)
+            QuadBatch batch, WorldMaterials materials, bool additive = false)
         {
+            _additive = additive;
             _root = new GameObject(name).transform;
             _root.SetParent(parent, worldPositionStays: false);
             _sortingLayer = sortingLayer;
@@ -108,7 +115,7 @@ namespace CivDle.World.Meshes
                     long key = ((long)cx << 32) | (uint)cy;
                     if (!_chunks.TryGetValue(key, out var chunk))
                     {
-                        chunk = _pool.Count > 0 ? _pool.Pop() : new Chunk(_root, _sortingLayer, _sortingOrder);
+                        chunk = _pool.Count > 0 ? _pool.Pop() : NewChunk();
                         chunk.Place(cx, cy, _chunkTiles);
                         _chunks[key] = chunk;
                         Paint(chunk, painter, revision);
@@ -134,6 +141,31 @@ namespace CivDle.World.Meshes
             }
 
             HideAndEvict();
+        }
+
+        /// <summary>
+        /// Síla aditivní vrstvy (shader <c>CivDle/SpriteAdditive</c>, <c>_Intensity</c>):
+        /// čtverce upečené na plnou sílu se ztlumí materiálem, bez překreslení.
+        /// Nastavuje se jen při změně.
+        /// </summary>
+        public void SetIntensity(float intensity)
+        {
+            if (Mathf.Approximately(intensity, _intensity))
+            {
+                return;
+            }
+
+            _intensity = intensity;
+            _intensityBlock.SetFloat(IntensityId, intensity);
+            foreach (var chunk in _chunks.Values)
+            {
+                chunk.SetProperties(_intensityBlock);
+            }
+
+            foreach (var chunk in _pool)
+            {
+                chunk.SetProperties(_intensityBlock);
+            }
         }
 
         /// <summary>Vrstva se teď nekreslí (jiné přiblížení) — čtverce zůstanou v paměti.</summary>
@@ -174,7 +206,7 @@ namespace CivDle.World.Meshes
         {
             int minTileX = chunk.X * _chunkTiles;
             int minTileY = chunk.Y * _chunkTiles;
-            _batch.Begin(new Vector2(minTileX, -(minTileY + _chunkTiles)));
+            _batch.Begin(new Vector2(minTileX, -(minTileY + _chunkTiles)), _additive);
             painter.Paint(minTileX, minTileY, _chunkTiles, _batch);
             chunk.Quads = _batch.QuadCount;
             _batch.WriteTo(chunk.Mesh, _materials, _scratchMaterials);
@@ -213,6 +245,18 @@ namespace CivDle.World.Meshes
             }
         }
 
+        private Chunk NewChunk()
+        {
+            var chunk = new Chunk(_root, _sortingLayer, _sortingOrder);
+            if (_additive)
+            {
+                _intensityBlock.SetFloat(IntensityId, _intensity);
+                chunk.SetProperties(_intensityBlock);
+            }
+
+            return chunk;
+        }
+
         private float Distance(Chunk chunk) => (new Vector2(chunk.X, chunk.Y) - _viewCenter).sqrMagnitude;
 
         private static int FloorDiv(int value, int divisor) =>
@@ -239,6 +283,8 @@ namespace CivDle.World.Meshes
             }
 
             public Mesh Mesh { get; }
+
+            public void SetProperties(MaterialPropertyBlock block) => _renderer.SetPropertyBlock(block);
 
             public int X { get; private set; }
 

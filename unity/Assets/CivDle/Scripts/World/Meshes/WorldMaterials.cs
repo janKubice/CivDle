@@ -22,6 +22,7 @@ namespace CivDle.World.Meshes
         public const string AdditiveShader = "CivDle/SpriteAdditive";
 
         private readonly Dictionary<Texture, Material> _byTexture = new Dictionary<Texture, Material>();
+        private readonly Dictionary<Texture, Material> _additiveByTexture = new Dictionary<Texture, Material>();
         private Material? _base;
         private Material? _additive;
 
@@ -63,6 +64,19 @@ namespace CivDle.World.Meshes
             return material;
         }
 
+        /// <summary>Aditivní materiál s danou texturou (světla, záře) — jeden na texturu.</summary>
+        public Material AdditiveFor(Texture texture)
+        {
+            if (_additiveByTexture.TryGetValue(texture, out var material))
+            {
+                return material;
+            }
+
+            material = new Material(Additive) { name = "CivDle additive " + texture.name, mainTexture = texture, hideFlags = HideFlags.DontSave };
+            _additiveByTexture[texture] = material;
+            return material;
+        }
+
         public void Dispose()
         {
             foreach (var material in _byTexture.Values)
@@ -70,7 +84,13 @@ namespace CivDle.World.Meshes
                 UnityObjects.Release(material);
             }
 
+            foreach (var material in _additiveByTexture.Values)
+            {
+                UnityObjects.Release(material);
+            }
+
             _byTexture.Clear();
+            _additiveByTexture.Clear();
             UnityObjects.Release(_additive);
             _additive = null;
         }

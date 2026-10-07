@@ -8,6 +8,7 @@ using CivDle.World.Aggregate;
 using CivDle.World.Buildings;
 using CivDle.World.Ground;
 using CivDle.World.Labels;
+using CivDle.World.Lighting;
 using CivDle.World.Meshes;
 using CivDle.World.Overlays;
 using CivDle.World.Roads;
@@ -59,6 +60,7 @@ namespace CivDle.World
             Buildings = new BuildingSync(content, atlas, Child("Buildings"), _batch, materials);
             Overlays = new OverlaySync(content, sprites, Child("Overlays"), _batch, materials);
             Aggregate = new AggregateViewSync(content, Child("Aggregate"), materials);
+            NightLights = new NightLightsSync(content, sprites, Child("Night lights"), _batch, materials);
             if (labelLayer != null && loc != null)
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
@@ -81,6 +83,9 @@ namespace CivDle.World
         public OverlaySync Overlays { get; }
 
         public AggregateViewSync Aggregate { get; }
+
+        /// <summary>Okna, zář a lampy v noci.</summary>
+        public NightLightsSync NightLights { get; }
 
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
         public LabelSync? Labels { get; }
@@ -105,14 +110,17 @@ namespace CivDle.World
             Roads.Present(simulation, camera);
             Buildings.Present(simulation, camera, deltaTime);
 
+            float night = DayNightCycle.NightFactor(simulation.TimeOfDay01);
             if (WorldLod.ShowsIndividuals(camera.Zoom))
             {
                 Aggregate.Hide();
             }
             else
             {
-                Aggregate.Present(simulation, camera, DayNightCycle.NightFactor(simulation.TimeOfDay01));
+                Aggregate.Present(simulation, camera, night);
             }
+
+            NightLights.Present(simulation, camera, night, _time);
 
             Labels?.Present(simulation, camera, uiScale);
         }
@@ -126,6 +134,7 @@ namespace CivDle.World
             Buildings.Dispose();
             Overlays.Dispose();
             Aggregate.Dispose();
+            NightLights.Dispose();
             Labels?.Dispose();
             UnityObjects.Release(_root.gameObject);
         }

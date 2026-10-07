@@ -25,10 +25,16 @@ namespace CivDle.World.Meshes
         private readonly WorldMaterials _materials;
         private readonly List<Material> _scratch = new List<Material>();
         private readonly List<Material> _current = new List<Material>();
+        private readonly bool _additive;
         private bool _open;
 
-        public ImmediateLayer(string name, Transform parent, string sortingLayer, int sortingOrder, QuadBatch batch, WorldMaterials materials)
+        /// <param name="additive">
+        /// Sčítat barvy (světla, záře — MonoGame <c>BlendState.Additive</c>); jinak
+        /// obyčejné míchání výchozím sprite materiálem.
+        /// </param>
+        public ImmediateLayer(string name, Transform parent, string sortingLayer, int sortingOrder, QuadBatch batch, WorldMaterials materials, bool additive = false)
         {
+            _additive = additive;
             _gameObject = new GameObject(name);
             _gameObject.transform.SetParent(parent, worldPositionStays: false);
             _mesh = new Mesh { name = "CivDle " + name, hideFlags = HideFlags.DontSave };
@@ -55,7 +61,7 @@ namespace CivDle.World.Meshes
         {
             _open = true;
             _gameObject.transform.localPosition = new Vector3(originTile.x, -originTile.y, 0f);
-            _batch.Begin(new Vector2(originTile.x, -originTile.y));
+            _batch.Begin(new Vector2(originTile.x, -originTile.y), _additive);
             return _batch;
         }
 
