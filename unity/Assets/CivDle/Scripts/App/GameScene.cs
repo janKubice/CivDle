@@ -243,6 +243,7 @@ namespace CivDle.App
             }
 
             ConsumeVisualEvents(simulation);
+            CollectCaravan(simulation);
             _notifications?.Drain();
             _hud?.Update(dt);
             _camera.UpdateShake(dt);
@@ -518,6 +519,23 @@ namespace CivDle.App
             }
 
             queue.Clear();
+        }
+
+        /// <summary>
+        /// Karavana dojela: výplatu a vztah s městem zapíše simulace, scéna ukáže
+        /// výsledek a na návsi otevře trh (MonoGame <c>UpdateCaravan</c>).
+        /// </summary>
+        private void CollectCaravan(Simulation simulation)
+        {
+            if (_world?.Life is not { } life
+                || !life.Caravans.TryCollectArrival(simulation, out int resource, out int amount, out long cityKey))
+            {
+                return;
+            }
+
+            int paid = simulation.CompleteCaravan(cityKey, resource, amount);
+            _world.Juice?.Effects.OnCollected(life.Caravans.X, life.Caravans.Y, resource, paid);
+            life.Market.Open(life.Caravans.TileX, life.Caravans.TileY);
         }
 
         /// <summary>Den pro denní výzvy (simulace si na hodiny nesahá, datum je vstup).</summary>

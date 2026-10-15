@@ -241,6 +241,13 @@ public sealed class JuiceEffects
         }
     }
 
+    /// <summary>Klik na karavanu = doprovod: popisek nad vozem a jiskry.</summary>
+    public void OnEscort(float worldX, float worldY)
+    {
+        Texts.Add(worldX, worldY - TileSize * 0.5f, _loc["hud.escort"], UiPalette.TextBright);
+        Bursts.SpawnBurst(worldX, worldY, UiPalette.TextBright, 8, 40f, 130f);
+    }
+
     /// <summary>Klik na obyvatele: nad hlavou mu naskočí myšlenka (svět reaguje na dotek).</summary>
     public void OnCitizenPoked(float worldX, float worldY) =>
         Texts.Add(worldX, worldY - TileSize * 0.4f, _loc[ThoughtKeys[_random.Next(ThoughtKeys.Length)]], Rgba.White);

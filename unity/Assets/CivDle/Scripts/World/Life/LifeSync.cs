@@ -28,11 +28,16 @@ namespace CivDle.World.Life
     /// <item><description>zvěř ve stádech (<see cref="Fauna"/>) — plaší utíkají
     /// před lidmi a šelmami;</description></item>
     /// <item><description>balony, vzducholodě a letadla (<see cref="AirTraffic"/>)
-    /// nad vším, se stínem na zemi.</description></item>
+    /// nad vším, se stínem na zemi;</description></item>
+    /// <item><description>události: sběrné bubliny (<see cref="Bubbles"/>),
+    /// zlatý úlovek (<see cref="GoldenSpawn"/>), karavana a trh po ní
+    /// (<see cref="Caravans"/>, <see cref="Market"/>), slavnost s lampiony
+    /// (<see cref="Festival"/>).</description></item>
     /// </list>
     ///
     /// <para>Čas běží herní rychlostí — v pauze město stojí (MonoGame
-    /// <c>worldDt</c>). Simulaci jen čte.</para>
+    /// <c>worldDt</c>). Simulaci jen čte: sebrání bubliny, úlovku a výplatu
+    /// karavany zapisuje herní scéna (klik, příjezd), ne tahle vrstva.</para>
     /// </summary>
     public sealed class LifeSync : IDisposable
     {
@@ -54,6 +59,15 @@ namespace CivDle.World.Life
         /// <summary>Řazení provozu ve vrstvě silnic — nad silnicí, pod budovami.</summary>
         public const int TrafficOrder = 50;
 
+        /// <summary>Řazení trhu a karavany ve vrstvě silnic — nad provozem, pod budovami.</summary>
+        public const int TradeOrder = 55;
+
+        /// <summary>Řazení bublin a zlatého úlovku ve vrstvě vzduchu — nad zvěří, pod letadly.</summary>
+        public const int CollectiblesOrder = 18;
+
+        /// <summary>Řazení slavnosti (aditivní světýlka) ve vrstvě vzduchu.</summary>
+        public const int FestivalOrder = 47;
+
         private readonly AmbientLifePainter _ambient;
         private readonly ImmediateLayer _ambientLayer;
         private readonly TrafficPainter _trafficPainter;
@@ -65,6 +79,10 @@ namespace CivDle.World.Life
         private readonly AgentPainter _agentPainter;
         private readonly ImmediateLayer _agentLayer;
         private readonly ImmediateLayer _pathLayer;
+        private readonly TownEventsPainter _eventsPainter;
+        private readonly ImmediateLayer _tradeLayer;
+        private readonly ImmediateLayer _collectiblesLayer;
+        private readonly ImmediateLayer _festivalLayer;
         private float _time;
 
         public LifeSync(GameContent content, SpriteCatalog sprites, Transform parent, QuadBatch batch, WorldMaterials materials, long seed)
@@ -87,6 +105,15 @@ namespace CivDle.World.Life
 
             // Plachá zvěř utíká před lidmi — oba mozky spolu mluví jen přes rozhraní.
             Fauna.People = Agents;
+
+            Bubbles = new Bubbles(content, unchecked((int)seed ^ 0xB0B));
+            Golden = new GoldenSpawn(content, unchecked((int)seed ^ 0x601D));
+            Caravans = new Caravans(unchecked((int)seed ^ 0xCA7A));
+            Festival = new Festival(unchecked((int)seed ^ 0xFE57));
+            _eventsPainter = new TownEventsPainter(content, sprites);
+            _tradeLayer = new ImmediateLayer("Caravan and market", parent, SortingLayers.Roads, TradeOrder, batch, materials);
+            _collectiblesLayer = new ImmediateLayer("Bubbles and golden", parent, SortingLayers.Air, CollectiblesOrder, batch, materials);
+            _festivalLayer = new ImmediateLayer("Festival", parent, SortingLayers.Air, FestivalOrder, batch, materials, additive: true);
         }
 
         /// <summary>Provoz na silnicích.</summary>
@@ -101,6 +128,21 @@ namespace CivDle.World.Life
         /// <summary>Lidé ve městě (i vyšlapané stezky).</summary>
         public Agents Agents { get; }
 
+        /// <summary>Sběrné bubliny nad výrobou.</summary>
+        public Bubbles Bubbles { get; }
+
+        /// <summary>Zlatý úlovek.</summary>
+        public GoldenSpawn Golden { get; }
+
+        /// <summary>Kupecká karavana.</summary>
+        public Caravans Caravans { get; }
+
+        /// <summary>Trh po karavaně.</summary>
+        public Market Market { get; } = new Market();
+
+        /// <summary>Slavnost — lampiony a girlandy.</summary>
+        public Festival Festival { get; }
+
         /// <summary>Obdélníků kouře a ptáků v posledním snímku (testy).</summary>
         public int AmbientQuads => _ambientLayer.QuadCount;
 
@@ -114,6 +156,15 @@ namespace CivDle.World.Life
                 (int)Math.Ceiling(max.X - min.X), (int)Math.Ceiling(max.Y - min.Y));
             var tiles = CameraRig.VisibleTiles(camera);
             var center = new Vector2Int(tiles.xMin + tiles.width / 2, tiles.yMin + tiles.height / 2);
+
+            // Karavana jezdí jen po síti, kterou hráč smí stavět; lidé se chodí podívat na trh.
+            if (simulation.IsFeatureUnlocked("roads"))
+            {
+                Caravans.Update(worldDeltaTime, simulation);
+            }
+
+            Market.Update(worldDeltaTime);
+            Agents.Attraction = Market.DrawsCrowd ? Market.Position : null;
 
             Agents.Update(worldDeltaTime, simulation, camera.Zoom, min.X, min.Y, max.X, max.Y);
             if (Agents.Footfall.Count > 0 && WornPathPainter.Paint(Agents.Footfall, simulation, view, _pathLayer.Begin(center)) > 0)
@@ -182,6 +233,51 @@ namespace CivDle.World.Life
             {
                 _airLayer.Hide();
             }
+
+            PresentEvents(simulation, camera.Zoom, worldDeltaTime, view, center, min.X, min.Y, max.X, max.Y);
+        }
+
+        private void PresentEvents(
+            Simulation simulation, float zoom, float worldDeltaTime, RectI view, Vector2Int center,
+            float minX, float minY, float maxX, float maxY)
+        {
+            Bubbles.Update(worldDeltaTime, simulation);
+            Golden.Update(worldDeltaTime, simulation, zoom, minX, minY, maxX, maxY);
+            Festival.Update(worldDeltaTime, simulation, minX, maxX, maxY);
+
+            if (Caravans.IsActive || Market.IsOpen)
+            {
+                _eventsPainter.PaintTrade(Caravans, Market, _tradeLayer.Begin(center));
+                _tradeLayer.End();
+            }
+            else
+            {
+                _tradeLayer.Hide();
+            }
+
+            if (Bubbles.Count > 0 || Golden.IsActive)
+            {
+                _eventsPainter.PaintCollectibles(Bubbles, Golden, zoom, _collectiblesLayer.Begin(center));
+                _collectiblesLayer.End();
+                if (_collectiblesLayer.QuadCount == 0)
+                {
+                    _collectiblesLayer.Hide();
+                }
+            }
+            else
+            {
+                _collectiblesLayer.Hide();
+            }
+
+            if (Festival.IsVisible)
+            {
+                FestivalPainter.Paint(Festival, simulation, view, _festivalLayer.Begin(center));
+                _festivalLayer.End();
+            }
+            else
+            {
+                _festivalLayer.Hide();
+            }
         }
 
         public void Dispose()
@@ -192,6 +288,9 @@ namespace CivDle.World.Life
             _faunaLayer.Dispose();
             _agentLayer.Dispose();
             _pathLayer.Dispose();
+            _tradeLayer.Dispose();
+            _collectiblesLayer.Dispose();
+            _festivalLayer.Dispose();
         }
     }
 }

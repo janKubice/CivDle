@@ -167,6 +167,27 @@ namespace CivDle.App
                 return;
             }
 
+            // Karavana, bubliny a zlatý úlovek mají přednost před budovou i těžbou —
+            // je na nich vidět, že se na ně kliká, a hráč po nich kliká záměrně.
+            var life = _world.Life;
+            if (life.Caravans.TryEscort(world.X, world.Y))
+            {
+                _world.Juice?.Effects.OnEscort(life.Caravans.X, life.Caravans.Y);
+                return;
+            }
+
+            if (life.Bubbles.TryCollect(_simulation, world.X, world.Y, out int bubbleResource, out int bubbleAmount, out float bubbleX, out float bubbleY))
+            {
+                _world.Juice?.Effects.OnCollected(bubbleX, bubbleY, bubbleResource, bubbleAmount);
+                return;
+            }
+
+            if (life.Golden.TryCollect(_simulation, world.X, world.Y, out int goldResource, out int goldAmount, out float goldX, out float goldY))
+            {
+                _world.Juice?.Effects.OnCollected(goldX, goldY, goldResource, goldAmount);
+                return;
+            }
+
             // Skrýš na mapě — klik ji vyzvedne.
             if (_simulation.TryClaimDiscovery(tileX, tileY, out int resource, out int amount))
             {
