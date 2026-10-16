@@ -277,6 +277,48 @@ public sealed class JuiceTests
         Assert.InRange(flocks, 900 / AmbientLifePainter.FlockChanceOutOf / 2, 900 / AmbientLifePainter.FlockChanceOutOf * 2);
     }
 
+    [Fact]
+    public void SmokeGroupsTogetherPaintExactlyTheWholeSmoke()
+    {
+        // Unity překresluje kouř po skupinách komínů (jednu za snímek) —
+        // skupiny se nesmí překrývat ani nic vynechat.
+        var (content, _, sim) = World();
+        int house = content.Buildings.IndexOf("house");
+        for (int y = 0; y < 12; y++)
+        {
+            for (int x = 0; x < 12; x++)
+            {
+                sim.DebugPlaceBuilding(house, x, y);
+            }
+        }
+
+        sim.DebugCompleteConstruction();
+        var painter = new AmbientLifePainter(content);
+        var view = new RectI(-100, -100, 400, 400);
+
+        var whole = new RecordingSink();
+        painter.PaintSmoke(sim, view, 2f, 1.3f, group: -1, whole);
+        var parts = new List<(RectI, Rgba)>();
+        for (int group = 0; group < AmbientLifePainter.SmokeGroups; group++)
+        {
+            var sink = new RecordingSink();
+            painter.PaintSmoke(sim, view, 2f, 1.3f, group, sink);
+            Assert.NotEmpty(sink.Fills);
+            parts.AddRange(sink.Fills);
+        }
+
+        Assert.NotEmpty(whole.Fills);
+        Assert.Equal(whole.Fills.OrderBy(f => (f.Rect.X, f.Rect.Y, f.Rect.Width, f.Color.A)),
+            parts.OrderBy(f => (f.Item1.X, f.Item1.Y, f.Item1.Width, f.Item2.A)));
+
+        // Celek = kouř + ptáci, jak ho kreslil MonoGame.
+        var all = new RecordingSink();
+        painter.Paint(sim, view, 2f, 1.3f, all);
+        var birds = new RecordingSink();
+        painter.PaintBirds(view, 2f, 1.3f, birds);
+        Assert.Equal(whole.Fills.Count + birds.Fills.Count, all.Fills.Count);
+    }
+
     private static (GameContent Content, Localization Loc, Simulation Sim) World()
     {
         var content = new ContentLoader().LoadFrom(Path.Combine(AppContext.BaseDirectory, "data"));

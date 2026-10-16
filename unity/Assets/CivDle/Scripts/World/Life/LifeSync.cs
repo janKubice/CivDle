@@ -62,6 +62,9 @@ namespace CivDle.World.Life
         /// <summary>Řazení trhu a karavany ve vrstvě silnic — nad provozem, pod budovami.</summary>
         public const int TradeOrder = 55;
 
+        /// <summary>Okraj výřezu kouře v pixelech světa (skupiny se překreslují po snímcích).</summary>
+        private const int SmokeMarginPixels = 64;
+
         /// <summary>Řazení bublin a zlatého úlovku ve vrstvě vzduchu — nad zvěří, pod letadly.</summary>
         public const int CollectiblesOrder = 18;
 
@@ -70,6 +73,7 @@ namespace CivDle.World.Life
 
         private readonly AmbientLifePainter _ambient;
         private readonly ImmediateLayer _ambientLayer;
+        private readonly ImmediateLayer[] _smokeLayers;
         private readonly TrafficPainter _trafficPainter;
         private readonly ImmediateLayer _trafficLayer;
         private readonly AirTrafficPainter _airPainter;
@@ -84,11 +88,18 @@ namespace CivDle.World.Life
         private readonly ImmediateLayer _collectiblesLayer;
         private readonly ImmediateLayer _festivalLayer;
         private float _time;
+        private int _frame;
+        private bool _smokeShown;
 
         public LifeSync(GameContent content, SpriteCatalog sprites, Transform parent, QuadBatch batch, WorldMaterials materials, long seed)
         {
             _ambient = new AmbientLifePainter(content);
-            _ambientLayer = new ImmediateLayer("Smoke and birds", parent, SortingLayers.Air, AmbientOrder, batch, materials);
+            _ambientLayer = new ImmediateLayer("Birds", parent, SortingLayers.Air, AmbientOrder, batch, materials);
+            _smokeLayers = new ImmediateLayer[AmbientLifePainter.SmokeGroups];
+            for (int i = 0; i < _smokeLayers.Length; i++)
+            {
+                _smokeLayers[i] = new ImmediateLayer("Smoke " + i, parent, SortingLayers.Air, AmbientOrder, batch, materials);
+            }
             Traffic = new Traffic(content, unchecked((int)seed ^ 0x7AFF1C));
             _trafficPainter = new TrafficPainter(content, sprites);
             _trafficLayer = new ImmediateLayer("Traffic", parent, SortingLayers.Roads, TrafficOrder, batch, materials);
@@ -143,8 +154,20 @@ namespace CivDle.World.Life
         /// <summary>Slavnost — lampiony a girlandy.</summary>
         public Festival Festival { get; }
 
-        /// <summary>Obdélníků kouře a ptáků v posledním snímku (testy).</summary>
-        public int AmbientQuads => _ambientLayer.QuadCount;
+        /// <summary>Obdélníků kouře a ptáků, které jsou právě vidět (testy).</summary>
+        public int AmbientQuads
+        {
+            get
+            {
+                int quads = _ambientLayer.QuadCount;
+                for (int i = 0; i < _smokeLayers.Length; i++)
+                {
+                    quads += _smokeLayers[i].QuadCount;
+                }
+
+                return quads;
+            }
+        }
 
         /// <param name="worldDeltaTime">Herní čas od minula (0 při pauze).</param>
         public void Present(Simulation simulation, Camera2D camera, float worldDeltaTime)
@@ -198,19 +221,7 @@ namespace CivDle.World.Life
                 _trafficLayer.Hide();
             }
 
-            if (AmbientLifePainter.IsVisible(camera.Zoom))
-            {
-                _ambient.Paint(simulation, view, camera.Zoom, _time, _ambientLayer.Begin(center));
-                _ambientLayer.End();
-                if (_ambientLayer.QuadCount == 0)
-                {
-                    _ambientLayer.Hide();
-                }
-            }
-            else
-            {
-                _ambientLayer.Hide();
-            }
+            PresentAmbient(simulation, camera.Zoom, view, center);
 
             Fauna.Update(worldDeltaTime, simulation, camera.Zoom, min.X, min.Y, max.X, max.Y);
             if (Fauna.Count > 0)
@@ -235,6 +246,61 @@ namespace CivDle.World.Life
             }
 
             PresentEvents(simulation, camera.Zoom, worldDeltaTime, view, center, min.X, min.Y, max.X, max.Y);
+        }
+
+        /// <summary>
+        /// Ptáci každý snímek; kouř po skupinách komínů, každý snímek jedna
+        /// (<see cref="AmbientLifePainter.SmokeGroups"/>) — obláčky stojí na
+        /// celých pixelech světa a pohnou se jen pár krát za sekundu, takže to
+        /// nejde poznat, a kresba kouře nad tisíci domy stojí čtvrtinu. Po
+        /// návratu z dálky se nakreslí všechny skupiny naráz, ať kouř
+        /// nenaskakuje po čtvrtinách. Výřez kouře má okraj, aby při posunu
+        /// kamery u kraje nechyběl.
+        /// </summary>
+        private void PresentAmbient(Simulation simulation, float zoom, RectI view, Vector2Int center)
+        {
+            _frame++;
+            if (!AmbientLifePainter.IsVisible(zoom))
+            {
+                _ambientLayer.Hide();
+                HideSmoke();
+                return;
+            }
+
+            _ambient.PaintBirds(view, zoom, _time, _ambientLayer.Begin(center));
+            _ambientLayer.End();
+            if (_ambientLayer.QuadCount == 0)
+            {
+                _ambientLayer.Hide();
+            }
+
+            var smokeView = new RectI(view.X - SmokeMarginPixels, view.Y - SmokeMarginPixels,
+                view.Width + 2 * SmokeMarginPixels, view.Height + 2 * SmokeMarginPixels);
+            int groups = _smokeLayers.Length;
+            int first = _smokeShown ? _frame % groups : 0;
+            int count = _smokeShown ? 1 : groups;
+            for (int i = 0; i < count; i++)
+            {
+                int group = (first + i) % groups;
+                var layer = _smokeLayers[group];
+                _ambient.PaintSmoke(simulation, smokeView, zoom, _time, group, layer.Begin(center));
+                layer.End();
+                if (layer.QuadCount == 0)
+                {
+                    layer.Hide();
+                }
+            }
+
+            _smokeShown = true;
+        }
+
+        private void HideSmoke()
+        {
+            _smokeShown = false;
+            for (int i = 0; i < _smokeLayers.Length; i++)
+            {
+                _smokeLayers[i].Hide();
+            }
         }
 
         private void PresentEvents(
@@ -283,6 +349,10 @@ namespace CivDle.World.Life
         public void Dispose()
         {
             _ambientLayer.Dispose();
+            for (int i = 0; i < _smokeLayers.Length; i++)
+            {
+                _smokeLayers[i].Dispose();
+            }
             _trafficLayer.Dispose();
             _airLayer.Dispose();
             _faunaLayer.Dispose();

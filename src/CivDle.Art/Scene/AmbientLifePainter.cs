@@ -40,6 +40,14 @@ public sealed class AmbientLifePainter
     /// <summary>Jak často má oko hejno — ptáci mají být událost.</summary>
     public const int FlockChanceOutOf = 7;
 
+    /// <summary>
+    /// Na kolik skupin se dělí komíny, aby je šlo překreslovat po skupinách
+    /// (<see cref="PaintSmoke"/>). Obláčky stojí na celých pixelech světa
+    /// a posouvají se jen pár krát za sekundu — skupina obnovená každý čtvrtý
+    /// snímek vypadá stejně, a kresba stojí čtvrtinu.
+    /// </summary>
+    public const int SmokeGroups = 4;
+
     private const float SmokeRise = 26f;
     private const int TileSize = BuildingGeometry.TileSize;
 
@@ -115,21 +123,36 @@ public sealed class AmbientLifePainter
     /// <param name="time">Čas scény (herní — v pauze město stojí).</param>
     public void Paint(Simulation simulation, RectI view, float zoom, float time, IQuadSink sink)
     {
+        PaintSmoke(simulation, view, zoom, time, group: -1, sink);
+        PaintBirds(view, zoom, time, sink);
+    }
+
+    /// <summary>Kouř a chvění nad komíny jedné skupiny (−1 = všech).</summary>
+    /// <param name="group">Skupina 0 až <see cref="SmokeGroups"/> − 1 (<see cref="SmokeGroupOf"/>), nebo −1.</param>
+    public void PaintSmoke(Simulation simulation, RectI view, float zoom, float time, int group, IQuadSink sink)
+    {
         if (zoom >= DetailLevel.Scale(SmokeZoom))
         {
-            PaintChimneys(simulation, view, time, zoom >= DetailLevel.Scale(HeatZoom), sink);
+            PaintChimneys(simulation, view, time, zoom >= DetailLevel.Scale(HeatZoom), group, sink);
         }
+    }
 
+    /// <summary>Ptáci ve výřezu — letí rychle, kreslí se každý snímek.</summary>
+    public void PaintBirds(RectI view, float zoom, float time, IQuadSink sink)
+    {
         if (zoom >= DetailLevel.Scale(BirdZoom))
         {
             PaintBirds(view, time, sink);
         }
     }
 
+    /// <summary>Do které skupiny komínů budova patří (z polohy — skupiny se nepřeskládají).</summary>
+    public static int SmokeGroupOf(int tileX, int tileY) => (int)(Hash(tileX, tileY) % SmokeGroups);
+
     /// <summary>Hejno v oku mřížky? (Deterministicky z polohy oka.)</summary>
     public static bool HasFlock(int cellX, int cellY) => Hash(cellX, cellY) % FlockChanceOutOf == 0;
 
-    private void PaintChimneys(Simulation simulation, RectI view, float time, bool withHeat, IQuadSink sink)
+    private void PaintChimneys(Simulation simulation, RectI view, float time, bool withHeat, int group, IQuadSink sink)
     {
         simulation.BuildingsIn(
             FloorDiv(view.Left, TileSize) - 2, FloorDiv(view.Top, TileSize) - 2,
@@ -155,6 +178,7 @@ public sealed class AmbientLifePainter
 
             var kind = _byDef[building.DefIndex];
             if (kind == StackByDef.None
+                || (group >= 0 && SmokeGroupOf(building.X, building.Y) != group)
                 || (kind == StackByDef.MaybeHome && BuildingVariation.For(building.X, building.Y, 0).Extra != BuildingExtra.Chimney))
             {
                 continue;
