@@ -141,6 +141,16 @@ public sealed class SkyParityTests
     }
 
     [Fact]
+    public void TiltShiftBlursAlongTheSameCurve()
+    {
+        for (float y = 0f; y <= 1f; y += 0.01f)
+        {
+            Assert.Equal(Mono.TiltShiftOptions.Gentle.BlurAt(y), LogicScene.TiltShiftOptions.Gentle.BlurAt(y));
+            Assert.Equal(Mono.TiltShiftOptions.Default.BlurAt(y), LogicScene.TiltShiftOptions.Default.BlurAt(y));
+        }
+    }
+
+    [Fact]
     public void MotesWrapTheSame()
     {
         foreach (float value in new[] { -1234.5f, -10f, 0f, 37f, 400f, 401f, 9999f })

@@ -51,8 +51,8 @@ namespace CivDle.App
             _maxVisualHeight = BuildingGeometry.MaxVisualHeight(simulation.Content);
         }
 
-        /// <summary>Fotorežim (F11): HUD zmizí, hra běží dál.</summary>
-        public bool PhotoMode { get; private set; }
+        /// <summary>Fotorežim (F11): HUD zmizí, okraje se rozostří (tilt-shift), hra běží dál.</summary>
+        public bool PhotoMode { get; internal set; }
 
         /// <summary>
         /// Klávesy nad hrou. Vrací <c>false</c>, když hráč otevřel obrazovku

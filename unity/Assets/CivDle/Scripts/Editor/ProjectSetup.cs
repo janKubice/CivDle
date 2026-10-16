@@ -152,6 +152,45 @@ namespace CivDle.Editor
             serialized.FindProperty("m_TransparencySortMode").intValue = (int)TransparencySortMode.CustomAxis;
             serialized.FindProperty("m_TransparencySortAxis").vector3Value = new Vector3(0f, 1f, 0f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EnsureTiltShift((ScriptableRendererData)renderer);
+        }
+
+        /// <summary>
+        /// Tilt-shift fotorežimu jako renderer feature 2D rendereru — přidá se
+        /// jednou (i se záznamem v mapě features, jak to dělá inspektor URP).
+        /// </summary>
+        private static void EnsureTiltShift(ScriptableRendererData renderer)
+        {
+            var shader = Shader.Find(World.Lighting.TiltShiftFeature.ShaderName)
+                ?? throw new System.InvalidOperationException($"Shader {World.Lighting.TiltShiftFeature.ShaderName} se nenašel — chybí soubor v Assets/CivDle/Shaders?");
+            foreach (var existing in renderer.rendererFeatures)
+            {
+                if (existing is World.Lighting.TiltShiftFeature tiltShift)
+                {
+                    if (tiltShift.Shader != shader)
+                    {
+                        tiltShift.Shader = shader;
+                        EditorUtility.SetDirty(tiltShift);
+                    }
+
+                    return;
+                }
+            }
+
+            var feature = ScriptableObject.CreateInstance<World.Lighting.TiltShiftFeature>();
+            feature.name = "TiltShift";
+            feature.Shader = shader;
+            AssetDatabase.AddObjectToAsset(feature, renderer);
+            renderer.rendererFeatures.Add(feature);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long localId);
+            var serialized = new SerializedObject(renderer);
+            var map = serialized.FindProperty("m_RendererFeatureMap");
+            map.arraySize++;
+            map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>

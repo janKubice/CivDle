@@ -39,6 +39,7 @@ namespace CivDle.App
 
         private readonly Camera2D _camera = new Camera2D();
         private readonly GameSpeed _speed = new GameSpeed();
+        private bool _photoModeWithoutInput;
         private readonly Queue<Func<IUiScreen>> _pendingIntros = new Queue<Func<IUiScreen>>();
         private SimulationRunner? _runner;
         private WorldPresenter? _world;
@@ -122,7 +123,20 @@ namespace CivDle.App
         /// <summary>Denní světlo a záře (testy, kontrolní snímky vzhledu).</summary>
         public LightingController? Lighting => _lighting;
 
-        public bool PhotoMode => _input?.PhotoMode ?? false;
+        public bool PhotoMode => _input?.PhotoMode ?? _photoModeWithoutInput;
+
+        /// <summary>
+        /// Zapne nebo vypne fotorežim jako F11 (fotky, testy). Bez UI (testy,
+        /// smoke) scéna ovládání nemá, tak si příznak drží sama.
+        /// </summary>
+        public void SetPhotoMode(bool on)
+        {
+            _photoModeWithoutInput = on;
+            if (_input != null)
+            {
+                _input.PhotoMode = on;
+            }
+        }
 
         public bool CaptureMode => false;
 
@@ -270,6 +284,10 @@ namespace CivDle.App
             float worldDeltaTime = _speed.IsPaused ? 0f : deltaTime * (float)_speed.Multiplier;
             _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
+
+            // Ve fotorežimu se okraje rozostří: město se změní v model na stole.
+            // Za hry by to překáželo — hráč se dívá po celé ploše.
+            TiltShiftFeature.Active = PhotoMode ? TiltShiftOptions.Gentle : null;
             if (_interaction != null && _tools != null)
             {
                 bool showGuide = _services?.UiContext != null && !PhotoMode;
@@ -315,6 +333,7 @@ namespace CivDle.App
                 _services.Flow.Saving -= OnSaving;
             }
 
+            TiltShiftFeature.Active = null;
             _hud?.Dispose();
             _lighting?.Dispose();
             _interaction?.Dispose();
