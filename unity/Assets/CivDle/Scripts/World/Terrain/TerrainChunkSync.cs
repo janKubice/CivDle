@@ -48,6 +48,9 @@ namespace CivDle.World.Terrain
         private readonly Dictionary<long, Chunk> _chunks = new Dictionary<long, Chunk>();
         private readonly Stack<Chunk> _pool = new Stack<Chunk>();
         private readonly List<Chunk> _dirtyVisible = new List<Chunk>();
+        private readonly Meshes.ReusableComparer<Chunk> _byDistance;
+        private float _sortCenterX;
+        private float _sortCenterY;
         private readonly List<long> _evict = new List<long>();
 
         private int _frame;
@@ -59,6 +62,7 @@ namespace CivDle.World.Terrain
         /// <param name="sortingLayer">Vrstva řazení terénu (nejspodnější).</param>
         public TerrainChunkSync(BiomeRegistry biomes, long seed, Transform root, string sortingLayer)
         {
+            _byDistance = new Meshes.ReusableComparer<Chunk>(CompareByDistance);
             _baker = new TerrainChunkBaker(biomes, seed);
             _root = root;
             _sortingLayer = sortingLayer;
@@ -144,13 +148,20 @@ namespace CivDle.World.Terrain
                 return;
             }
 
-            _dirtyVisible.Sort((a, b) => Distance(a, centerX, centerY).CompareTo(Distance(b, centerX, centerY)));
+            // Střed do pole a porovnávač vytvořený jednou — lambda se zachyceným
+            // středem by alokovala při každém přepékání.
+            _sortCenterX = centerX;
+            _sortCenterY = centerY;
+            _dirtyVisible.Sort(_byDistance);
             int budget = Math.Min(RebakesPerFrame, _dirtyVisible.Count);
             for (int i = 0; i < budget; i++)
             {
                 Bake(_dirtyVisible[i], terrain, overrides);
             }
         }
+
+        private int CompareByDistance(Chunk a, Chunk b) =>
+            Distance(a, _sortCenterX, _sortCenterY).CompareTo(Distance(b, _sortCenterX, _sortCenterY));
 
         private static float Distance(Chunk chunk, float x, float y) =>
             (chunk.X - x) * (chunk.X - x) + (chunk.Y - y) * (chunk.Y - y);

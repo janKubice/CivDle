@@ -393,6 +393,32 @@ public sealed partial class Simulation
     }
 
     /// <summary>
+    /// Totéž co <see cref="CitiesNear"/>, ale do připraveného seznamu — pro
+    /// render a popisky, které se ptají každý snímek (iterátor by alokoval).
+    /// Srovnaná města vypadnou stejně.
+    /// </summary>
+    public void CollectCitiesNear(int tileX, int tileY, int radiusTiles, List<NpcCity> into)
+    {
+        if (!NpcCitiesEnabled)
+        {
+            into.Clear();
+            return;
+        }
+
+        NpcCities.CollectNear(tileX, tileY, radiusTiles, into);
+        int kept = 0;
+        for (int i = 0; i < into.Count; i++)
+        {
+            if (!NpcStateOf(into[i].Key).Destroyed)
+            {
+                into[kept++] = into[i];
+            }
+        }
+
+        into.RemoveRange(kept, into.Count - kept);
+    }
+
+    /// <summary>
     /// Budovy objevených cizích měst — <b>skutečné instance</b>, tytéž jaké staví
     /// hráč. Render je kreslí stejným kódem jako hráčovy; kdyby měl vlastní,
     /// vypadala by cizí města jako jiná hra.

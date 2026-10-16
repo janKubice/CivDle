@@ -52,7 +52,7 @@ namespace CivDle.World.Aggregate
         private readonly Rgba[] _day = new Rgba[Cells * Cells];
         private readonly Rgba[] _night = new Rgba[Cells * Cells];
         private readonly Color32[] _upload = new Color32[Cells * Cells];
-        private readonly Comparison<long> _bySeen;
+        private readonly ReusableComparer<long> _bySeen;
         private int _frame;
         private int _roadsSeen = -1;
         private int _roadsRefreshedFrame = int.MinValue / 2;
@@ -63,7 +63,7 @@ namespace CivDle.World.Aggregate
             _root.SetParent(parent, worldPositionStays: false);
             _materials = materials;
             _extras = new DensityExtras(content.Districts);
-            _bySeen = (a, b) => _chunks[a].SeenFrame.CompareTo(_chunks[b].SeenFrame);
+            _bySeen = new ReusableComparer<long>((a, b) => _chunks[a].SeenFrame.CompareTo(_chunks[b].SeenFrame));
         }
 
         /// <summary>Čtverců v paměti (diagnostika, testy).</summary>

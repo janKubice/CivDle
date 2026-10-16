@@ -122,6 +122,165 @@ namespace CivDle.Tests.PlayMode
         }
 
         /// <summary>
+        /// „Hotovo, když" F4: svět v ustáleném stavu nealokuje. Pevný výřez
+        /// (zblízka se vším životem, středně, z výšky), dvanáct set snímků
+        /// zahřátí — bazény a seznamy dorostou na svou velikost, lidé vyšlapou
+        /// stezky — a pak šedesát snímků, ve kterých
+        /// <see cref="WorldPresenter.Present"/> nesmí sáhnout na haldu.
+        ///
+        /// <para>Halda Mono roste po 4 KB stránkách, takže test pozná, že se
+        /// alokuje, ale ne kde; na bajt (a po vrstvách) to měří
+        /// <c>SteadyAllocationTests</c> v CivDle.Art.Tests.</para>
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheWorldDoesNotAllocateInSteadyState()
+        {
+            string data = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data"));
+            var content = new ContentLoader().LoadFrom(data);
+            var sim = SmallCity(content);
+            sim.DebugSetTimeOfDay(0.95); // v noci kreslí i okna a lampy
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            var materials = new WorldMaterials();
+            var root = new GameObject("Allocation world").transform;
+            var world = new WorldPresenter(sim, sprites, atlas, materials, root);
+            var camera = new Camera2D();
+            camera.SetViewport(1920, 1080);
+            var meter = new AllocationMeter();
+            var report = new StringBuilder();
+            long worst = 0;
+            foreach (float zoom in new[] { 2.0f, 0.7f, 0.3f })
+            {
+                camera.CenterOn(new System.Numerics.Vector2(sim.CityCenterX * 16f, sim.CityCenterY * 16f), zoom);
+
+                // Paměť terénu (bloky 32×32) se plní líně, jak zvěř bloudí po
+                // okolí — ohraničený rozjezd, ne ustálený stav; nahřeje se předem.
+                var area = CameraRig.VisibleTiles(camera);
+                for (int y = area.yMin - 96; y < area.yMax + 96; y++)
+                {
+                    for (int x = area.xMin - 96; x < area.xMax + 96; x++)
+                    {
+                        sim.BiomeAt(x, y);
+                    }
+                }
+
+                for (int i = 0; i < 1200; i++)
+                {
+                    world.Present(sim, camera, 0.016f);
+                    if (i % 20 == 0)
+                    {
+                        yield return null;
+                    }
+                }
+
+                long allocated = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    long before = meter.Bytes();
+                    world.Present(sim, camera, 0.016f);
+                    allocated += System.Math.Max(0L, meter.Bytes() - before);
+                }
+
+                report.AppendLine($"zoom {zoom:0.00}: {allocated} B za 60 snímků");
+                worst = System.Math.Max(worst, allocated);
+                if (allocated > 0)
+                {
+                    Breakdown(world, sim, camera, meter, report);
+                }
+
+                yield return null;
+            }
+
+            UnityEngine.Debug.Log("CivDle: alokace světa (" + meter.Source + ")\n" + report);
+            world.Dispose();
+            Object.Destroy(root.gameObject);
+            materials.Dispose();
+            atlas.Dispose();
+            Assert.That(worst, Is.EqualTo(0), "svět v ustáleném stavu nealokuje:\n" + report);
+        }
+
+        /// <summary>
+        /// Kdo alokuje: každá vrstva světa zvlášť, šest set snímků (halda Mono
+        /// roste po stránkách, malé alokace se ukážou až v součtu).
+        /// </summary>
+        private static void Breakdown(WorldPresenter world, Simulation sim, Camera2D camera, AllocationMeter meter, StringBuilder report)
+        {
+            float night = DayNightCycle.NightFactor(sim.TimeOfDay01);
+            var tiles = CameraRig.VisibleTiles(camera);
+            var season = SeasonGround.From(sim.CurrentSeason);
+            float time = 0f;
+            Measure("terén", () => world.Terrain.Present(sim.Terrain, sim.BiomeOverrideMap, sim.TerrainRevision, season, tiles));
+            Measure("zem", () => world.Ground.Present(sim, camera, 0.016f));
+            Measure("překryvy", () => world.Overlays.Present(sim, camera, world.OverlayState));
+            Measure("porost a značky", () => world.Props.Present(sim, camera, time += 0.016f, 0.016f));
+            Measure("silnice", () => world.Roads.Present(sim, camera));
+            Measure("budovy", () => world.Buildings.Present(sim, camera, 0.016f));
+            Measure("z výšky", () =>
+            {
+                if (WorldLod.ShowsIndividuals(camera.Zoom))
+                {
+                    world.Aggregate.Hide();
+                }
+                else
+                {
+                    world.Aggregate.Present(sim, camera, night);
+                }
+            });
+            Measure("noční světla", () => world.NightLights.Present(sim, camera, night, time += 0.016f));
+            Measure("nebe", () => world.Sky.Present(sim, camera, 0.016f));
+            Measure("voda", () => world.Water.Present(sim, camera, 0.016f));
+            Measure("život", () => world.Life.Present(sim, camera, 0.016f));
+            Measure("světy", () => world.Features.Present(sim, camera, 0.016f));
+
+            void Measure(string name, System.Action present)
+            {
+                for (int i = 0; i < 30; i++)
+                {
+                    present();
+                }
+
+                long total = 0;
+                for (int i = 0; i < 600; i++)
+                {
+                    long before = meter.Bytes();
+                    present();
+                    total += System.Math.Max(0L, meter.Bytes() - before);
+                }
+
+                if (total > 0)
+                {
+                    report.AppendLine($"    {name}: {total} B za 600 snímků");
+                }
+            }
+        }
+
+        /// <summary>Menší čtvrť (rychlý test): domy v blocích s ulicemi, lidé a provoz.</summary>
+        private static Simulation SmallCity(GameContent content)
+        {
+            var sim = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
+            sim.SkipTutorial();
+            int house = content.Buildings.IndexOf("house");
+            for (int y = -30; y < 30; y++)
+            {
+                for (int x = -30; x < 30; x++)
+                {
+                    if (Mod(x, 4) == 3 || Mod(y, 4) == 3)
+                    {
+                        sim.TryBuildRoad(x, y);
+                    }
+                    else
+                    {
+                        sim.DebugPlaceBuilding(house, x, y);
+                    }
+                }
+            }
+
+            sim.DebugCompleteConstruction();
+            sim.SetPopulationForTest(2000);
+            return sim;
+        }
+
+        /// <summary>
         /// Kolik bajtů se naalokovalo: počítadlo vlákna, když ho běhové prostředí
         /// vede (ověří se alokací 4 KB), jinak obsazená halda Mono (mezi dvěma
         /// čteními uvnitř jednoho volání úklid skoro nikdy neproběhne).

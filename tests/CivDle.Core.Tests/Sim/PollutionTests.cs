@@ -170,6 +170,25 @@ public class PollutionTests
     }
 
     [Fact]
+    public void CellsWithoutAllocationMatchTheSaveEntries()
+    {
+        // Render prochází buňky každý snímek bez iterátoru — musí vidět přesně
+        // to, co se ukládá do savu.
+        var sim = NewSim();
+        sim.TryPlaceBuilding(Smelter, 10, 10);
+        Tick(sim, Interval * 40);
+
+        var cells = new List<(int, int, double, double, double)>();
+        foreach (var cell in sim.PollutionMap.Cells)
+        {
+            cells.Add(cell);
+        }
+
+        Assert.True(cells.Count > 1, "z huti se má rozlít víc buněk");
+        Assert.Equal(sim.PollutionMap.Entries().ToList(), cells);
+    }
+
+    [Fact]
     public void SmokeDoesNotReachAcrossTheMap()
     {
         // Tohle je celé rozhodnutí za mechanikou: postav hutě stranou a lidé

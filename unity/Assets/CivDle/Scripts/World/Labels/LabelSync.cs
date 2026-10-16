@@ -55,6 +55,9 @@ namespace CivDle.World.Labels
         private readonly VisualElement _layer;
         private readonly List<Label> _labels = new List<Label>();
         private readonly List<VisualElement> _icons = new List<VisualElement>();
+
+        // Cizí města v okolí — seznam mezi snímky (iterátor by alokoval).
+        private readonly List<NpcCity> _nearCities = new List<NpcCity>();
         private readonly Dictionary<long, string> _texts = new Dictionary<long, string>();
         private readonly List<(int DefIndex, System.Numerics.Vector2 World)> _landmarks = new List<(int, System.Numerics.Vector2)>();
         private readonly Label _population;
@@ -209,7 +212,8 @@ namespace CivDle.World.Labels
         {
             int centerX = (int)(camera.Position.X / TileSize);
             int centerY = (int)(camera.Position.Y / TileSize);
-            foreach (var city in simulation.CitiesNear(centerX, centerY, NpcCityPainter.ScanRadiusTiles))
+            simulation.CollectCitiesNear(centerX, centerY, NpcCityPainter.ScanRadiusTiles, _nearCities);
+            foreach (var city in _nearCities)
             {
                 if (!simulation.IsCityDiscovered(city))
                 {

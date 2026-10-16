@@ -199,6 +199,44 @@ public sealed class PollutionGrid
         }
     }
 
+    /// <summary>
+    /// Špinavé buňky pro <c>foreach</c> bez alokace (render za snímek;
+    /// <see cref="Entries"/> je iterátor a alokuje při každém průchodu).
+    /// </summary>
+    public CellView Cells => new(this);
+
+    /// <summary>Pohled na špinavé buňky; výčet je struktura nad slovníkem.</summary>
+    public readonly struct CellView
+    {
+        private readonly PollutionGrid _grid;
+
+        internal CellView(PollutionGrid grid) => _grid = grid;
+
+        /// <summary>Výčet pro <c>foreach</c>.</summary>
+        public CellEnumerator GetEnumerator() => new(_grid);
+    }
+
+    /// <summary>Výčet buněk — obal nad výčtem slovníku, který je také struktura.</summary>
+    public struct CellEnumerator
+    {
+        private Dictionary<long, Cell>.Enumerator _inner;
+
+        internal CellEnumerator(PollutionGrid grid) => _inner = grid._cells.GetEnumerator();
+
+        /// <summary>Buňka: souřadnice na hrubé mřížce a míra každého druhu.</summary>
+        public (int CellX, int CellY, double Air, double Water, double Soil) Current
+        {
+            get
+            {
+                var pair = _inner.Current;
+                return (TileKey.X(pair.Key), TileKey.Y(pair.Key), pair.Value.Air, pair.Value.Water, pair.Value.Soil);
+            }
+        }
+
+        /// <summary>Další buňka.</summary>
+        public bool MoveNext() => _inner.MoveNext();
+    }
+
     /// <summary>Obnoví buňku ze savu.</summary>
     public void RestoreCell(int cellX, int cellY, double air, double water, double soil) =>
         _cells[TileKey.Pack(cellX, cellY)] = new Cell { Air = air, Water = water, Soil = soil };

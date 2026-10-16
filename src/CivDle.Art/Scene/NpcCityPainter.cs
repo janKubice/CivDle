@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CivDle.Core.Content;
 using CivDle.Core.Sim;
 using CivDle.Logic.Primitives;
@@ -24,6 +25,10 @@ public sealed class NpcCityPainter
 
     private readonly GameContent _content;
 
+    // Města v okolí se sbírají do seznamu, který se drží mezi snímky
+    // (iterátor by alokoval každý snímek).
+    private readonly List<NpcCity> _near = new();
+
     public NpcCityPainter(GameContent content) => _content = content;
 
     /// <summary>Města kolem dlaždice středu pohledu.</summary>
@@ -35,7 +40,8 @@ public sealed class NpcCityPainter
         }
 
         bool detailed = zoom >= DetailLevel.Scale(DetailZoom);
-        foreach (var city in simulation.CitiesNear(centerTileX, centerTileY, ScanRadiusTiles))
+        simulation.CollectCitiesNear(centerTileX, centerTileY, ScanRadiusTiles, _near);
+        foreach (var city in _near)
         {
             if (simulation.NpcStateOf(city.Key).Absorbed)
             {

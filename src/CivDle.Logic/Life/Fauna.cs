@@ -60,8 +60,8 @@ public sealed class Fauna
 
     private readonly GameContent _content;
     private readonly Critter[] _critters = new Critter[MaxCritters];
-    private readonly List<int> _eligibleDefs = new();
-    private readonly HashSet<int> _seen = new();
+    private readonly List<int> _eligibleDefs;
+    private readonly HashSet<int> _seen;
     private readonly Random _random;
     private float _spawnTimer;
 
@@ -69,6 +69,11 @@ public sealed class Fauna
     {
         _content = content;
         _random = new Random(seed);
+
+        // Kapacita na všechny druhy hned: seznam i viděné druhy by jinak rostly
+        // za běhu, pokaždé když se u kamery objeví nový druh.
+        _eligibleDefs = new List<int>(content.Fauna.Count);
+        _seen = new HashSet<int>(content.Fauna.Count);
     }
 
     /// <summary>Kolik tvorů je na scéně.</summary>

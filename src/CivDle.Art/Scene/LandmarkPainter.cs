@@ -27,10 +27,19 @@ public sealed class LandmarkPainter
     private readonly GameContent _content;
     private readonly SpriteCatalog _sprites;
 
+    // Klíč spritu podle indexu landmarku. LandmarkDef.SpriteKey skládá řetězec
+    // při každém čtení — chunk se tak přepékal s alokací za každý landmark.
+    private readonly string?[] _spriteKeys;
+
     public LandmarkPainter(GameContent content, SpriteCatalog sprites)
     {
         _content = content;
         _sprites = sprites;
+        _spriteKeys = new string?[content.Landmarks.Count];
+        for (int i = 0; i < _spriteKeys.Length; i++)
+        {
+            _spriteKeys[i] = content.Landmarks[i].SpriteKey;
+        }
     }
 
     /// <summary>Má svět vůbec landmarky?</summary>
@@ -50,7 +59,7 @@ public sealed class LandmarkPainter
                 }
 
                 var def = _content.Landmarks[index];
-                if (def.SpriteKey is { } key && _sprites.Get(key) is not null)
+                if (_spriteKeys[index] is { } key && _sprites.Get(key) is not null)
                 {
                     PaintSprite(key, def, tileX, tileY, sink);
                     continue;

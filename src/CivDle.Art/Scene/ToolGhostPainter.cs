@@ -34,10 +34,26 @@ public sealed class ToolGhostPainter
     private readonly GameContent _content;
     private readonly SpriteCatalog _sprites;
 
+    // Klíč spritu posledního ducha. Duch má po celý snímek (i v plánu hromadné
+    // stavby) jednu budovu; skládat řetězec za každou by alokovalo každý snímek.
+    private BuildingDef? _idDef;
+    private string _id = string.Empty;
+
     public ToolGhostPainter(GameContent content, SpriteCatalog sprites)
     {
         _content = content;
         _sprites = sprites;
+    }
+
+    private string SpriteIdOf(BuildingDef def)
+    {
+        if (!ReferenceEquals(def, _idDef))
+        {
+            _idDef = def;
+            _id = $"building.{def.Id}";
+        }
+
+        return _id;
     }
 
     /// <summary>Má co kreslit? (Vrstva se jinak skryje.)</summary>
@@ -152,7 +168,7 @@ public sealed class ToolGhostPainter
         int width = def.FootprintWidth * TileSize;
         int height = def.FootprintHeight * TileSize;
         var tint = canPlace ? White * 0.65f : Red * 0.55f;
-        string id = $"building.{def.Id}";
+        string id = SpriteIdOf(def);
         if (_sprites.Get(id) is not null)
         {
             sink.Sprite(id, x, y, width, height, tint);

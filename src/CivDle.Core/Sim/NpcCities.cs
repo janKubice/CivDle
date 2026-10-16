@@ -213,6 +213,33 @@ public sealed class NpcCityMap
         }
     }
 
+    /// <summary>
+    /// Města v okolí dlaždice do připraveného seznamu (seznam se nejdřív vyprázdní).
+    ///
+    /// <para><b>Proč vedle <see cref="CitiesNear"/>:</b> iterátor alokuje při
+    /// každém průchodu; render a popisky se ptají každý snímek, proto si drží
+    /// vlastní seznam a plní ho tímhle.</para>
+    /// </summary>
+    public void CollectNear(int tileX, int tileY, int radiusTiles, List<NpcCity> into)
+    {
+        into.Clear();
+        int minCell = FloorDiv(tileX - radiusTiles, CellTiles);
+        int maxCell = FloorDiv(tileX + radiusTiles, CellTiles);
+        int minCellY = FloorDiv(tileY - radiusTiles, CellTiles);
+        int maxCellY = FloorDiv(tileY + radiusTiles, CellTiles);
+
+        for (int cy = minCellY; cy <= maxCellY; cy++)
+        {
+            for (int cx = minCell; cx <= maxCell; cx++)
+            {
+                if (TryCityIn(cx, cy, out var city))
+                {
+                    into.Add(city);
+                }
+            }
+        }
+    }
+
     /// <summary>Město pod klíčem — pro obnovu ze savu a pro akce z UI.</summary>
     public bool TryCityByKey(long key, out NpcCity city) =>
         TryCityIn((int)(key >> 32), (int)(key & 0xFFFFFFFF), out city);

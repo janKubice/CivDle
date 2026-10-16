@@ -47,8 +47,8 @@ namespace CivDle.World.Meshes
         private readonly List<Chunk> _dirty = new List<Chunk>();
         private readonly List<long> _evict = new List<long>();
         private readonly List<Material> _scratchMaterials = new List<Material>();
-        private readonly Comparison<Chunk> _byDistance;
-        private readonly Comparison<long> _bySeen;
+        private readonly ReusableComparer<Chunk> _byDistance;
+        private readonly ReusableComparer<long> _bySeen;
         private readonly bool _additive;
         private readonly MaterialPropertyBlock _intensityBlock = new MaterialPropertyBlock();
         private float _intensity = 1f;
@@ -72,8 +72,8 @@ namespace CivDle.World.Meshes
             _maxChunks = maxChunks;
             _batch = batch;
             _materials = materials;
-            _byDistance = (a, b) => Distance(a).CompareTo(Distance(b));
-            _bySeen = (a, b) => _chunks[a].SeenFrame.CompareTo(_chunks[b].SeenFrame);
+            _byDistance = new ReusableComparer<Chunk>((a, b) => Distance(a).CompareTo(Distance(b)));
+            _bySeen = new ReusableComparer<long>((a, b) => _chunks[a].SeenFrame.CompareTo(_chunks[b].SeenFrame));
         }
 
         /// <summary>Čtverců v paměti.</summary>

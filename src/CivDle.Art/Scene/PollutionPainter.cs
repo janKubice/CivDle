@@ -31,7 +31,7 @@ public sealed class PollutionPainter
     {
         var config = _content.Gameplay.Pollution;
         const int cellPixels = PollutionGrid.CellTiles * TileSize;
-        foreach (var (cellX, cellY, air, water, soil) in simulation.PollutionMap.Entries())
+        foreach (var (cellX, cellY, air, water, soil) in simulation.PollutionMap.Cells)
         {
             var rect = new RectI(cellX * cellPixels, cellY * cellPixels, cellPixels, cellPixels);
             if (!rect.Intersects(view))

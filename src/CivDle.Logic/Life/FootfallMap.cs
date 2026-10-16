@@ -21,9 +21,14 @@ public sealed class FootfallMap
     private const float DecayKeep = 0.94f;
     private const float Forget = 0.02f;
 
-    private readonly Dictionary<long, float> _wear = new();
-    private readonly List<long> _expired = new();
-    private readonly List<(long Key, float Value)> _pending = new();
+    // Kapacita na strop hned (s rezervou na stopy mezi dvěma prořezáními):
+    // slovník i pomocné seznamy by jinak rostly za běhu, jak se šíří stezky.
+    // Je to pár set kilobajtů za celé město.
+    private const int Capacity = MaxCells + MaxCells / 4;
+
+    private readonly Dictionary<long, float> _wear = new(Capacity);
+    private readonly List<long> _expired = new(Capacity);
+    private readonly List<(long Key, float Value)> _pending = new(Capacity);
     private float _sinceDecay;
 
     /// <summary>Kolik dlaždic má nějakou stopu.</summary>

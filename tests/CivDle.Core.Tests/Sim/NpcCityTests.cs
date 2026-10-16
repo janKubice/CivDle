@@ -562,6 +562,42 @@ public class NpcCityTests
     {
         // Zničené město nesmí dál stát — jinak by po meteoritu zbyla nedotčená
         // zástavba bez majitele.
+        var sim = MeteorSim();
+        var city = FirstCity(sim);
+        sim.Fog.Reveal(city.X, city.Y, 20);
+        Tick(sim, 20);
+        Assert.NotEmpty(sim.NpcBuildings.ToArray());
+
+        Assert.Equal(PrayerOutcome.Answered, sim.TryPray(0, 1, city.X, city.Y));
+
+        Assert.Empty(sim.NpcBuildings.ToArray());
+        Assert.True(sim.NpcStateOf(city.Key).Destroyed);
+    }
+
+    [Fact]
+    public void CollectingCitiesNearGivesTheSameCitiesAsTheIterator()
+    {
+        // Render a popisky se ptají každý snímek, proto sbírají do vlastního
+        // seznamu — musí dostat přesně totéž co iterátor, i bez srovnaných měst.
+        var sim = MeteorSim();
+        var collected = new List<NpcCity> { default }; // seznam se má nejdřív vyprázdnit
+        sim.CollectCitiesNear(0, 0, 400, collected);
+        Assert.Equal(sim.CitiesNear(0, 0, 400).ToList(), collected);
+        Assert.NotEmpty(collected);
+
+        var city = FirstCity(sim);
+        sim.Fog.Reveal(city.X, city.Y, 20);
+        Tick(sim, 20);
+        Assert.Equal(PrayerOutcome.Answered, sim.TryPray(0, 1, city.X, city.Y));
+
+        sim.CollectCitiesNear(0, 0, 400, collected);
+        Assert.Equal(sim.CitiesNear(0, 0, 400).ToList(), collected);
+        Assert.DoesNotContain(collected, c => c.Key == city.Key);
+    }
+
+    /// <summary>Svět s cizími městy a modlitbou meteoritu, která město srovná.</summary>
+    private static Simulation MeteorSim()
+    {
         var meteor = new PrayerDef(
             "meteor", "smite_meteor", BaseCost: 1, BaseChance: 1.0, ChanceFalloff: 0.0,
             Magnitude: 10, RadiusTiles: 12);
@@ -576,16 +612,7 @@ public class NpcCityTests
             faith: new FaithCatalog(
                 1, new DefRegistry<PrayerDef>(new[] { meteor }, p => p.Id, "modlitba")));
 
-        var sim = new Simulation(content, new UniformTerrain(1));
-        var city = FirstCity(sim);
-        sim.Fog.Reveal(city.X, city.Y, 20);
-        Tick(sim, 20);
-        Assert.NotEmpty(sim.NpcBuildings.ToArray());
-
-        Assert.Equal(PrayerOutcome.Answered, sim.TryPray(0, 1, city.X, city.Y));
-
-        Assert.Empty(sim.NpcBuildings.ToArray());
-        Assert.True(sim.NpcStateOf(city.Key).Destroyed);
+        return new Simulation(content, new UniformTerrain(1));
     }
 
     [Fact]
