@@ -34,6 +34,7 @@ namespace CivDle.World.Meshes
     public sealed class ChunkMeshLayer : IDisposable
     {
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int FlickerId = Shader.PropertyToID("_Flicker");
 
         private readonly Transform _root;
         private readonly string _sortingLayer;
@@ -50,8 +51,9 @@ namespace CivDle.World.Meshes
         private readonly ReusableComparer<Chunk> _byDistance;
         private readonly ReusableComparer<long> _bySeen;
         private readonly bool _additive;
-        private readonly MaterialPropertyBlock _intensityBlock = new MaterialPropertyBlock();
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private float _intensity = 1f;
+        private float _flicker;
         private int _frame;
         private Vector2 _viewCenter;
 
@@ -156,16 +158,23 @@ namespace CivDle.World.Meshes
             }
 
             _intensity = intensity;
-            _intensityBlock.SetFloat(IntensityId, intensity);
-            foreach (var chunk in _chunks.Values)
+            ApplyProperties();
+        }
+
+        /// <summary>
+        /// Mihotání upečených oken (shader <c>CivDle/SpriteAdditive</c>,
+        /// <c>_Flicker</c>, fáze ve vrcholech — viz <c>IFlickerSink</c>):
+        /// 1 = mihotají, 0 = stálý jas. Nastavuje se jen při změně.
+        /// </summary>
+        public void SetFlicker(float amount)
+        {
+            if (Mathf.Approximately(amount, _flicker))
             {
-                chunk.SetProperties(_intensityBlock);
+                return;
             }
 
-            foreach (var chunk in _pool)
-            {
-                chunk.SetProperties(_intensityBlock);
-            }
+            _flicker = amount;
+            ApplyProperties();
         }
 
         /// <summary>Vrstva se teď nekreslí (jiné přiblížení) — čtverce zůstanou v paměti.</summary>
@@ -250,11 +259,31 @@ namespace CivDle.World.Meshes
             var chunk = new Chunk(_root, _sortingLayer, _sortingOrder);
             if (_additive)
             {
-                _intensityBlock.SetFloat(IntensityId, _intensity);
-                chunk.SetProperties(_intensityBlock);
+                FillBlock();
+                chunk.SetProperties(_block);
             }
 
             return chunk;
+        }
+
+        private void FillBlock()
+        {
+            _block.SetFloat(IntensityId, _intensity);
+            _block.SetFloat(FlickerId, _flicker);
+        }
+
+        private void ApplyProperties()
+        {
+            FillBlock();
+            foreach (var chunk in _chunks.Values)
+            {
+                chunk.SetProperties(_block);
+            }
+
+            foreach (var chunk in _pool)
+            {
+                chunk.SetProperties(_block);
+            }
         }
 
         private float Distance(Chunk chunk) => (new Vector2(chunk.X, chunk.Y) - _viewCenter).sqrMagnitude;

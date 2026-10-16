@@ -126,6 +126,42 @@ namespace CivDle.Tests.EditMode
         }
 
         [Test]
+        public void FlickeringQuadsCarryTheirPhaseInTheSecondUvSet()
+        {
+            // Okna mihotá shader: fáze jde do druhé sady UV (x = fáze, y = 1),
+            // stálé obdélníky mají nulu a síť bez mihotání sadu vůbec nemá.
+            var batch = new QuadBatch(_atlas);
+            var mesh = new Mesh();
+            var materials = new System.Collections.Generic.List<Material>();
+            batch.Begin(Vector2.zero, additive: true);
+            batch.Fill(new RectI(0, 0, 4, 4), Rgba.White);
+            batch.WriteTo(mesh, _materials, materials);
+            Assert.AreEqual(0, mesh.uv2.Length, "bez mihotání druhá sada UV není");
+
+            batch.Begin(Vector2.zero, additive: true);
+            batch.SetFlicker(1.25f);
+            batch.Fill(new RectI(0, 0, 4, 4), Rgba.White);
+            batch.SetFlicker(null);
+            batch.Fill(new RectI(8, 0, 4, 4), Rgba.White);
+            batch.WriteTo(mesh, _materials, materials);
+            var uvs = new System.Collections.Generic.List<Vector2>();
+            mesh.GetUVs(1, uvs);
+            Assert.AreEqual(8, uvs.Count);
+            Assert.AreEqual(new Vector2(1.25f, 1f), uvs[0]);
+            Assert.AreEqual(new Vector2(1.25f, 1f), uvs[3]);
+            Assert.AreEqual(Vector2.zero, uvs[4], "po SetFlicker(null) je světlo stálé");
+
+            // Další síť začíná stálá — fáze z minula se nepřenese (síť si sadu
+            // UV po Mesh.Clear() drží, takže v ní musí být nuly).
+            batch.Begin(Vector2.zero, additive: true);
+            batch.Fill(new RectI(0, 0, 4, 4), Rgba.White);
+            batch.WriteTo(mesh, _materials, materials);
+            mesh.GetUVs(1, uvs);
+            Assert.That(uvs.TrueForAll(uv => uv == Vector2.zero), "stálá síť nemihotá");
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
         public void NightLightsShineOnlyAtNightAndCloseUp()
         {
             var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));

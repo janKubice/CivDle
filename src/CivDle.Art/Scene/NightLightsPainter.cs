@@ -176,9 +176,18 @@ public sealed class NightLightsPainter
     /// s nesoudělnými periodami — nikdy nezhasne a nikdy se necyklí tak
     /// krátce, aby si hráč všiml opakování.
     /// </summary>
-    public static float WindowAlpha(int seed, float time)
+    public static float WindowAlpha(int seed, float time) => Flicker(WindowPhase(seed), time);
+
+    /// <summary>Fáze vln okna (radiány) — z polohy okna, ne z pořadí.</summary>
+    public static float WindowPhase(int seed) => (Hash(seed, 7) % 1000) / 1000f * MathF.PI * 2f;
+
+    /// <summary>
+    /// Jas okna s danou fází v čase. <b>Stejný vzorec počítá shader</b>
+    /// <c>CivDle/SpriteAdditive</c> (upečená okna mihotají na GPU) — při změně
+    /// upravit obojí.
+    /// </summary>
+    public static float Flicker(float phase, float time)
     {
-        float phase = (Hash(seed, 7) % 1000) / 1000f * MathF.PI * 2f;
         float slow = 0.78f + 0.16f * MathF.Sin(time * 0.35f + phase);
         float fast = 0.06f * MathF.Sin(time * 1.9f + phase * 2.3f);
         return Math.Clamp(slow + fast, 0f, 1f);
@@ -230,6 +239,10 @@ public sealed class NightLightsPainter
 
         // Klíč je POLOHA, ne index — index se při bourání přerovná a ulice by přeblikla.
         int key = building.X * 73856093 ^ building.Y * 19349663;
+
+        // Upečená okna se stálým jasem: umí-li to příjemce, dostane každé okno
+        // svou fázi a mihotá shader (IFlickerSink).
+        var flicker = time is null ? sink as IFlickerSink : null;
         for (int i = 0; i < windows.Count; i++)
         {
             float alpha = (time is { } now ? WindowAlpha(key + i, now) : SteadyWindowAlpha) * nightFactor;
@@ -238,6 +251,7 @@ public sealed class NightLightsPainter
                 continue;
             }
 
+            flicker?.SetFlicker(WindowPhase(key + i));
             var window = windows[i];
             int windowX = look.Mirrored ? sprite.Width - window.X - window.Width : window.X;
             sink.Fill(
@@ -248,6 +262,8 @@ public sealed class NightLightsPainter
                     Math.Max(1, (int)(window.Height * scaleY))),
                 WindowColor * alpha);
         }
+
+        flicker?.SetFlicker(null);
     }
 
     /// <summary>

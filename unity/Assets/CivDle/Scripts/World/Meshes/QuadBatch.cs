@@ -35,14 +35,20 @@ namespace CivDle.World.Meshes
     /// materiálem. Pořadí mezi stránkami se tím neudrží (Unity kreslí podsítě
     /// po sobě) — v praxi se všechny sprity vejdou do jedné stránky.</para>
     ///
+    /// <para><b>Mihotání</b> (<see cref="IFlickerSink"/>): fáze přibalená
+    /// k obdélníku jde do druhé sady UV (<c>x</c> = fáze, <c>y</c> = 1) a jas
+    /// spočítá aditivní shader podle herního času. Síť bez mihotání druhou sadu
+    /// nemá.</para>
+    ///
     /// <para>Seznamy se drží mezi použitími, takže opakované plnění nealokuje.</para>
     /// </summary>
-    public sealed class QuadBatch : IQuadSink
+    public sealed class QuadBatch : IQuadSink, IFlickerSink
     {
         private readonly RuntimeSpriteAtlas _atlas;
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Color> _colors = new List<Color>();
         private readonly List<Vector2> _uvs = new List<Vector2>();
+        private readonly List<Vector2> _flickerUvs = new List<Vector2>();
         private readonly List<Texture2D> _pages = new List<Texture2D>();
         private readonly List<List<int>> _indices = new List<List<int>>();
         private readonly Dictionary<string, Sprite?> _lookup = new Dictionary<string, Sprite?>(System.StringComparer.Ordinal);
@@ -51,6 +57,8 @@ namespace CivDle.World.Meshes
         private bool _additive;
         private Vector2 _min;
         private Vector2 _max;
+        private Vector2 _flicker;
+        private bool _anyFlicker;
 
         public QuadBatch(RuntimeSpriteAtlas atlas) => _atlas = atlas;
 
@@ -66,6 +74,9 @@ namespace CivDle.World.Meshes
             _vertices.Clear();
             _colors.Clear();
             _uvs.Clear();
+            _flickerUvs.Clear();
+            _flicker = Vector2.zero;
+            _anyFlicker = false;
             _pages.Clear();
             for (int i = 0; i < _indices.Count; i++)
             {
@@ -80,6 +91,13 @@ namespace CivDle.World.Meshes
                 _lookup.Clear();
                 _atlasRevision = _atlas.Revision;
             }
+        }
+
+        /// <inheritdoc />
+        public void SetFlicker(float? phase)
+        {
+            _flicker = phase is { } value ? new Vector2(value, 1f) : Vector2.zero;
+            _anyFlicker |= phase.HasValue;
         }
 
         /// <inheritdoc />
@@ -145,6 +163,14 @@ namespace CivDle.World.Meshes
             mesh.SetVertices(_vertices);
             mesh.SetColors(_colors);
             mesh.SetUVs(0, _uvs);
+
+            // Mesh.Clear() rozložení vrcholů drží: síť, která kdy mihotala, má
+            // druhou sadu UV dál — tu je pak nutné přepsat (nulami), jinak by
+            // v ní zůstalo cokoli.
+            if (_anyFlicker || mesh.HasVertexAttribute(VertexAttribute.TexCoord1))
+            {
+                mesh.SetUVs(1, _flickerUvs);
+            }
             mesh.subMeshCount = _pages.Count;
             for (int page = 0; page < _pages.Count; page++)
             {
@@ -250,6 +276,11 @@ namespace CivDle.World.Meshes
             _uvs.Add(bottomRight);
             _uvs.Add(topRight);
             _uvs.Add(topLeft);
+
+            _flickerUvs.Add(_flicker);
+            _flickerUvs.Add(_flicker);
+            _flickerUvs.Add(_flicker);
+            _flickerUvs.Add(_flicker);
 
             var indices = _indices[page];
             indices.Add(first);

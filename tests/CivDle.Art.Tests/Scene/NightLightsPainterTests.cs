@@ -114,6 +114,50 @@ public sealed class NightLightsPainterTests
         Assert.All(windows.Fills, fill => Assert.Equal((NightLightsPainter.WindowColor * NightLightsPainter.SteadyWindowAlpha).R, fill.Color.R));
     }
 
+    [Fact]
+    public void BakedWindowsCarryTheirFlickerPhaseForTheShader()
+    {
+        // Upečená okna mihotá shader: každé dostane fázi své vlny, a ta dá
+        // přesně týž jas jako kreslení za snímek (WindowAlpha).
+        var (content, sim) = Town();
+        var painter = new NightLightsPainter(content, Sprites(content));
+        var baked = new FlickerRecordingSink();
+        painter.PaintWindows(sim, -16, -16, 64, 1f, null, baked);
+
+        Assert.NotEmpty(baked.Phases);
+        Assert.All(baked.Phases, phase => Assert.NotNull(phase));
+        Assert.Null(baked.Current); // po oknech se fáze vrátí — další kresba je stálá
+        Assert.True(baked.Phases.Distinct().Count() > baked.Phases.Count / 2, "okna nemihotají v jednom rytmu");
+
+        for (float time = 0f; time < 60f; time += 1.7f)
+        {
+            Assert.Equal(NightLightsPainter.WindowAlpha(42, time), NightLightsPainter.Flicker(NightLightsPainter.WindowPhase(42), time));
+        }
+
+        // Kreslení za snímek fáze nepřibaluje — jas už je v barvě.
+        var live = new FlickerRecordingSink();
+        painter.PaintWindows(sim, -16, -16, 64, 1f, 3f, live);
+        Assert.All(live.Phases, phase => Assert.Null(phase));
+    }
+
+    /// <summary>Příjemce s mihotáním: ke každému obdélníku si zapíše fázi, se kterou přišel.</summary>
+    private sealed class FlickerRecordingSink : IQuadSink, IFlickerSink
+    {
+        public List<float?> Phases { get; } = new();
+
+        public float? Current { get; private set; }
+
+        public void SetFlicker(float? phase) => Current = phase;
+
+        public void Fill(RectI rect, Rgba color) => Phases.Add(Current);
+
+        public void Sprite(string id, float x, float y, float width, float height, Rgba tint, bool flipX = false) => Phases.Add(Current);
+
+        public void SpriteRotated(
+            string id, float positionX, float positionY, float width, float height,
+            float originX, float originY, float rotation, Rgba tint, bool flipX = false) => Phases.Add(Current);
+    }
+
     private static (GameContent Content, Simulation Sim) Town(int originX = 0, int originY = 0)
     {
         var content = LoadContent();

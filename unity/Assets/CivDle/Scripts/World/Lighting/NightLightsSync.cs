@@ -23,7 +23,8 @@ namespace CivDle.World.Lighting
     /// výpadky budov (zamrzlá, zasypaná) jednou za <see cref="RefreshFrames"/>
     /// snímků. Hloubku noci dodá materiál (<see cref="ChunkMeshLayer.SetIntensity"/>).
     /// Mihotání oken jde poznat jen zblízka, takže od <see cref="FlickerZoom"/>
-    /// se okna kreslí za snímek a pečená se schovají.</para>
+    /// ho zapne shader: okna nesou ve vrcholech fázi vln a jas počítá GPU
+    /// podle času animací — dřív se zblízka kreslila za snímek (3–7 ms).</para>
     ///
     /// <para><b>Síla v lineárním prostoru.</b> MonoGame přičítal
     /// <c>barva × (a × noc)²</c> v gama prostoru; upečeno je to na plnou noc
@@ -37,7 +38,7 @@ namespace CivDle.World.Lighting
     /// </summary>
     public sealed class NightLightsSync : IDisposable
     {
-        /// <summary>Od tohohle přiblížení okna mihotají (kreslí se za snímek).</summary>
+        /// <summary>Od tohohle přiblížení okna mihotají (zapne je shader).</summary>
         public const float FlickerZoom = 1.6f;
 
         /// <summary>Strana čtverce v dlaždicích.</summary>
@@ -47,6 +48,8 @@ namespace CivDle.World.Lighting
         public const int RefreshFrames = 150;
 
         private const int MaxChunks = 160;
+
+        private static readonly int TimeId = Shader.PropertyToID("_CivDleTime");
         private const int RebuildBudget = 3;
 
         /// <summary>O kolik dlaždic pod výřez se ještě hledají budovy (nejvyšší falešná výška).</summary>
@@ -56,7 +59,6 @@ namespace CivDle.World.Lighting
         private readonly ChunkMeshLayer _glow;
         private readonly ChunkMeshLayer _lamps;
         private readonly ChunkMeshLayer _steadyWindows;
-        private readonly ImmediateLayer _flicker;
         private readonly ChunkPainter _glowPainter;
         private readonly ChunkPainter _lampPainter;
         private readonly ChunkPainter _windowPainter;
@@ -67,7 +69,6 @@ namespace CivDle.World.Lighting
             _glow = new ChunkMeshLayer("Night glow", parent, SortingLayers.Lights, 0, ChunkTiles, MaxChunks, batch, materials, additive: true);
             _steadyWindows = new ChunkMeshLayer("Night windows", parent, SortingLayers.Lights, 1, ChunkTiles, MaxChunks, batch, materials, additive: true);
             _lamps = new ChunkMeshLayer("Street lamps", parent, SortingLayers.Lights, 2, ChunkTiles, MaxChunks, batch, materials, additive: true);
-            _flicker = new ImmediateLayer("Flickering windows", parent, SortingLayers.Lights, 1, batch, materials, additive: true);
             _glowPainter = new ChunkPainter(_painter, ChunkPainter.Part.Glow);
             _lampPainter = new ChunkPainter(_painter, ChunkPainter.Part.Lamps);
             _windowPainter = new ChunkPainter(_painter, ChunkPainter.Part.Windows);
@@ -116,33 +117,14 @@ namespace CivDle.World.Lighting
                 _lamps.Hide();
             }
 
-            if (camera.Zoom >= FlickerZoom)
-            {
-                _steadyWindows.Hide();
-                var sink = _flicker.Begin(new Vector2Int(visible.xMin + visible.width / 2, visible.yMin + visible.height / 2));
-                int minChunkX = FloorDiv(visible.xMin, ChunkTiles);
-                int minChunkY = FloorDiv(visible.yMin, ChunkTiles);
-                int maxChunkX = FloorDiv(visible.xMax, ChunkTiles);
-                int maxChunkY = FloorDiv(visible.yMax, ChunkTiles);
-                for (int cy = minChunkY; cy <= maxChunkY; cy++)
-                {
-                    for (int cx = minChunkX; cx <= maxChunkX; cx++)
-                    {
-                        _painter.PaintWindows(simulation, cx * ChunkTiles, cy * ChunkTiles, ChunkTiles, nightFactor, time, sink);
-                    }
-                }
-
-                _flicker.End();
-                QuadCount += _flicker.QuadCount;
-            }
-            else
-            {
-                _flicker.Hide();
-                _windowPainter.Prepare(simulation);
-                _steadyWindows.SetIntensity(intensity);
-                _steadyWindows.Present(visible, buildings, _windowPainter, RebuildBudget, RefreshFrames);
-                QuadCount += _steadyWindows.VisibleQuads;
-            }
+            // Okna jsou upečená i zblízka; mihotají je shader podle času animací
+            // (fáze ve vrcholech, IFlickerSink). Z dálky mihotání vypne.
+            Shader.SetGlobalFloat(TimeId, time);
+            _windowPainter.Prepare(simulation);
+            _steadyWindows.SetIntensity(intensity);
+            _steadyWindows.SetFlicker(camera.Zoom >= FlickerZoom ? 1f : 0f);
+            _steadyWindows.Present(visible, buildings, _windowPainter, RebuildBudget, RefreshFrames);
+            QuadCount += _steadyWindows.VisibleQuads;
         }
 
         public void Dispose()
@@ -150,7 +132,6 @@ namespace CivDle.World.Lighting
             _glow.Dispose();
             _lamps.Dispose();
             _steadyWindows.Dispose();
-            _flicker.Dispose();
         }
 
         private void Hide()
@@ -159,11 +140,7 @@ namespace CivDle.World.Lighting
             _glow.Hide();
             _lamps.Hide();
             _steadyWindows.Hide();
-            _flicker.Hide();
         }
-
-        private static int FloorDiv(int value, int divisor) =>
-            value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
 
         /// <summary>Jedna část nočních světel na plnou noc — kresba čtverce pro <see cref="ChunkMeshLayer"/>.</summary>
         private sealed class ChunkPainter : IChunkPainter
