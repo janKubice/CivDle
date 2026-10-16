@@ -355,10 +355,62 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 > * **Testy:** `NightLightsPainterTests`, `SkyTests` (Art), paritní
 >   `SkyParityTests` a `WindowsFlickerTheSameAsMonoGame` (Ui.Tests),
 >   EditMode `WorldLayersTests` (aditivní barvy, noční světla, nebe, třpyt).
-> * **Zbývá:** počasí (bod 4), juice (5), ambientní život (6), světy (7),
->   fotorežim (8), kontrolní bod B (9) a test „žádné alokace za snímek"
->   — `perf-world.txt` dnes ukazuje 14 alokací za snímek na všech
->   přiblíženích, je potřeba je dohledat.
+> * **Počasí (bod 4).** `WeatherParticles` (závoj + déšť, sníh, písek
+>   s náběhem a doběhem jevu) jako pevný bazén v Art místo Unity
+>   `ParticleSystem` — stejný pohyb jako MonoGame, opakovatelný test, bez
+>   alokací.
+> * **Juice (bod 5).** `JuiceEffects` (Art) sjednocuje spouštěče z MonoGame
+>   `GameplayScreen`: třísky a „+2" po kliku (krit, úlovek, kombo, pád
+>   stromu), zásahy paprsku, prach nových staveb, hlína po přetvoření,
+>   pulz města z událostí simulace (`CityPulse`), ohňostroj při milníku
+>   (`Fireworks`), orbitální paprsek (`OrbitalLaser`), podívané
+>   megastruktur (`SpectaclePainter`), myšlenky obyvatel, doprovod
+>   karavany. Plovoucí popisky jsou popisky UI Toolkitu ve vrstvě popisků
+>   světa (`JuiceSync`). Paprsek je obdélník jako v MonoGame
+>   (`LineRenderer` není potřeba). Třes kamery a oslava milníku zůstaly
+>   z F3 (`Camera2D`, `Celebration`).
+> * **Ambientní život (bod 6).** Mozky v `CivDle.Logic.Life` (bez enginu,
+>   testované): `Agents` (pochůzky podle `DayRhythm`, postávání, rybáři,
+>   loďky, vozíky, dav u události, stopy do `FootfallMap`), `Traffic`,
+>   `AirTraffic`, `Fauna` (stáda, plachost před lidmi a šelmami),
+>   `Bubbles`, `GoldenSpawn`, `Caravans` + `Market`, `Festival`. Kresba
+>   v Art (`AgentPainter`, `WornPathPainter`, `TrafficPainter`,
+>   `AirTrafficPainter`, `FaunaPainter`, `AmbientLifePainter` — kouř,
+>   chvění, ptáci —, `TownEventsPainter`, `FestivalPainter`), vrstvy
+>   v `LifeSync`. Sebrání bubliny a úlovku a výplatu karavany zapisuje do
+>   simulace herní scéna, ne render. Viděná zvěř jde do Muzea světů.
+>   Oproti MonoGame: náhoda ze seedu, budovy se hledají indexem ve výřezu,
+>   chodec postává pod půdorysem větší budovy, ne v ní. Kamarád za
+>   volantem karavany (Steam) přijde s F6.
+> * **Světy (bod 7).** `FeaturesSync`: stopa sítí na zemi
+>   (`NetworkGroundPainter`), jevy (`HazardPainter` — kopečky, jinovatka,
+>   voda po okna, ztuhlá láva, úponky, klesání, pás bouře s blesky),
+>   láva s předpovědí, příliv s pěnou, flóra, oblačný oceán s palubou
+>   a paralaxou, obrana, UFO, klády na řece. Jádro dostalo
+>   `Simulation.DebugDisable` (náhledy a testy vzhledu výpadku)
+>   a čtení klád bez alokace. `Point Light 2D` (ohně, láva, maják) zatím
+>   ne — světlo z lávy a záře dělá aditivní kresba; vrátit se k nim při
+>   kontrolním bodu B, pokud bude noc chudá.
+> * **Fotorežim (bod 8).** F11 skryje HUD a zapne tilt-shift: vlastní
+>   renderer feature 2D rendereru (`TiltShiftFeature`, RenderGraph blit
+>   se shaderem `CivDle/TiltShift`), který se mimo fotorežim vůbec
+>   nezařadí. Křivka rozostření je `TiltShiftOptions` v Logic (parita
+>   s MonoGame); MonoGame míchal zmenšeniny po pruzích, shader vzorkuje
+>   dvěma kruhy. Feature přidá do `Renderer2D` nastavení projektu.
+> * **Alokace:** `perf-world.txt` měří i bajty jen z `Present` (dřívějších
+>   „14 alokací" byl celý snímek včetně testu) a nový PlayMode test
+>   `TheWorldDoesNotAllocateInSteadyState` hlídá nulu v ustáleném stavu.
+>   Halda Mono roste po 4 KB stránkách, proto vrstvy po jedné měří na bajt
+>   `SteadyAllocationTests` (Art.Tests, .NET). Našly se: iterátory cizích
+>   měst a znečištění (jádro má teď `CollectCitiesNear` a `PollutionGrid.Cells`
+>   bez alokace), klíč spritu landmarku skládaný při každém čtení, řazení
+>   s delegátem v Mono (`ReusableComparer`) a růst slovníku stezek a druhů
+>   zvěře (kapacita předem). Paměť terénu po blocích se plní líně, jak zvěř
+>   bloudí — to je ohraničený rozjezd, testy ji nahřejí předem.
+> * **Zbývá:** kontrolní bod vzhledu B (bod 9 — sada záběrů ke schválení)
+>   a výkon: na referenčním městě při přiblížení 1,6 stojí synchronizace
+>   s renderem kolem 20 ms (hlavně tisíce objektů budov z F2) — do 60 FPS
+>   je potřeba je slučovat.
 
 ## F4b — Lepší pixel art (8–12 dní)
 
