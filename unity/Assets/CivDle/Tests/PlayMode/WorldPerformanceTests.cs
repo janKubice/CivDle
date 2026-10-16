@@ -101,6 +101,7 @@ namespace CivDle.Tests.PlayMode
                 double average = total / MeasuredFrames;
                 worst = System.Math.Max(worst, average);
                 report.AppendLine($"{zoom,6:0.00} {average,8:0.00} {max,8:0.00} {render / MeasuredFrames,10:0.00} {allocated / MeasuredFrames,8} {presentBytes / MeasuredFrames,8} {root.GetComponentsInChildren<Renderer>().Length,8}");
+                TimeBreakdown(world, sim, camera, report);
             }
 
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "dist", "unity", "logs"));
@@ -205,34 +206,7 @@ namespace CivDle.Tests.PlayMode
         /// </summary>
         private static void Breakdown(WorldPresenter world, Simulation sim, Camera2D camera, AllocationMeter meter, StringBuilder report)
         {
-            float night = DayNightCycle.NightFactor(sim.TimeOfDay01);
-            var tiles = CameraRig.VisibleTiles(camera);
-            var season = SeasonGround.From(sim.CurrentSeason);
-            float time = 0f;
-            Measure("terén", () => world.Terrain.Present(sim.Terrain, sim.BiomeOverrideMap, sim.TerrainRevision, season, tiles));
-            Measure("zem", () => world.Ground.Present(sim, camera, 0.016f));
-            Measure("překryvy", () => world.Overlays.Present(sim, camera, world.OverlayState));
-            Measure("porost a značky", () => world.Props.Present(sim, camera, time += 0.016f, 0.016f));
-            Measure("silnice", () => world.Roads.Present(sim, camera));
-            Measure("budovy", () => world.Buildings.Present(sim, camera, 0.016f));
-            Measure("z výšky", () =>
-            {
-                if (WorldLod.ShowsIndividuals(camera.Zoom))
-                {
-                    world.Aggregate.Hide();
-                }
-                else
-                {
-                    world.Aggregate.Present(sim, camera, night);
-                }
-            });
-            Measure("noční světla", () => world.NightLights.Present(sim, camera, night, time += 0.016f));
-            Measure("nebe", () => world.Sky.Present(sim, camera, 0.016f));
-            Measure("voda", () => world.Water.Present(sim, camera, 0.016f));
-            Measure("život", () => world.Life.Present(sim, camera, 0.016f));
-            Measure("světy", () => world.Features.Present(sim, camera, 0.016f));
-
-            void Measure(string name, System.Action present)
+            foreach (var (name, present) in Layers(world, sim, camera))
             {
                 for (int i = 0; i < 30; i++)
                 {
@@ -252,6 +226,72 @@ namespace CivDle.Tests.PlayMode
                     report.AppendLine($"    {name}: {total} B za 600 snímků");
                 }
             }
+        }
+
+        /// <summary>
+        /// Kolik stojí každá vrstva světa zvlášť (průměr ms za snímek) — ať je
+        /// vidět, kam jde čas synchronizace, ne jen jeho součet.
+        /// </summary>
+        private static void TimeBreakdown(WorldPresenter world, Simulation sim, Camera2D camera, StringBuilder report)
+        {
+            var watch = new Stopwatch();
+            var line = new StringBuilder("        vrstvy ms:");
+            foreach (var (name, present) in Layers(world, sim, camera))
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    present();
+                }
+
+                watch.Restart();
+                for (int i = 0; i < MeasuredFrames; i++)
+                {
+                    present();
+                }
+
+                watch.Stop();
+                double average = watch.Elapsed.TotalMilliseconds / MeasuredFrames;
+                if (average >= 0.05)
+                {
+                    line.Append($" {name} {average:0.00};");
+                }
+            }
+
+            report.AppendLine(line.ToString());
+        }
+
+        /// <summary>Vrstvy světa ve stejném pořadí jako <see cref="WorldPresenter.Present"/>.</summary>
+        private static (string Name, System.Action Present)[] Layers(WorldPresenter world, Simulation sim, Camera2D camera)
+        {
+            float night = DayNightCycle.NightFactor(sim.TimeOfDay01);
+            var tiles = CameraRig.VisibleTiles(camera);
+            var season = SeasonGround.From(sim.CurrentSeason);
+            float time = 0f;
+            return new (string, System.Action)[]
+            {
+                ("terén", () => world.Terrain.Present(sim.Terrain, sim.BiomeOverrideMap, sim.TerrainRevision, season, tiles)),
+                ("zem", () => world.Ground.Present(sim, camera, 0.016f)),
+                ("překryvy", () => world.Overlays.Present(sim, camera, world.OverlayState)),
+                ("porost a značky", () => world.Props.Present(sim, camera, time += 0.016f, 0.016f)),
+                ("silnice", () => world.Roads.Present(sim, camera)),
+                ("budovy", () => world.Buildings.Present(sim, camera, 0.016f)),
+                ("z výšky", () =>
+                {
+                    if (WorldLod.ShowsIndividuals(camera.Zoom))
+                    {
+                        world.Aggregate.Hide();
+                    }
+                    else
+                    {
+                        world.Aggregate.Present(sim, camera, night);
+                    }
+                }),
+                ("noční světla", () => world.NightLights.Present(sim, camera, night, time += 0.016f)),
+                ("nebe", () => world.Sky.Present(sim, camera, 0.016f)),
+                ("voda", () => world.Water.Present(sim, camera, 0.016f)),
+                ("život", () => world.Life.Present(sim, camera, 0.016f)),
+                ("světy", () => world.Features.Present(sim, camera, 0.016f)),
+            };
         }
 
         /// <summary>Menší čtvrť (rychlý test): domy v blocích s ulicemi, lidé a provoz.</summary>
