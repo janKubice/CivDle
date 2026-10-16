@@ -26,6 +26,24 @@ public sealed class PixelCanvas
     public int Height { get; }
 
     /// <summary>
+    /// Automatické stínování ploch (F4b, docs/unity/pixel-art.md).
+    ///
+    /// <para><b>Proč:</b> stovky starších malířů kreslí plochými barvami
+    /// (<see cref="FillRect"/>, <see cref="FillCircle"/>, <see cref="FillTriangle"/>).
+    /// Se zapnutým stínováním dostane plná plocha světlo zleva shora ze
+    /// sousedních stupňů své rampy (<see cref="Materials.Nearest(Rgba, out int)"/>):
+    /// obdélník světlou horní a levou hranu a stinnou pravou a spodní, kruh
+    /// stínování koule, trojúhelník (střecha) světlý levý a stinný pravý svah.
+    /// Jedním zásahem se tak celá knihovna posune k jednomu rukopisu; ručně
+    /// překreslené sprity používají <see cref="PixelBrush"/> a <see cref="Paint"/>,
+    /// na které se stínování nevztahuje.</para>
+    ///
+    /// <para>Jen neprůhledné barvy a plochy od 3 px — závoje, stíny a čárky
+    /// zůstávají, jak je malíř nakreslil.</para>
+    /// </summary>
+    public bool AutoShade { get; set; }
+
+    /// <summary>
     /// Je kresba <b>plochá</b>, tedy leží na zemi místo aby z ní trčela?
     ///
     /// <para><b>K čemu to je:</b> v zimě se na sprity sype sníh — na horní
@@ -86,7 +104,12 @@ public sealed class PixelCanvas
     /// </summary>
     public void Window(int x, int y, int w, int h, Rgba glass)
     {
-        FillRect(x, y, w, h, glass);
+        FlatRect(x, y, w, h, glass);
+        if (AutoShade && w >= 2 && h >= 2)
+        {
+            Paint(x, y, Shifted(glass, 1)); // odlesk nebe v levém horním rohu
+        }
+
         _windows.Add(new RectI(x, y, w, h));
     }
 
@@ -162,6 +185,25 @@ public sealed class PixelCanvas
 
     public void FillRect(int x, int y, int w, int h, Rgba color)
     {
+        FlatRect(x, y, w, h, color);
+        if (!AutoShade || color.A != 255 || w < 3 || h < 3)
+        {
+            return;
+        }
+
+        // Světlo zleva shora: horní a levá hrana o stupeň světlejší, pravá
+        // a spodní o stupeň tmavší.
+        var light = Shifted(color, 1);
+        var shadow = Shifted(color, -1);
+        PaintRect(x, y, w, 1, light);
+        PaintRect(x, y, 1, h, light);
+        PaintRect(x + w - 1, y + 1, 1, h - 1, shadow);
+        PaintRect(x + 1, y + h - 1, w - 1, 1, shadow);
+    }
+
+    /// <summary>Obdélník jednou barvou, bez stínování (okna, výplně).</summary>
+    private void FlatRect(int x, int y, int w, int h, Rgba color)
+    {
         for (int yy = y; yy < y + h; yy++)
         {
             for (int xx = x; xx < x + w; xx++)
@@ -171,9 +213,30 @@ public sealed class PixelCanvas
         }
     }
 
+    /// <summary>
+    /// Barva posunutá o <paramref name="steps"/> stupňů po své rampě
+    /// (kladně ke světlu, záporně ke stínu).
+    /// </summary>
+    private static Rgba Shifted(Rgba color, int steps)
+    {
+        var ramp = Materials.Nearest(color, out int index);
+        var shifted = ramp[index + steps];
+        return new Rgba(shifted.R, shifted.G, shifted.B, color.A);
+    }
+
     /// <summary>Vyplněný kruh se středem (cx, cy) a poloměrem r.</summary>
     public void FillCircle(float cx, float cy, float r, Rgba color)
     {
+        bool shaded = AutoShade && color.A == 255 && r >= 2.5f;
+        Rgba highlight = default, light = default, shadow = default, deep = default;
+        if (shaded)
+        {
+            highlight = Shifted(color, 2);
+            light = Shifted(color, 1);
+            shadow = Shifted(color, -1);
+            deep = Shifted(color, -2);
+        }
+
         int minX = (int)MathF.Floor(cx - r), maxX = (int)MathF.Ceiling(cx + r);
         int minY = (int)MathF.Floor(cy - r), maxY = (int)MathF.Ceiling(cy + r);
         float r2 = r * r;
@@ -182,10 +245,22 @@ public sealed class PixelCanvas
             for (int x = minX; x <= maxX; x++)
             {
                 float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
-                if (dx * dx + dy * dy <= r2)
+                if (dx * dx + dy * dy > r2)
+                {
+                    continue;
+                }
+
+                if (!shaded)
                 {
                     Blend(x, y, color);
+                    continue;
                 }
+
+                // Koule ve světle zleva shora (jako PixelBrush.Dome).
+                float nx = dx / r, ny = dy / r;
+                float nz = MathF.Sqrt(Math.Max(0f, 1f - nx * nx - ny * ny));
+                float lit = -0.55f * nx - 0.65f * ny + 0.52f * nz;
+                Paint(x, y, lit > 0.9f ? highlight : lit > 0.62f ? light : lit > 0.18f ? color : lit > -0.3f ? shadow : deep);
             }
         }
     }
@@ -193,6 +268,15 @@ public sealed class PixelCanvas
     /// <summary>Rovnoramenný trojúhelník (např. střecha) mezi vrcholem a základnou.</summary>
     public void FillTriangle(float ax, float ay, float bx, float by, float cx, float cy, Rgba color)
     {
+        // Střecha a jiné trojúhelníky: světlá strana vlevo od nejvyššího
+        // vrcholu, stinná vpravo, spodní řada (okap) ve stínu.
+        float apexX = ay <= by && ay <= cy ? ax : by <= cy ? bx : cx;
+        float area = MathF.Abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) * 0.5f;
+        bool shaded = AutoShade && color.A == 255 && area >= 12f;
+        var light = shaded ? Shifted(color, 1) : color;
+        var shadow = shaded ? Shifted(color, -1) : color;
+        int bottom = (int)MathF.Ceiling(Math.Max(ay, Math.Max(by, cy))) - 1;
+
         int minX = (int)MathF.Floor(Math.Min(ax, Math.Min(bx, cx)));
         int maxX = (int)MathF.Ceiling(Math.Max(ax, Math.Max(bx, cx)));
         int minY = (int)MathF.Floor(Math.Min(ay, Math.Min(by, cy)));
@@ -206,7 +290,14 @@ public sealed class PixelCanvas
                     && SameSide(px, py, bx, by, cx, cy, ax, ay)
                     && SameSide(px, py, cx, cy, ax, ay, bx, by))
                 {
-                    Blend(x, y, color);
+                    if (!shaded)
+                    {
+                        Blend(x, y, color);
+                    }
+                    else
+                    {
+                        Paint(x, y, y >= bottom ? shadow : px < apexX ? light : color);
+                    }
                 }
             }
         }

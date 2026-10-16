@@ -679,6 +679,9 @@ public sealed class SpriteCatalog
     /// </summary>
     private static readonly string[] OutlinedPrefixes = { "building.", "deco.", "attacker.", "landmark." };
 
+    /// <summary>Které sprity dostanou automatické stínování ploch (docs/unity/pixel-art.md).</summary>
+    private static readonly string[] ShadedPrefixes = { "building.", "deco.", "landmark.", "node.", "icon.", "poi." };
+
     private void Add(string id, int size, Action<PixelCanvas> draw) =>
         AddTall(id, size, size, draw);
 
@@ -703,7 +706,12 @@ public sealed class SpriteCatalog
 
     private void AddTall(string id, int width, int height, Action<PixelCanvas> draw)
     {
-        var canvas = new PixelCanvas(width, height);
+        // Budovy, místa, dekorace, uzly a ikony se stínují automaticky
+        // (PixelCanvas.AutoShade); drobní agenti a zvěř mají vlastní rampy.
+        var canvas = new PixelCanvas(width, height)
+        {
+            AutoShade = ShadedPrefixes.Any(prefix => id.StartsWith(prefix, StringComparison.Ordinal)),
+        };
         draw(canvas);
 
         // Obrys se zapeče do obrázku, ne kreslí za běhu: obtáhnout siluetu
