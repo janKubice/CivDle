@@ -407,10 +407,26 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 >   s delegátem v Mono (`ReusableComparer`) a růst slovníku stezek a druhů
 >   zvěře (kapacita předem). Paměť terénu po blocích se plní líně, jak zvěř
 >   bloudí — to je ohraničený rozjezd, testy ji nahřejí předem.
-> * **Zbývá:** kontrolní bod vzhledu B (bod 9 — sada záběrů ke schválení)
->   a výkon: na referenčním městě při přiblížení 1,6 stojí synchronizace
->   s renderem kolem 20 ms (hlavně tisíce objektů budov z F2) — do 60 FPS
->   je potřeba je slučovat.
+> * **Výkon (16. 10. 2026).** `perf-world.txt` rozepisuje čas po vrstvách.
+>   Tři zásahy podle něj:
+>   * *okna* mihotá shader (fáze ve vrcholech, `IFlickerSink`) — zblízka se
+>     dřív kreslila za snímek (3,3–6,7 ms);
+>   * *kouř* se překresluje po čtvrtinách komínů (2,3–3,1 ms → ~1 ms);
+>   * *hotové budovy* jsou upečené po řádcích dlaždic (`BuildingRows`) místo
+>     tisíců pohledů — při přiblížení 1,2 bylo ve scéně 11 400 rendererů
+>     a render stál 10 ms, teď ~300 objektů a 0,7 ms. Řádek se řadí podle
+>     jižní hrany jako pohled, takže věž zakryje, co stojí za ní; přes
+>     hranici sloupce se budova ořízne. Přepeče se jen čtverec, jehož
+>     otisk (poloha, typ, výsledný nádech, ozdoba) se změnil; změna zástavby
+>     kontroluje všechno hned, jinak po čtvrtinách řádků. Pohyblivé budovy
+>     (staveniště, balon, velké dílo) zůstaly pohledy; kresbu sdílí obojí
+>     přes `BuildingPainter`.
+>
+>   Referenční město v noci (22 500 budov, 1920×1080): synchronizace
+>   0,5–2,0 ms a render 0,6–1,1 ms na všech přiblíženích (dřív až 22 ms).
+>   Špičky do ~7 ms jsou první snímky po změně přiblížení (pečení).
+> * **Zbývá:** kontrolní bod vzhledu B (bod 9 — sada záběrů čeká na
+>   schválení).
 
 ## F4b — Lepší pixel art (8–12 dní)
 

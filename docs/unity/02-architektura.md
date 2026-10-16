@@ -280,7 +280,7 @@ Jeden MonoBehaviour v `LateUpdate`, rozdělený na **synchronizátory**
 |---|---|---|
 | `TerrainChunkSync` | `ITerrain`, přepisy biomů, `TerrainRevision`, období | chunky 32×32 dlaždic: pečený `Texture2D` (malíř terénu) + `SpriteRenderer` z poolu; pečení s rozpočtem na snímek, aby odhalování mapy neškubalo |
 | `RoadSync` | silnice, éra (povrch) | **Tilemap** se silnicemi; vlastní `RoadTile : TileBase` volí sprite podle sousedů a povrchu éry |
-| `BuildingSync` | `BuildingsIn(meze kamery)`, `BuildingRevision`, stav budov | pool `BuildingView` (prefab): tělo, stín, sníh, emisivní okna, doplňky (jeřáb, lešení, balon); klíč = dlaždice počátku budovy (index se při bourání přečíslovává) |
+| `BuildingSync` | `BuildingsIn(meze kamery)`, `BuildingRevision`, stav budov | **hotové budovy upečené po řádcích dlaždic** (`BuildingRows`: síť těl řazená podle jižní hrany + síť stínů, přepeče se jen čtverec, jehož otisk se změnil); **pohyblivé** (staveniště, balon, velké dílo) jako pool `BuildingView` s klíčem = dlaždice počátku (index se při bourání přečíslovává); obojí kreslí týž `BuildingPainter` |
 | `DecorationSync` | hash terénu (dekorace nejsou entity) | pool `SpriteRenderer` u kamery, strop podle `DetailLevel`, na obsazených dlaždicích se nekreslí |
 | `HarvestableSync` | uzly surovin, `NodeLedger` | stromy a kameny s animací kácení (Animator nebo vlastní tween), pád stromu + částice |
 | `AmbientLifeSync` | `Logic`: chodci, stáda, provoz, letadla, karavany | pooly pohledů, pohyb počítají „mozky" v `Logic` |
