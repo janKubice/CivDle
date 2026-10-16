@@ -320,7 +320,7 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 **Hotovo, když:** schválíš sadu záběrů; žádné alokace za snímek ve světě
 (PlayMode test); 60 FPS na referenčním městě i se vším zapnutým.
 
-> **Průběh F4 (7. 10. 2026)**
+> **Průběh F4 (7.–16. 10. 2026) — hotovo**, kontrolní bod B schválen 16. 10. 2026.
 >
 > * **Světlo — okna a lampy (bod 1).** `NightLightsPainter` (Art) převádí
 >   `LightsRenderer`; okna se mapují na tělo budovy i s falešnou výškou
@@ -425,7 +425,7 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 >   Referenční město v noci (22 500 budov, 1920×1080): synchronizace
 >   0,5–2,0 ms a render 0,6–1,1 ms na všech přiblíženích (dřív až 22 ms).
 >   Špičky do ~7 ms jsou první snímky po změně přiblížení (pečení).
-> * **Kontrolní bod B (bod 9) — sada čeká na schválení.** Unity strana:
+> * **Kontrolní bod B (bod 9) — schválen 16. 10. 2026.** Unity strana:
 >   `LookCheckpointBTests` (ruční, `dist/unity/logs/look-b/`). MonoGame
 >   strana: `CivDle.exe --look <složka>` (`LookCheckpointDirector`) nafotí
 >   tytéž scény — stejné archivní město, kolonie se stejným seedem, stejná
