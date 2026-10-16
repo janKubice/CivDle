@@ -66,6 +66,10 @@ namespace CivDle.Tests.PlayMode
             yield return Enter(services, home, entered => scene = entered);
             var simulation = home.Simulation;
             var center = Center(simulation);
+
+            // Den, zlatá hodina, noc a pohled z výšky v létě; zima má vlastní záběr.
+            // Archivní město může stát v kterémkoli období.
+            TrySeason(simulation, "summer");
             foreach (var (name, time) in new[] { ("noon", 0.50), ("golden", 0.79), ("night", 0.95) })
             {
                 yield return Shoot(scene!, simulation, center, 2f, time, Path.Combine(folder, $"home-near-{name}.png"));
@@ -81,7 +85,7 @@ namespace CivDle.Tests.PlayMode
             scene.SetPhotoMode(false);
             shots++;
 
-            if (TryWinter(simulation))
+            if (TrySeason(simulation, "winter"))
             {
                 yield return Shoot(scene, simulation, center, 2f, 0.5, Path.Combine(folder, "home-near-winter.png"));
                 shots++;
@@ -127,12 +131,15 @@ namespace CivDle.Tests.PlayMode
         /// </summary>
         private static IEnumerator Shoot(GameScene scene, Simulation simulation, System.Numerics.Vector2 center, float zoom, double time, string file)
         {
+            // Čas se nastaví jen jednou: DebugSetTimeOfDay přetáčí vždy dopředu,
+            // takže volání za každý snímek běžící hry by pokaždé přeskočilo skoro
+            // celý den — za devadesát snímků by uteklo celé období. Za ty snímky
+            // se denní doba posune o zlomek procenta.
             simulation.DebugSetTimeOfDay(time);
             scene.ViewCamera.CenterOn(center, zoom);
             scene.Speed.Next(); // 1× — život se rozběhne
             for (int i = 0; i < 90; i++)
             {
-                simulation.DebugSetTimeOfDay(time);
                 yield return null;
             }
 
@@ -141,7 +148,6 @@ namespace CivDle.Tests.PlayMode
                 scene.Speed.Next();
             }
 
-            simulation.DebugSetTimeOfDay(time);
             yield return null;
 
             var target = new RenderTexture(Width, Height, 24);
@@ -163,12 +169,12 @@ namespace CivDle.Tests.PlayMode
             }
         }
 
-        /// <summary>Posune období na zimu (nejvýš jeden rok); <c>false</c>, když svět zimu nemá.</summary>
-        private static bool TryWinter(Simulation simulation)
+        /// <summary>Posune období na dané (nejvýš o rok); <c>false</c>, když ho svět nemá.</summary>
+        private static bool TrySeason(Simulation simulation, string seasonId)
         {
             for (int i = 0; i < 8; i++)
             {
-                if (simulation.CurrentSeason is { } season && season.Id.Contains("winter"))
+                if (simulation.CurrentSeason is { } season && season.Id.Contains(seasonId))
                 {
                     return true;
                 }
@@ -220,6 +226,11 @@ namespace CivDle.Tests.PlayMode
             {
                 simulation.Tick();
             }
+
+            // Mlha války: mladá kolonie zná jen okolí přistání (~24 dlaždic) a za
+            // tím je tma — na záběru přes celý výřez by okraj vypadal jako chyba.
+            // Kontrolní bod posuzuje vzhled světa, proto se okolí odkryje.
+            simulation.Fog.Reveal(simulation.CityCenterX, simulation.CityCenterY, 40);
 
             string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
             return new GameLaunch(simulation, new SaveMetadata(seed, sizeId, preset.Id, DateTime.UtcNow), $"kolonie {world}");
