@@ -53,6 +53,14 @@ public sealed class SpritePreview
         var showcase = Showcase.Where(id => catalog.Get(id) is not null).ToList();
         WriteSheet(Path.Combine(directory, $"sprites-{tag}.png"), catalog, showcase, cell: 200, columns: showcase.Count, withNight: true);
         WriteSheet(Path.Combine(directory, $"all-{tag}.png"), catalog, catalog.Ids.ToList(), cell: 72, columns: 24, withNight: false);
+
+        // Vlastní výběr (SPRITE_PREVIEW_IDS=id,id,…) — porovnání jedné várky.
+        if (Environment.GetEnvironmentVariable("SPRITE_PREVIEW_IDS") is { Length: > 0 } list)
+        {
+            var chosen = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(id => catalog.Get(id) is not null).ToList();
+            WriteSheet(Path.Combine(directory, $"custom-{tag}.png"), catalog, chosen, cell: 160, columns: Math.Max(1, chosen.Count), withNight: true);
+        }
     }
 
     private static SpriteCatalog BuildCatalog()
