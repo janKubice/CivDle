@@ -162,6 +162,43 @@ namespace CivDle.Tests.EditMode
         }
 
         [Test]
+        public void ClippingTrimsQuadsAndTheirUvsToTheBand()
+        {
+            // Řádky budov kreslí do sloupce jen jeho pás: budova přes hranici se
+            // ořízne i s texturou, ne smrští.
+            Sprite? sprite = null;
+            for (int i = 0; i < _content.Buildings.Count && sprite == null; i++)
+            {
+                sprite = _atlas.Get("building." + _content.Buildings[i].Id);
+            }
+
+            Assert.IsNotNull(sprite, "v atlasu je sprite budovy");
+            var batch = new QuadBatch(_atlas);
+            var mesh = new Mesh();
+            var materials = new System.Collections.Generic.List<Material>();
+            batch.Begin(Vector2.zero);
+            batch.ClipX(8f, 24f);
+            batch.SpriteStraight(sprite!, new RectI(0, 0, 32, 16), new Color32(255, 255, 255, 255));
+            batch.Fill(new RectI(30, 0, 4, 4), Rgba.White); // celý mimo pás
+            batch.ClearClip();
+            batch.WriteTo(mesh, _materials, materials);
+
+            Assert.AreEqual(4, mesh.vertexCount, "obdélník mimo pás zmizel");
+            var vertices = mesh.vertices;
+            var uvs = mesh.uv;
+            float u0 = sprite!.rect.xMin / sprite.texture.width;
+            float u1 = sprite.rect.xMax / sprite.texture.width;
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(vertices[i].x, Is.InRange(0.5f - 1e-4f, 1.5f + 1e-4f), "obdélník je v pásu (8–24 px = 0,5–1,5 dlaždice)");
+                bool left = vertices[i].x < 1f;
+                Assert.AreEqual(left ? u0 + (u1 - u0) * 0.25f : u0 + (u1 - u0) * 0.75f, uvs[i].x, 1e-5f, "UV zkrácené ve stejném poměru");
+            }
+
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
         public void NightLightsShineOnlyAtNightAndCloseUp()
         {
             var sim = new Simulation(_content, new UniformTerrain(_content.Biomes.IndexOf("grassland")));

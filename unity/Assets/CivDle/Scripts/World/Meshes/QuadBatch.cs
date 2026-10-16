@@ -59,6 +59,9 @@ namespace CivDle.World.Meshes
         private Vector2 _max;
         private Vector2 _flicker;
         private bool _anyFlicker;
+        private bool _clip;
+        private float _clipMin;
+        private float _clipMax;
 
         public QuadBatch(RuntimeSpriteAtlas atlas) => _atlas = atlas;
 
@@ -77,6 +80,7 @@ namespace CivDle.World.Meshes
             _flickerUvs.Clear();
             _flicker = Vector2.zero;
             _anyFlicker = false;
+            _clip = false;
             _pages.Clear();
             for (int i = 0; i < _indices.Count; i++)
             {
@@ -91,6 +95,48 @@ namespace CivDle.World.Meshes
                 _lookup.Clear();
                 _atlasRevision = _atlas.Revision;
             }
+        }
+
+        /// <summary>
+        /// Další obdélníky se oříznou na svislý pás [<paramref name="minPixels"/>,
+        /// <paramref name="maxPixels"/>) ve world pixelech (UV se zkrátí s nimi).
+        /// Řádky budov tak kreslí každý sloupec jen svou část budovy, která
+        /// přesahuje do sousedního — dva sloupce se nikdy nepřekryjí. Otočené
+        /// sprity se neořezávají.
+        /// </summary>
+        public void ClipX(float minPixels, float maxPixels)
+        {
+            _clip = true;
+            _clipMin = minPixels;
+            _clipMax = maxPixels;
+        }
+
+        /// <summary>Zruší ořez z <see cref="ClipX"/>.</summary>
+        public void ClearClip() => _clip = false;
+
+        /// <summary>
+        /// Sprite s barvou s <b>přímou</b> alfou (jako <see cref="SpriteRenderer.color"/>)
+        /// a volitelným převrácením — pro kresbu budov, která jde stejně do
+        /// pohledů ve scéně i do upečených řádků (bajt po bajtu stejné barvy).
+        /// </summary>
+        public void SpriteStraight(Sprite sprite, RectI rect, Color32 color, bool flipX = false, bool flipY = false)
+        {
+            if (rect.Width <= 0 || rect.Height <= 0 || color.a == 0)
+            {
+                return;
+            }
+
+            GetUvs(sprite, flipX, out var bottomLeft, out var bottomRight, out var topRight, out var topLeft);
+            if (flipY)
+            {
+                (bottomLeft, topLeft) = (topLeft, bottomLeft);
+                (bottomRight, topRight) = (topRight, bottomRight);
+            }
+
+            var vertexColor = _additive
+                ? AdditiveColor(new Rgba((byte)(color.r * color.a / 255), (byte)(color.g * color.a / 255), (byte)(color.b * color.a / 255), color.a))
+                : WorldDraw.Linear(color);
+            AddRect(sprite.texture, rect.X, rect.Y, rect.Width, rect.Height, vertexColor, bottomLeft, bottomRight, topRight, topLeft);
         }
 
         /// <inheritdoc />
@@ -215,7 +261,7 @@ namespace CivDle.World.Meshes
             }
 
             GetUvs(sprite, flipX, out var uvBottomLeft, out var uvBottomRight, out var uvTopRight, out var uvTopLeft);
-            AddCorners(sprite.texture, Corner(0f, height), Corner(width, height), Corner(width, 0f), Corner(0f, 0f), tint,
+            AddCorners(sprite.texture, Corner(0f, height), Corner(width, height), Corner(width, 0f), Corner(0f, 0f), VertexColor(tint),
                 uvBottomLeft, uvBottomRight, uvTopRight, uvTopLeft);
         }
 
@@ -247,17 +293,55 @@ namespace CivDle.World.Meshes
         /// <summary>Obdélník ve world pixelech; UV v pořadí levý dolní, pravý dolní, pravý horní, levý horní.</summary>
         private void Add(
             Texture2D texture, float x, float y, float width, float height, Rgba color,
+            Vector2 bottomLeft, Vector2 bottomRight, Vector2 topRight, Vector2 topLeft) =>
+            AddRect(texture, x, y, width, height, VertexColor(color), bottomLeft, bottomRight, topRight, topLeft);
+
+        /// <summary>Barva vrcholu z barvy kresby (předvynásobené jako v MonoGame).</summary>
+        private Color VertexColor(Rgba color) =>
+            _additive ? AdditiveColor(color) : WorldDraw.Linear(RuntimeTextures.ToStraight(color));
+
+        /// <summary>Obdélník s hotovou barvou vrcholu; tady se uplatní ořez z <see cref="ClipX"/>.</summary>
+        private void AddRect(
+            Texture2D texture, float x, float y, float width, float height, Color vertexColor,
             Vector2 bottomLeft, Vector2 bottomRight, Vector2 topRight, Vector2 topLeft)
         {
+            if (_clip)
+            {
+                float left = Mathf.Max(x, _clipMin);
+                float right = Mathf.Min(x + width, _clipMax);
+                if (right <= left)
+                {
+                    return;
+                }
+
+                if (left > x || right < x + width)
+                {
+                    // UV jsou v ose x lineární (sprite je obdélník atlasu, případně
+                    // převrácený) — zkrátí se ve stejném poměru jako obdélník.
+                    float from = (left - x) / width;
+                    float to = (right - x) / width;
+                    float u0 = bottomLeft.x;
+                    float u1 = bottomRight.x;
+                    float clippedU0 = u0 + (u1 - u0) * from;
+                    float clippedU1 = u0 + (u1 - u0) * to;
+                    bottomLeft.x = clippedU0;
+                    topLeft.x = clippedU0;
+                    bottomRight.x = clippedU1;
+                    topRight.x = clippedU1;
+                    x = left;
+                    width = right - left;
+                }
+            }
+
             AddCorners(texture,
                 new Vector2(x, y + height), new Vector2(x + width, y + height), new Vector2(x + width, y), new Vector2(x, y),
-                color, bottomLeft, bottomRight, topRight, topLeft);
+                vertexColor, bottomLeft, bottomRight, topRight, topLeft);
         }
 
         /// <summary>Čtyřúhelník z rohů ve world pixelech (Y dolů): levý dolní, pravý dolní, pravý horní, levý horní.</summary>
         private void AddCorners(
             Texture2D texture, Vector2 cornerBottomLeft, Vector2 cornerBottomRight, Vector2 cornerTopRight, Vector2 cornerTopLeft,
-            Rgba color, Vector2 bottomLeft, Vector2 bottomRight, Vector2 topRight, Vector2 topLeft)
+            Color vertexColor, Vector2 bottomLeft, Vector2 bottomRight, Vector2 topRight, Vector2 topLeft)
         {
             int page = PageOf(texture);
             int first = _vertices.Count;
@@ -266,7 +350,6 @@ namespace CivDle.World.Meshes
             AddVertex(cornerTopRight);
             AddVertex(cornerTopLeft);
 
-            var vertexColor = _additive ? AdditiveColor(color) : WorldDraw.Linear(RuntimeTextures.ToStraight(color));
             _colors.Add(vertexColor);
             _colors.Add(vertexColor);
             _colors.Add(vertexColor);

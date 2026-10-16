@@ -11,10 +11,17 @@ using UnityEngine;
 namespace CivDle.World.Buildings
 {
     /// <summary>
-    /// Budovy u kamery jako pohledy ve scéně (docs/unity/02-architektura.md §7.2,
-    /// převod MonoGame <c>BuildingRenderer.Draw</c>).
+    /// Budovy u kamery (docs/unity/02-architektura.md §7.2, převod MonoGame
+    /// <c>BuildingRenderer.Draw</c>).
     ///
     /// <list type="bullet">
+    /// <item><description><b>Hotové budovy</b> jsou upečené po řádcích dlaždic
+    /// (<see cref="BuildingRows"/>) — pár set sítí místo tisíců pohledů; při
+    /// přiblížení 1,2 to bylo ~11 000 rendererů a 10 ms renderu.</description></item>
+    /// <item><description><b>Pohyblivé</b> — staveniště (jeřáb, prach, postup),
+    /// balon nad kotvištěm, velké dílo — zůstávají pohledy ve scéně
+    /// (<see cref="BuildingView"/>), řazené podle jižní hrany stejně jako
+    /// řádky. Obojí kreslí týž <see cref="BuildingPainter"/>.</description></item>
     /// <item><description><b>Jen viditelné:</b> ptá se prostorového indexu
     /// simulace (<see cref="Simulation.BuildingsIn"/>), ne celého města —
     /// při deseti tisících budovách nakreslí dvě stě a na zbytek nesáhne.
@@ -48,7 +55,6 @@ namespace CivDle.World.Buildings
         private readonly GameContent _content;
         private readonly Transform _root;
         private readonly BuildingDrawContext _context;
-        private readonly int _maxVisualHeight;
         private readonly Dictionary<long, BuildingView> _player = new Dictionary<long, BuildingView>();
         private readonly Dictionary<long, BuildingView> _foreign = new Dictionary<long, BuildingView>();
         private readonly Stack<BuildingView> _pool = new Stack<BuildingView>();
@@ -56,6 +62,11 @@ namespace CivDle.World.Buildings
         private readonly List<long> _evict = new List<long>();
         private readonly ChunkMeshLayer _blocks;
         private readonly BlockChunks _blockChunks;
+        private readonly BuildingRows _rows;
+        private readonly Dictionary<long, CachedReflection> _reflections = new Dictionary<long, CachedReflection>();
+        private readonly int _reach;
+        private readonly int _deepestFootprint;
+        private long _reflectionRevision = long.MinValue;
 
         private int _frame;
         private float _time;
@@ -70,10 +81,19 @@ namespace CivDle.World.Buildings
             _content = content;
             _root = root;
             _context = new BuildingDrawContext(content, atlas);
-            _maxVisualHeight = BuildingGeometry.MaxVisualHeight(content);
             _blockChunks = new BlockChunks(new BuildingBlockPainter(content));
             _blocks = new ChunkMeshLayer("Building blocks", root, SortingLayers.Objects, 0, chunkTiles: 32, maxChunks: 256, batch, materials);
+            _rows = new BuildingRows(content, _context, root, batch, materials);
+            for (int i = 0; i < content.Buildings.Count; i++)
+            {
+                var def = content.Buildings[i];
+                _reach = Math.Max(_reach, def.FootprintHeight + def.VisualHeight);
+                _deepestFootprint = Math.Max(_deepestFootprint, def.FootprintHeight);
+            }
         }
+
+        /// <summary>Upečené řádky hotových budov (testy, diagnostika).</summary>
+        internal BuildingRows Rows => _rows;
 
         /// <summary>Budovy z dálky jako síť obdélníků (testy, diagnostika).</summary>
         public ChunkMeshLayer Blocks => _blocks;
@@ -102,6 +122,7 @@ namespace CivDle.World.Buildings
             {
                 ReleaseUnseen(_player);
                 ReleaseUnseen(_foreign);
+                _rows.Hide();
                 if (individuals)
                 {
                     // Při oddálení jsou budovy pár pixelů velké: sprite ani stín
@@ -120,6 +141,11 @@ namespace CivDle.World.Buildings
 
             _blocks.Hide();
             _context.BeginFrame(simulation, _time, detailed: true);
+            if (_reflectionRevision != simulation.TerrainRevision)
+            {
+                _reflections.Clear(); // voda se změnila (terraformace) — odrazy znovu
+                _reflectionRevision = simulation.TerrainRevision;
+            }
 
             var (min, max) = camera.VisibleWorldBounds();
             int minX = (int)Math.Floor((min.X - MarginPixels) / BuildingGeometry.TileSize);
@@ -127,7 +153,12 @@ namespace CivDle.World.Buildings
             int maxX = (int)Math.Ceiling((max.X + MarginPixels) / BuildingGeometry.TileSize);
             int maxY = (int)Math.Ceiling((max.Y + MarginPixels) / BuildingGeometry.TileSize);
 
-            simulation.BuildingsIn(minX, minY, maxX, maxY + _maxVisualHeight, _visible);
+            // Řádky jižních hran, které mohou být vidět: budova pod výřezem do něj
+            // sahá tělem (půdorys + falešná výška). Hotové budovy se sbírají
+            // z celých sloupců řádků — obsah čtverce nesmí záviset na výřezu.
+            long layout = unchecked(simulation.BuildingRevision * 31 + simulation.NpcBuildings.Length) * 31 + simulation.GrandWorkStage;
+            _rows.BeginFrame(minX, maxX, minY, maxY + _reach, layout);
+            simulation.BuildingsIn(_rows.GatherMinTileX, minY - _deepestFootprint, _rows.GatherMaxTileX, maxY + _reach, _visible);
             var buildings = simulation.Buildings;
             for (int slot = 0; slot < _visible.Count; slot++)
             {
@@ -138,7 +169,21 @@ namespace CivDle.World.Buildings
                 }
 
                 ref readonly var building = ref buildings[index];
-                if (!IsVisible(building, minX, minY, maxX, maxY, out var def))
+                var def = _content.Buildings[building.DefIndex];
+                if (!IsAnimated(building, def))
+                {
+                    if (!_rows.Wants(building.Y + def.FootprintHeight - 1))
+                    {
+                        continue; // řádek se tenhle snímek nekontroluje
+                    }
+
+                    double prosperity = _context.ShowsProsperity ? simulation.ProsperityAt(building.X, building.Y) : 1.0;
+                    var appearance = BuildingPainter.Appearance(building, def, _context, prosperity, index);
+                    _rows.Add(building.X, building.Y, building.DefIndex, def, appearance, ReflectsCached(simulation, building, def));
+                    continue;
+                }
+
+                if (!IsVisible(building, minX, minY, maxX, maxY, out def))
                 {
                     continue;
                 }
@@ -160,7 +205,25 @@ namespace CivDle.World.Buildings
             for (int i = 0; i < foreign.Length; i++)
             {
                 ref readonly var building = ref foreign[i];
-                if (!IsVisible(building, minX, minY, maxX, maxY, out var def))
+                if (building.X < _rows.GatherMinTileX || building.X > _rows.GatherMaxTileX)
+                {
+                    continue;
+                }
+
+                var def = _content.Buildings[building.DefIndex];
+                if (!IsAnimated(building, def))
+                {
+                    if (!_rows.Wants(building.Y + def.FootprintHeight - 1))
+                    {
+                        continue;
+                    }
+
+                    var appearance = BuildingPainter.Appearance(building, def, _context, prosperity: 1.0, ornamentSeed: i);
+                    _rows.Add(building.X, building.Y, building.DefIndex, def, appearance, ReflectsCached(simulation, building, def));
+                    continue;
+                }
+
+                if (!IsVisible(building, minX, minY, maxX, maxY, out def))
                 {
                     continue;
                 }
@@ -170,6 +233,8 @@ namespace CivDle.World.Buildings
                 view.Present(building, building.DefIndex, def, _context, state);
             }
 
+            _rows.EndFrame();
+            _rows.PresentReflections(new Vector2Int((minX + maxX) / 2, (minY + maxY) / 2));
             ReleaseUnseen(_player);
             ReleaseUnseen(_foreign);
         }
@@ -177,6 +242,7 @@ namespace CivDle.World.Buildings
         public void Dispose()
         {
             _blocks.Dispose();
+            _rows.Dispose();
             foreach (var view in _player.Values)
             {
                 view.Destroy();
@@ -209,6 +275,46 @@ namespace CivDle.World.Buildings
             int top = building.Y - def.VisualHeight;
             int bottom = building.Y + def.FootprintHeight;
             return building.X + def.FootprintWidth >= minX && building.X <= maxX && bottom >= minY && top <= maxY;
+        }
+
+        /// <summary>
+        /// Hýbe se na budově něco, co nejde upéct? Staveniště (jeřáb, prach,
+        /// postup), balon nad kotvištěm a velké dílo zůstávají pohledy.
+        /// </summary>
+        private bool IsAnimated(in BuildingInstance building, BuildingDef def) =>
+            !building.IsComplete
+            || (building.DefIndex == _context.GrandWorkBuildingIndex && _context.GrandWorkStage > 0)
+            || (def.Scouts && def.FootprintWidth == 1);
+
+        /// <summary>
+        /// Odraz upečené budovy — spočítá se jednou pro polohu a typ, znovu až
+        /// po změně terénu (<see cref="_reflectionRevision"/>).
+        /// </summary>
+        private bool ReflectsCached(Simulation simulation, in BuildingInstance building, BuildingDef def)
+        {
+            long key = Key(building.X, building.Y);
+            if (_reflections.TryGetValue(key, out var cached) && cached.DefIndex == building.DefIndex)
+            {
+                return cached.Reflects;
+            }
+
+            bool reflects = BuildingGeometry.ReflectsOnWater(simulation, building.X, building.Y, def.FootprintWidth, def.FootprintHeight);
+            _reflections[key] = new CachedReflection(building.DefIndex, reflects);
+            return reflects;
+        }
+
+        /// <summary>Odraz zapamatovaný pro polohu (a typ, který tam stál).</summary>
+        private readonly struct CachedReflection
+        {
+            public CachedReflection(int defIndex, bool reflects)
+            {
+                DefIndex = defIndex;
+                Reflects = reflects;
+            }
+
+            public int DefIndex { get; }
+
+            public bool Reflects { get; }
         }
 
         /// <summary>

@@ -33,7 +33,7 @@ namespace CivDle.World.Buildings
     /// samostatný průchod nad všemi budovami, takže prosvítal i přes věž před
     /// ní).</para>
     /// </summary>
-    internal sealed class BuildingView
+    internal sealed class BuildingView : IBuildingCanvas
     {
         /// <summary>Vrstva tělesa budov (ProjectSetup.SortingLayers).</summary>
         public const string ObjectsLayer = SortingLayers.Objects;
@@ -41,19 +41,9 @@ namespace CivDle.World.Buildings
         /// <summary>Vrstva odrazů a stínů pod budovami.</summary>
         public const string ShadowsLayer = SortingLayers.Shadows;
 
-        private const int Inset = 2;
-        private const int ExtraMinPixels = 2 * BuildingGeometry.TileSize;
-
-        /// <summary>Jak vysoký je odraz oproti budově — na hladině se zkracuje.</summary>
-        private const float ReflectionSquash = 0.62f;
-
         private static readonly Rgba Steel = new Rgba(228, 176, 70);
         private static readonly Rgba Scaffold = new Rgba(220, 190, 120);
         private static readonly Rgba Dust = new Rgba(206, 194, 172);
-        private static readonly Rgba SnowColor = new Rgba(232, 240, 250);
-
-        /// <summary>Nádech odrazu: průsvitný a do modra (pod hladinu je vidět hůř).</summary>
-        private static readonly Color32 ReflectionTint = WorldDraw.Faded(new Rgba(120, 170, 210), 0.45f);
 
         private readonly GameObject _root;
         private readonly Transform _group;
@@ -79,6 +69,9 @@ namespace CivDle.World.Buildings
         private PixelPart[]? _balloon;
 
         private Vector2 _origin = new Vector2(float.NaN, float.NaN);
+
+        /// <summary>Počátek rodiče pro díly kreslené přes plátno (<see cref="Draw"/>).</summary>
+        private Vector2 _drawOrigin;
 
         public BuildingView(Transform parent)
         {
@@ -156,14 +149,15 @@ namespace CivDle.World.Buildings
             }
             else
             {
+                _drawOrigin = origin;
                 if (state.Reflects && state.Complete)
                 {
-                    ShowReflection(building, defIndex, bounds, context, origin);
+                    BuildingPainter.Reflection(this, building.X, defIndex, bounds, context);
                 }
 
                 if (context.ShadowsEnabled)
                 {
-                    ShowGrounding(bounds, def.FootprintWidth * def.FootprintHeight, context, origin);
+                    BuildingPainter.Grounding(this, bounds, def.FootprintWidth * def.FootprintHeight, context);
                 }
 
                 if (state.Complete)
@@ -182,53 +176,34 @@ namespace CivDle.World.Buildings
             }
         }
 
+        /// <inheritdoc />
+        public void Draw(BuildingPart part, Sprite sprite, RectI rect, Color32 color, bool flipX = false, bool flipY = false) =>
+            PartFor(part).Show(sprite, rect, color, _drawOrigin, flipX, flipY);
+
+        private PixelPart PartFor(BuildingPart part) => part switch
+        {
+            BuildingPart.Reflection => _reflection,
+            BuildingPart.Shadow => _shadow,
+            BuildingPart.SecondShadow => _secondShadow,
+            BuildingPart.Frame => _frame,
+            BuildingPart.Body => _body,
+            BuildingPart.Extra0 => _extras[0],
+            BuildingPart.Extra1 => _extras[1],
+            BuildingPart.Extra2 => _extras[2],
+            BuildingPart.SnowCap => _snowCap,
+            _ => _ornament,
+        };
+
         private void ShowBuilding(
             in BuildingInstance building, int defIndex, BuildingDef def, RectI bounds, BuildingDrawContext context,
             in BuildingState state, Vector2 origin)
         {
-            // Čím se tenhle dům liší od sousedního stejného druhu — z polohy,
-            // takže se to mezi snímky ani po zbourání souseda nemění.
-            var look = BuildingVariation.For(building.X, building.Y, building.DefIndex);
-            var tint = context.StyleTint(building.DistrictIndex,
-                BuildingVariation.Combine(ProsperityLook.Tint(state.Prosperity), look.PaletteIndex));
-
-            // Posun o pixel rozbije dokonalé řady; stín zůstává podle půdorysu.
-            // Vysoká budova přerůstá půdorys nahoru.
-            var body = new RectI(bounds.X + look.OffsetX, bounds.Y + look.OffsetY, bounds.Width, bounds.Height);
-            body = BuildingGeometry.VisualRect(body, def.VisualHeight);
-
-            var sprite = context.Body(defIndex);
-            if (sprite != null)
-            {
-                _body.Show(sprite, body, WorldDraw.ToUnity(tint), origin, look.Mirrored);
-
-                // Na pole sníh nepadá — atlas jim čepici ani nedělá.
-                var cap = context.SnowCap(defIndex);
-                if (context.Snow > 0.001f && cap != null)
-                {
-                    int capHeight = Math.Max(1, (int)MathF.Round(body.Height * RuntimeSpriteAtlas.SnowCapFraction));
-                    _snowCap.Show(cap, new RectI(body.X, body.Y, body.Width, capHeight),
-                        WorldDraw.Faded(SnowColor, context.Snow), origin, look.Mirrored);
-                }
-            }
-            else
-            {
-                _frame.Show(context.Atlas.Pixel, body, WorldDraw.Faded(Rgba.Black, 0.6f), origin);
-                _body.Show(context.Atlas.Pixel,
-                    new RectI(body.X + Inset, body.Y + Inset, body.Width - 2 * Inset, body.Height - 2 * Inset),
-                    WorldDraw.ToUnity(ProsperityLook.Modulate(def.MapColor.ToRgba(), tint)), origin);
-            }
-
-            ShowExtra(look.Extra, body, context, origin);
+            var appearance = BuildingPainter.Appearance(building, def, context, state.Prosperity, state.OrnamentSeed);
+            BuildingPainter.Building(this, defIndex, def, bounds, context, appearance);
 
             if (building.DefIndex == context.GrandWorkBuildingIndex && context.GrandWorkStage > 0)
             {
                 ShowGrandWorkGrowth(bounds, context.GrandWorkStage, context, origin);
-            }
-
-            if (context.ShowsProsperity)
-            {
-                ShowProsperityDetail(state.OrnamentSeed, state.Prosperity, bounds, context, origin);
             }
 
             // Balon nad kotvištěm opravdu létá: houpe se a stoupá — ten pohyb
@@ -236,97 +211,6 @@ namespace CivDle.World.Buildings
             if (def.Scouts && def.FootprintWidth == 1)
             {
                 ShowBalloon(building, bounds, context, origin);
-            }
-        }
-
-        /// <summary>
-        /// Odraz budovy na hladině: převrácený, nižší, průsvitný a do modra,
-        /// s vlnkou pod dva pixely (víc a odraz se od budovy utrhne).
-        /// </summary>
-        private void ShowReflection(in BuildingInstance building, int defIndex, RectI bounds, BuildingDrawContext context, Vector2 origin)
-        {
-            var sprite = context.Body(defIndex);
-            if (sprite == null)
-            {
-                return;
-            }
-
-            int sway = (int)MathF.Round(MathF.Sin(context.Time * 1.7f + building.X * 0.6f) * 1.4f);
-            int height = Math.Max(1, (int)(bounds.Height * ReflectionSquash));
-            _reflection.Show(sprite, new RectI(bounds.X + sway, bounds.Bottom, bounds.Width, height),
-                ReflectionTint, origin, flipY: true);
-        }
-
-        /// <summary>Měkká skvrna u paty jedním společným směrem světla (<see cref="SceneLight"/>).</summary>
-        private void ShowGrounding(RectI bounds, int footprintTiles, BuildingDrawContext context, Vector2 origin)
-        {
-            _shadow.Show(context.Atlas.SoftShadow, SceneLight.ShadowRect(bounds, footprintTiles),
-                WorldDraw.Faded(SceneLight.ShadowColor, SceneLight.ShadowAlpha), origin);
-            if (context.SecondShadow is { } second)
-            {
-                _secondShadow.Show(context.Atlas.SoftShadow, SceneLight.ShadowRect(bounds, footprintTiles, mirrored: true),
-                    WorldDraw.Faded(second, SceneLight.ShadowAlpha * 0.6f), origin);
-            }
-        }
-
-        /// <summary>Komín nad střechou, markýza nebo prádlo — jeden dům se tím liší od sousedního.</summary>
-        private void ShowExtra(BuildingExtra extra, RectI bounds, BuildingDrawContext context, Vector2 origin)
-        {
-            var pixel = context.Atlas.Pixel;
-            if (extra == BuildingExtra.Chimney)
-            {
-                // Komín stojí NAD střechou, takže nepřekáží ani malému domku.
-                int stack = Math.Max(2, bounds.Width / 8);
-                _extras[0].Show(pixel, new RectI(bounds.X + bounds.Width / 4, bounds.Y - stack * 2, stack, stack * 2),
-                    WorldDraw.ToUnity(new Rgba(92, 78, 68)), origin);
-                return;
-            }
-
-            // Ostatní přístavky leží na kresbě — na dlaždici o 16 px by ji jen přebily.
-            if (bounds.Width < ExtraMinPixels || bounds.Height < ExtraMinPixels)
-            {
-                return;
-            }
-
-            switch (extra)
-            {
-                case BuildingExtra.Awning:
-                    int awning = Math.Max(1, bounds.Height / 12);
-                    _extras[0].Show(pixel, new RectI(bounds.X + bounds.Width / 4, bounds.Bottom - awning * 2, bounds.Width / 2, awning),
-                        WorldDraw.ToUnity(new Rgba(196, 82, 74)), origin);
-                    break;
-
-                case BuildingExtra.Laundry:
-                    int cloth = Math.Max(1, bounds.Width / 12);
-                    int lineY = bounds.Y + bounds.Height * 2 / 3;
-                    _extras[0].Show(pixel, new RectI(bounds.X + cloth, lineY, bounds.Width - cloth * 2, 1),
-                        WorldDraw.Faded(new Rgba(210, 205, 190), 0.7f), origin);
-                    _extras[1].Show(pixel, new RectI(bounds.X + bounds.Width / 4, lineY, cloth, cloth * 2),
-                        WorldDraw.ToUnity(new Rgba(226, 226, 236)), origin);
-                    _extras[2].Show(pixel, new RectI(bounds.X + bounds.Width * 2 / 3, lineY, cloth, cloth * 2),
-                        WorldDraw.ToUnity(new Rgba(150, 190, 220)), origin);
-                    break;
-            }
-        }
-
-        /// <summary>Kvetoucí dům dostane truhlík u paty, zašlý šmouhu od kouře.</summary>
-        private void ShowProsperityDetail(int seed, double prosperity, RectI bounds, BuildingDrawContext context, Vector2 origin)
-        {
-            if (ProsperityLook.HasOrnament(prosperity))
-            {
-                int boxWidth = Math.Max(2, bounds.Width / 3);
-                int boxHeight = Math.Max(1, bounds.Height / 16);
-                _ornament.Show(context.Atlas.Pixel,
-                    new RectI(bounds.X + bounds.Width / 2 - boxWidth / 2, bounds.Bottom - boxHeight, boxWidth, boxHeight),
-                    WorldDraw.ToUnity(ProsperityLook.OrnamentColor(seed)), origin);
-                return;
-            }
-
-            if (ProsperityLook.HasGrime(prosperity))
-            {
-                _ornament.Show(context.Atlas.Pixel,
-                    new RectI(bounds.X + bounds.Width / 4, bounds.Y + 2, 1, Math.Max(2, bounds.Height / 2)),
-                    WorldDraw.Faded(new Rgba(40, 38, 34), 0.35f), origin);
             }
         }
 

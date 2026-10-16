@@ -23,8 +23,10 @@ Simulaci jen **čte** — nic do ní nezapisuje.
 | `Roads/RoadSync` | silnice zblízka (po dlaždicích) a z výšky (síť ze seznamu silnic) |
 | `Overlays/OverlaySync`, `WorldOverlays` | zóny, podmoří, sítě, čtvrti, cizí města, znečištění, hrdla, mlha; stav zapnutých překryvů |
 | `Aggregate/AggregateViewSync` | pohled z výšky: upečená hustota den/reliéf/noční záře |
-| `Buildings/BuildingSync` | budovy u kamery: dotaz na prostorový index, pool pohledů, klíč = dlaždice počátku, práh pohledu z výšky |
-| `Buildings/BuildingView` | jedna budova: tělo, stín, odraz, sníh, přístavky, prosperita, staveniště, balon, velké dílo (převod MonoGame `BuildingRenderer`) |
+| `Buildings/BuildingSync` | budovy u kamery: dotaz na prostorový index, hotové do řádků, pohyblivé do poolu pohledů (klíč = dlaždice počátku), práh pohledu z výšky |
+| `Buildings/BuildingRows` | hotové budovy upečené po řádcích dlaždic: řazení podle jižní hrany, sloupce s ořezem, otisk čtverce, kontrola po čtvrtinách, odrazy za snímek |
+| `Buildings/BuildingPainter` | kresba hotové budovy (tělo, sníh, přístavky, prosperita, stín, odraz) — jediný zdroj vzhledu pro pohled i řádek (`IBuildingCanvas`) |
+| `Buildings/BuildingView` | pohyblivá budova ve scéně: staveniště, balon, velké dílo; hotovou část kreslí přes `BuildingPainter` |
 | `Buildings/BuildingDrawContext` | stav snímku společný všem budovám, sprity předem vyhledané podle typu (bez skládání řetězců za snímek) |
 | `Buildings/PixelPart` | jeden díl pohledu — líně vzniklý `SpriteRenderer`, zapisuje jen změny |
 
