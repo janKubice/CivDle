@@ -2878,6 +2878,19 @@ public sealed partial class Simulation
     }
 
     /// <summary>
+    /// Ladicí: vyřadí budovu, jako by ji zasáhl jev (zasypání, záplava, láva) —
+    /// na náhledy vzhledu výpadku a testy kresby, bez čekání na rozvrh bouří.
+    /// Budova se sama vrátí jako po skutečném jevu.
+    /// </summary>
+    public void DebugDisable(int buildingIndex, DisableCause cause, int ticks)
+    {
+        ref var building = ref _buildings[buildingIndex];
+        building.DisabledTicks = Math.Max(building.DisabledTicks, ticks);
+        building.DisabledCause = cause;
+        MarkDisabled();
+    }
+
+    /// <summary>
     /// Ladicí: dostaví všechno rozestavěné.
     ///
     /// <para>Existuje kvůli nástrojům (snímky do obchodu, smoke běh). Kosmodrom

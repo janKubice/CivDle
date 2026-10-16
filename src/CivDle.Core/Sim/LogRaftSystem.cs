@@ -77,7 +77,22 @@ public sealed class LogRaftSystem
         }
     }
 
-    /// <summary>Klády na vodě — pro render a pro save.</summary>
+    /// <summary>Kolik míst pro klády systém má (živé i prázdné) — pro čtení po slotech.</summary>
+    public int SlotCount => _logs.Length;
+
+    /// <summary>
+    /// Kláda ve slotu <paramref name="slot"/>, je-li na vodě. Pro render, který
+    /// čte každý snímek: <see cref="Logs"/> je iterátor a alokoval by.
+    /// </summary>
+    public bool TryLogAt(int slot, out int x, out int y)
+    {
+        ref readonly var log = ref _logs[slot];
+        x = log.X;
+        y = log.Y;
+        return log.Alive;
+    }
+
+    /// <summary>Klády na vodě — pro save a testy.</summary>
     public IEnumerable<FloatingLog> Logs
     {
         get

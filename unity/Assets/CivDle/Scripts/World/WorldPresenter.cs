@@ -7,6 +7,7 @@ using CivDle.Logic.Scene;
 using CivDle.World.Aggregate;
 using CivDle.World.Buildings;
 using CivDle.World.Effects;
+using CivDle.World.Features;
 using CivDle.World.Ground;
 using CivDle.World.Labels;
 using CivDle.World.Life;
@@ -67,6 +68,7 @@ namespace CivDle.World
             Sky = new SkySync(content, simulation.Seed, Child("Sky"), _batch, materials);
             Water = new WaterShimmerSync(Child("Water"), _batch, materials);
             Life = new LifeSync(content, sprites, Child("Life"), _batch, materials, simulation.Seed);
+            Features = new FeaturesSync(content, sprites, Child("Features"), _batch, materials);
             if (labelLayer != null && loc != null)
             {
                 Labels = new LabelSync(content, loc, atlas, labelLayer);
@@ -106,6 +108,9 @@ namespace CivDle.World
 
         /// <summary>Ambientní život — provoz, kouř, ptáci, letadla (a s dalšími body F4 chodci a zvěř).</summary>
         public LifeSync Life { get; }
+
+        /// <summary>Stopa sítí na zemi, klády na řece, UFO (a další mechaniky světů).</summary>
+        public FeaturesSync Features { get; }
 
         /// <summary>Popisky světa; <c>null</c> bez vrstvy UI.</summary>
         public LabelSync? Labels { get; }
@@ -151,6 +156,7 @@ namespace CivDle.World
             Sky.Present(simulation, camera, worldDeltaTime ?? deltaTime);
             Water.Present(simulation, camera, worldDeltaTime ?? deltaTime);
             Life.Present(simulation, camera, worldDeltaTime ?? deltaTime);
+            Features.Present(simulation, camera, worldDeltaTime ?? deltaTime);
 
             Labels?.Present(simulation, camera, uiScale);
             Juice?.Present(simulation, camera, worldDeltaTime ?? deltaTime, uiScale);
@@ -169,6 +175,7 @@ namespace CivDle.World
             Sky.Dispose();
             Water.Dispose();
             Life.Dispose();
+            Features.Dispose();
             Labels?.Dispose();
             Juice?.Dispose();
             UnityObjects.Release(_root.gameObject);

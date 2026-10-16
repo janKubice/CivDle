@@ -121,6 +121,26 @@ public sealed class SkyParityTests
     }
 
     [Fact]
+    public void WorldMechanicsBreatheAndBandTheSame()
+    {
+        for (int i = -20; i < 20; i += 3)
+        {
+            foreach (float t in new[] { 0f, 2.5f, 61.3f })
+            {
+                Assert.Equal(Mono.FloraRenderer.BreathAt(i, i * 2, t), ArtScene.FloraPainter.BreathAt(i, i * 2, t));
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    var mono = Mono.CloudSeaRenderer.BandColor(i * 3.7f + t, i * 1.3f - t, layer);
+                    var art = ArtScene.CloudSeaPainter.BandColor(i * 3.7f + t, i * 1.3f - t, layer);
+                    Assert.InRange(Math.Abs(mono.R - art.R), 0, 1);
+                    Assert.InRange(Math.Abs(mono.G - art.G), 0, 1);
+                    Assert.InRange(Math.Abs(mono.B - art.B), 0, 1);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void MotesWrapTheSame()
     {
         foreach (float value in new[] { -1234.5f, -10f, 0f, 37f, 400f, 401f, 9999f })
