@@ -133,6 +133,119 @@ namespace CivDle.UI
             return button;
         }
 
+        /// <summary>Bílá (výchozí barva textu Myry) — tam, kde ji MonoGame předloha nechala.</summary>
+        protected static readonly Logic.Primitives.Rgba White = new Logic.Primitives.Rgba(255, 255, 255);
+
+        /// <summary>Světle šedá vysvětlivek (MonoGame <c>Color.LightGray</c>).</summary>
+        protected static readonly Logic.Primitives.Rgba LightGray = new Logic.Primitives.Rgba(211, 211, 211);
+
+        /// <summary>
+        /// Malé tlačítko do řady nebo karty; zhasnuté tlačítko říká „teď ne"
+        /// beze slov (nemáš na to, už je hotovo).
+        /// </summary>
+        protected Button SmallButton(VisualElement parent, string text, Action onClick, bool enabled = true, string? tooltip = null)
+        {
+            var button = UiKit.SmallButton(text, onClick, tooltip, Ui.Tooltips);
+            button.SetEnabled(enabled);
+            parent.Add(button);
+            return button;
+        }
+
+        /// <summary>
+        /// Volba „kolik úrovní jedním kliknutím" (×1, ×10, ×100, max) —
+        /// stromy Vzestupu a Odkazu mají upgrady až o padesáti úrovních.
+        /// Výběr přestaví obrazovku.
+        /// </summary>
+        protected VisualElement BatchPicker(Logic.Ui.Screens.PurchaseBatch batch)
+        {
+            var loc = Ui.Loc;
+            var row = new VisualElement();
+            row.AddToClassList("civ-picker");
+            row.Add(UiKit.Label(loc["prestige.batch"]));
+            foreach (int size in Logic.Ui.Screens.PurchaseBatch.Sizes)
+            {
+                int captured = size;
+                var button = UiKit.SmallButton(Logic.Ui.Screens.PurchaseBatch.SizeLabel(loc, size), () =>
+                {
+                    batch.Size = captured;
+                    Rebuild();
+                });
+                button.EnableInClassList("civ-selected", size == batch.Size);
+                row.Add(button);
+            }
+
+            return row;
+        }
+
+        /// <summary>Nadpis sekce v barvě akcentu (MonoGame <c>UiFactory.Accent</c>).</summary>
+        protected static Label Header(VisualElement parent, string text)
+        {
+            var label = UiKit.Label(text, "civ-line");
+            label.style.color = UiKit.Color(UiPalette.Accent);
+            label.style.marginTop = 6f;
+            parent.Add(label);
+            return label;
+        }
+
+        /// <summary>Řádek „popisek — hodnota" s pevnou šířkou popisku.</summary>
+        protected static VisualElement KeyValue(
+            VisualElement parent, string key, string value, float keyWidth = 260f, Logic.Primitives.Rgba? valueColor = null)
+        {
+            var row = Row(parent);
+            Cell(row, key, keyWidth, UiPalette.Text);
+            var label = UiKit.Label(value, "civ-line");
+            label.style.color = UiKit.Color(valueColor ?? UiPalette.TextBright);
+            row.Add(label);
+            return row;
+        }
+
+        /// <summary>Vodorovná řada prvků.</summary>
+        protected static VisualElement Row(VisualElement parent)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("civ-row");
+            parent.Add(row);
+            return row;
+        }
+
+        /// <summary>Buňka tabulky s pevnou šířkou a barvou.</summary>
+        protected static Label Cell(VisualElement row, string text, float width, Logic.Primitives.Rgba color)
+        {
+            var label = UiKit.Label(text, "civ-line");
+            label.style.width = width;
+            label.style.flexShrink = 0f;
+            label.style.color = UiKit.Color(color);
+            row.Add(label);
+            return label;
+        }
+
+        /// <summary>
+        /// Karta seznamu (dlaždice s rámečkem, <c>civ-card</c>); volitelně
+        /// vlastní barva pozadí a rámečku z palety (splněné, zamčené, akcent).
+        /// </summary>
+        protected static VisualElement Card(
+            VisualElement parent, Logic.Primitives.Rgba? background = null, Logic.Primitives.Rgba? border = null)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("civ-card");
+            if (background is { } color)
+            {
+                card.style.backgroundColor = UiKit.Color(color);
+            }
+
+            if (border is { } edge)
+            {
+                var c = UiKit.Color(edge);
+                card.style.borderTopColor = c;
+                card.style.borderBottomColor = c;
+                card.style.borderLeftColor = c;
+                card.style.borderRightColor = c;
+            }
+
+            parent.Add(card);
+            return card;
+        }
+
         /// <summary>Ukazatel pokroku (pruh) s podílem 0–1.</summary>
         protected static VisualElement ProgressBar(double fraction, float width, bool tall = true)
         {

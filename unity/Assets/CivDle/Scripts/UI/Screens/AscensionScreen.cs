@@ -15,9 +15,9 @@ namespace CivDle.UI.Screens
     /// Simulace mezitím stojí (panel nad hrou ji zastaví jako v MonoGame).
     ///
     /// <para>Po Vzestupu se panel přestaví hned (hráč dostal body a chce je
-    /// utratit) a nad něj přijde bilance běhu. Odkaz, časosběr a závěrečná
-    /// karta dema mají obrazovky až ve F5 — do té doby se nabízí jen to,
-    /// co jde otevřít.</para>
+    /// utratit) a nad něj přijde bilance běhu. Odkaz se otevírá z ukazatele
+    /// pod tlačítkem; časosběr a závěrečná karta dema mají obrazovky až
+    /// později ve F5 — do té doby se nabízí jen to, co jde otevřít.</para>
     /// </summary>
     public sealed class AscensionScreen : DialogScreen
     {
@@ -59,7 +59,7 @@ namespace CivDle.UI.Screens
             }
 
             Body.Add(AscendAction());
-            Body.Add(BatchPicker());
+            Body.Add(BatchPicker(_batch));
             Line(Body, AscensionText.Inheritance(loc, sim), center: true);
             Body.Add(LegacyTeaser());
 
@@ -161,27 +161,6 @@ namespace CivDle.UI.Screens
             return card;
         }
 
-        private VisualElement BatchPicker()
-        {
-            var loc = Ui.Loc;
-            var row = new VisualElement();
-            row.AddToClassList("civ-picker");
-            row.Add(UiKit.Label(loc["prestige.batch"]));
-            foreach (int size in PurchaseBatch.Sizes)
-            {
-                int captured = size;
-                var button = UiKit.SmallButton(PurchaseBatch.SizeLabel(loc, size), () =>
-                {
-                    _batch.Size = captured;
-                    Rebuild();
-                });
-                button.EnableInClassList("civ-selected", size == _batch.Size);
-                row.Add(button);
-            }
-
-            return row;
-        }
-
         /// <summary>
         /// Ukazatel na vrstvu nad Vzestupem — Odkaz je vidět od začátku a vždycky
         /// říká jednu další věc: kolik Vzestupů chybí, nebo že už jde zanechat.
@@ -205,6 +184,9 @@ namespace CivDle.UI.Screens
                     ? loc.Format("legacy.teaser.ready", sim.PendingLegacyPoints())
                     : loc.Format("legacy.teaser.progress", sim.LegacyProgress(), sim.LegacyRequirement()),
                 ready ? UiPalette.Good : UiPalette.Text);
+            var open = UiKit.SmallButton(loc["legacy.teaser.open"], () => Ui.Screens.Push(new LegacyScreen(Ui, sim)), null, Ui.Tooltips);
+            open.style.alignSelf = Align.Center;
+            box.Add(open);
             return box;
         }
 

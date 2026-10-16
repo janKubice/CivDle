@@ -148,7 +148,7 @@ namespace CivDle.App
             var hudContext = new HudContext(ui, simulation, _tools!, _camera, _world!.OverlayState, _speed, _guide!, services.Input, this);
             _hudScreens = new HudScreens(ui, simulation, SaveTimelapse);
             _hud = new HudController(hudContext, _hudScreens);
-            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world);
+            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer);
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
             _notifications = new GameNotifications(hudContext, _hud, _profileSync);

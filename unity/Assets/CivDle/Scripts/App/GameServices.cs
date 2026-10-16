@@ -1,6 +1,7 @@
 #nullable enable
 using CivDle.Art;
 using CivDle.Core.Content;
+using CivDle.Core.Platform;
 using CivDle.Core.Save;
 using CivDle.UI;
 using CivDle.World;
@@ -33,6 +34,10 @@ namespace CivDle.App
             Settings = new SettingsService(paths, content);
             Loc = new Localization(content.Languages, Settings.Current.Language);
             Profile = new ProfileService(paths);
+            Platform = new LocalPlatformServices(System.IO.Path.Combine(paths.ProfileDirectory, "saves", "platform.json"))
+            {
+                PlayerName = System.Environment.UserName,
+            };
             Flow = new GameFlow(this);
         }
 
@@ -73,6 +78,12 @@ namespace CivDle.App
         /// <summary>Profil hráče napříč hrami (achievementy, rekordy, přemapování kláves).</summary>
         public ProfileService Profile { get; }
 
+        /// <summary>
+        /// Platforma bez Steamu (achievementy, statistiky, žebříčky v souboru
+        /// <c>saves/platform.json</c> profilu hry). Steam přijde jako obálka ve F6.
+        /// </summary>
+        public LocalPlatformServices Platform { get; }
+
         /// <summary>Vstup za snímek (klávesnice, myš) — obnovuje ho kompoziční kořen na začátku snímku.</summary>
         public InputService Input { get; } = new InputService();
 
@@ -91,7 +102,7 @@ namespace CivDle.App
             Ui = ui;
             UiContext = new UiContext(
                 catalog, Content, Galaxy, Loc, Settings, Profile, Saves, Sprites, Atlas, Input, Flow,
-                ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo);
+                ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo, Platform);
             Flow.Attach(UiContext);
         }
 

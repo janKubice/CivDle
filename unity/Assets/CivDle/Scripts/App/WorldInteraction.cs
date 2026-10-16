@@ -33,13 +33,15 @@ namespace CivDle.App
         private readonly HudController _hud;
         private readonly HudScreens _screens;
         private readonly WorldPresenter _world;
+        private readonly PrayerTargeting _prayer;
         private readonly int _maxVisualHeight;
         private float _laserCooldown;
 
         public WorldInteraction(
             GameServices services, UiContext ui, Simulation simulation, Camera2D camera, MapTools tools,
-            HudController hud, HudScreens screens, WorldPresenter world)
+            HudController hud, HudScreens screens, WorldPresenter world, PrayerTargeting prayer)
         {
+            _prayer = prayer;
             _services = services;
             _ui = ui;
             _simulation = simulation;
@@ -70,6 +72,14 @@ namespace CivDle.App
                     _hud.CloseTopmostMenu();
                 }
 
+                return true;
+            }
+
+            // Escape napřed zruší čekající modlitbu — hráč nesmí zůstat v pasti
+            // s kurzorem, který dělá něco jiného, než čeká.
+            if (keyboard.WasPressed(GameKey.Escape) && _prayer.Cancel())
+            {
+                _hud.Toasts.Add(_ui.Loc["faith.targetCancelled"], UiPalette.TextDim);
                 return true;
             }
 
@@ -129,6 +139,14 @@ namespace CivDle.App
             {
                 CameraControl.Update(_camera, _services.Profile.Keys, typing ? NoKeys.Instance : (IKeyboardInput)_services.Input,
                     _services.Input, deltaTime, pointerOverUi);
+            }
+
+            // Modlitba čekající na cíl má přednost přede vším — hráč právě
+            // ukazuje, kam má dopadnout. Nástroj nebo laser by klik spolkl
+            // a modlitba by zmizela do prázdna.
+            if (ResolvePendingPrayer(pointerOverUi))
+            {
+                return;
             }
 
             // Nástroj si vstup buď vezme (staví, maluje, přesouvá), nebo ho pustí dál na ruční sběr.
@@ -223,6 +241,52 @@ namespace CivDle.App
                 bool felled = _world.Props.Chops.RegisterChop(tileX, tileY);
                 _world.Juice?.Effects.OnHarvest(_simulation, tileX, tileY, harvested, yield, outcome, felled);
             }
+        }
+
+        /// <summary>
+        /// Vyřídí modlitbu čekající na cíl. Vrací <c>true</c>, když si vstup
+        /// vzala — pak už ho nikdo jiný nedostane.
+        /// </summary>
+        private bool ResolvePendingPrayer(bool pointerOverUi)
+        {
+            if (!_prayer.IsActive)
+            {
+                return false;
+            }
+
+            var input = _services.Input;
+            if (input.WasRightPressed)
+            {
+                _prayer.Cancel();
+                _hud.Toasts.Add(_ui.Loc["faith.targetCancelled"], UiPalette.TextDim);
+                return true;
+            }
+
+            if (pointerOverUi || !input.WasLeftPressed)
+            {
+                return true; // cíl se pořád vybírá — klik nikam jinam nepustíme
+            }
+
+            var world = _camera.ScreenToWorld(input.MousePosition);
+            int tileX = (int)MathF.Floor(world.X / BuildingGeometry.TileSize);
+            int tileY = (int)MathF.Floor(world.Y / BuildingGeometry.TileSize);
+            string effect = _simulation.Content.Faith.Prayers[_prayer.PrayerIndex].Effect;
+            var outcome = _prayer.Resolve(_simulation, tileX, tileY);
+            if (PrayerTargeting.OutcomeToast(outcome, out string key, out var color))
+            {
+                _hud.Toasts.Add(_ui.Loc[key], color);
+            }
+
+            if (_world.Juice is { } juice)
+            {
+                float shake = juice.Effects.OnPrayer(_simulation, effect, outcome, world.X, world.Y);
+                if (shake > 0f)
+                {
+                    _camera.Shake(shake);
+                }
+            }
+
+            return true;
         }
 
         /// <summary>Orbitální paprsek: dokud hráč drží tlačítko, sbírá se pod kurzorem (a v poloměru z dat).</summary>

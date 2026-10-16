@@ -32,7 +32,11 @@ namespace CivDle.UI.Hud
 
         /// <summary>Má odbočka už obrazovku?</summary>
         public bool CanOpen(HudScreenButton button) => button is
-            HudScreenButton.Quests or HudScreenButton.Contracts or HudScreenButton.Tech or HudScreenButton.Ascend;
+            HudScreenButton.Quests or HudScreenButton.Contracts or HudScreenButton.Tech or HudScreenButton.Ascend
+            or HudScreenButton.Achievements or HudScreenButton.Leaderboards
+            or HudScreenButton.ChroniclePage or HudScreenButton.Chronicle
+            or HudScreenButton.GrandWork or HudScreenButton.Figures or HudScreenButton.Doctrines
+            or HudScreenButton.Election or HudScreenButton.Legacy;
 
         /// <summary>Nová obrazovka odbočky; <c>null</c>, když ještě není převedená.</summary>
         public IUiScreen? Create(HudScreenButton button) => button switch
@@ -41,6 +45,15 @@ namespace CivDle.UI.Hud
             HudScreenButton.Quests or HudScreenButton.Contracts => new QuestsScreen(_ui, _simulation),
             HudScreenButton.Tech => new TechScreen(_ui, _simulation),
             HudScreenButton.Ascend => new AscensionScreen(_ui, _simulation, _saveTimelapse),
+            HudScreenButton.Achievements => new AchievementsScreen(_ui, _simulation),
+            HudScreenButton.Leaderboards => new LeaderboardScreen(_ui, _simulation),
+            HudScreenButton.ChroniclePage => new ChroniclePageScreen(_ui, _simulation),
+            HudScreenButton.Chronicle => new ChronicleScreen(_ui),
+            HudScreenButton.GrandWork => new GrandWorkScreen(_ui, _simulation),
+            HudScreenButton.Figures => new FiguresScreen(_ui, _simulation),
+            HudScreenButton.Doctrines => new DoctrinesScreen(_ui, _simulation),
+            HudScreenButton.Election => new ElectionScreen(_ui, _simulation),
+            HudScreenButton.Legacy => new LegacyScreen(_ui, _simulation),
             _ => null,
         };
 

@@ -98,6 +98,16 @@ namespace CivDle.Tests.EditMode
                     () => new HowToPlayScreen(ui),
                     () => new LoadingScreen(ui, "loading.newWorld", null, _ => { }),
                     () => new ErrorScreen(ui, "title", "message", "advice", "log", null, "quit"),
+                    () => new AchievementsScreen(ui, sim),
+                    () => new LeaderboardScreen(ui, sim),
+                    () => new ChronicleScreen(ui),
+                    () => new ChroniclePageScreen(ui, sim),
+                    () => new GrandWorkScreen(ui, sim),
+                    () => new FiguresScreen(ui, sim),
+                    () => new DoctrinesScreen(ui, sim),
+                    () => new ElectionScreen(ui, sim),
+                    () => new PrayerScreen(ui, sim, (_, _) => { }),
+                    () => new LegacyScreen(ui, sim),
                 };
                 if (eventIndex >= 0)
                 {

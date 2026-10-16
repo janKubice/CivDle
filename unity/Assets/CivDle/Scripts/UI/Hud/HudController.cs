@@ -89,7 +89,7 @@ namespace CivDle.UI.Hud
             _resources = new ResourceBarView(hud, _root, _rates);
             _worldInfo = new WorldInfoView(hud, _root);
             _buildMenu = new BuildMenuView(hud, _root);
-            _toolBar = new ToolBarView(hud, _root, ToggleBuildMenu, () => _buildMenu.IsOpen);
+            _toolBar = new ToolBarView(hud, _root, ToggleBuildMenu, () => _buildMenu.IsOpen, StartPrayerTargeting);
             _screenButtons = new ScreenButtonsView(hud, _root, screens, Toggles, PressScreenButton);
             _objectivesView = new ObjectivesView(hud, _root, Objectives, Focus, SkipGuide);
             _toastsView = new ToastsView(_root, Toasts);
@@ -232,6 +232,18 @@ namespace CivDle.UI.Hud
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Modlitba čeká na ukázání cíle na mapě; další klik ji pronese.
+        /// Rozestavěná budova by cíl přebila, proto se nástroj odloží.
+        /// </summary>
+        public void StartPrayerTargeting(int prayerIndex, int strength)
+        {
+            _hud.Prayer.Start(prayerIndex, strength);
+            _hud.Tools.Clear();
+            SetBuildMenuOpen(false);
+            Toasts.Add(_hud.Ui.Loc["faith.pickTarget"], UiPalette.TextBright);
         }
 
         /// <summary>Tlačítko odbočky nebo pohledu.</summary>

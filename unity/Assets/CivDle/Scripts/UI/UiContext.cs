@@ -1,6 +1,7 @@
 #nullable enable
 using CivDle.Art;
 using CivDle.Core.Content;
+using CivDle.Core.Platform;
 using CivDle.Core.Save;
 using CivDle.Logic.Input;
 using CivDle.UI.Controls;
@@ -36,8 +37,13 @@ namespace CivDle.UI
             VisualElement hudLayer,
             VisualElement screenLayer,
             VisualElement popupLayer,
-            bool isDemo)
+            bool isDemo,
+            IPlatformServices? platform = null)
         {
+            // Bez platformy (testy): lokální rekordy v dočasném souboru —
+            // obrazovka žebříčků se tak dá sestavit i bez profilu.
+            Platform = platform ?? new LocalPlatformServices(
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "civdle-ui-platform.json"));
             Catalog = catalog;
             HomeContent = homeContent;
             Galaxy = galaxy;
@@ -58,6 +64,12 @@ namespace CivDle.UI
         }
 
         public UiCatalog Catalog { get; }
+
+        /// <summary>
+        /// Platforma: achievementy, statistiky, žebříčky (bez Steamu lokální
+        /// soubor v profilu hry — v editoru <c>editor-profile</c>).
+        /// </summary>
+        public IPlatformServices Platform { get; }
 
         /// <summary>Obsah Domoviny (menu, profil, výzvy).</summary>
         public GameContent HomeContent { get; }

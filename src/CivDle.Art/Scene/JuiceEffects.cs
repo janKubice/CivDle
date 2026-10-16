@@ -231,6 +231,74 @@ public sealed class JuiceEffects
         Bursts.SpawnBurst(worldX, worldY, UiPalette.TextBright, 16, 55f, 190f);
     }
 
+    /// <summary>
+    /// Modlitba pronesená na mapu (převod <c>ShowPrayerOutcome</c>
+    /// a <c>ShowStrikeImpact</c> z MonoGame): popisek nad místem kliku,
+    /// a když rána dopadla — i vedle — podívaná tam, kam spadla. Bez ní
+    /// vypadal i úspěšný meteorit na prázdné pláni, jako by se nestalo nic.
+    /// </summary>
+    /// <returns>Síla otřesu kamery (0 = žádný); kameru drží engine.</returns>
+    public float OnPrayer(Simulation simulation, string effect, PrayerOutcome outcome, float clickX, float clickY)
+    {
+        if (PrayerTargeting.OutcomeToast(outcome, out string key, out var color))
+        {
+            Texts.Add(clickX, clickY, _loc[key], color);
+        }
+
+        if (outcome == PrayerOutcome.Answered)
+        {
+            Bursts.SpawnBurst(clickX, clickY, UiPalette.TextBright, 20, 60f, 190f);
+        }
+
+        if (outcome is not (PrayerOutcome.Answered or PrayerOutcome.Strayed))
+        {
+            return 0f;
+        }
+
+        // Podívaná patří TAM, KAM to spadlo — u minutí jinam, než kam hráč
+        // klikl. Kráter bez výbuchu na svém místě vypadá jako chyba hry.
+        var (hitX, hitY) = simulation.LastStrikeTile;
+        float x = (hitX + 0.5f) * TileSize;
+        float y = (hitY + 0.5f) * TileSize;
+        switch (effect)
+        {
+            case "smite_meteor":
+                // Tři vrstvy: záblesk, ohnivá koule, sloup hlíny a kouře. Jedna
+                // dávka jisker vypadala jako klepnutí do země, ne kámen z vesmíru.
+                Bursts.SpawnBurst(x, y, Rgba.White, 40, 200f, 700f);
+                Bursts.SpawnBurst(x, y, UiPalette.TextBright, 80, 140f, 560f);
+                Bursts.SpawnBurst(x, y, UiPalette.Bad, 90, 90f, 430f);
+                Bursts.SpawnBurst(x, y, new Rgba(70, 60, 55), 70, 30f, 240f);
+                Bursts.SpawnBurst(x, y, UiPalette.Good, 30, 20f, 130f); // zelený spad
+                Fireworks.Burst(x, y, Seed(hitX, hitY, ++_salvos));
+                return 22f;
+
+            case "smite_flood":
+                Bursts.SpawnBurst(x, y, UiPalette.Accent, 90, 60f, 380f);
+                Bursts.SpawnBurst(x, y, UiPalette.Accent, 50, 30f, 200f);
+                return 10f;
+
+            case "smite_blight":
+                Bursts.SpawnBurst(x, y, new Rgba(150, 130, 70), 45, 30f, 200f);
+                return 0f;
+
+            case "bless_regrow":
+                Bursts.SpawnBurst(x, y, UiPalette.Good, 45, 40f, 240f);
+                return 0f;
+
+            case "bless_reveal":
+                Bursts.SpawnBurst(x, y, UiPalette.Accent, 40, 60f, 300f);
+                return 0f;
+
+            case "bless_festival":
+                Fireworks.Burst(x, y, Seed(hitX, hitY, ++_salvos));
+                return 0f;
+
+            default:
+                return 0f;
+        }
+    }
+
     private static int Seed(int x, int y, int salvo)
     {
         unchecked

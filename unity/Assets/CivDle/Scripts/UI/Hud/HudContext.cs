@@ -60,6 +60,12 @@ namespace CivDle.UI.Hud
 
         /// <summary>Akce, které umí jen herní scéna.</summary>
         public IHudHost Host { get; }
+
+        /// <summary>
+        /// Modlitba čekající na cíl na mapě: obrazovka modliteb ji založí,
+        /// klik do mapy (<c>WorldInteraction</c>) ji pronese.
+        /// </summary>
+        public PrayerTargeting Prayer { get; } = new PrayerTargeting();
     }
 
     /// <summary>

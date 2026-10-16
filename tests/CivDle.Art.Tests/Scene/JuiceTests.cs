@@ -83,6 +83,35 @@ public sealed class JuiceTests
     }
 
     [Fact]
+    public void AStrikeLandsWhereItFellWithAShake()
+    {
+        var (content, loc, sim) = World();
+        var juice = new JuiceEffects(content, loc);
+
+        // Modlitba se pronese až ve vstupní vrstvě; tady stačí, že simulace
+        // ví, kam rána dopadla. Rána nejde odepřít — vyslyšená, nebo vedle.
+        int deluge = content.Faith.Prayers.IndexOf("deluge");
+        var outcome = sim.TryPray(deluge, 1, 20, 20);
+        Assert.True(outcome is PrayerOutcome.Answered or PrayerOutcome.Strayed, outcome.ToString());
+
+        Assert.Equal(10f, juice.OnPrayer(sim, "smite_flood", outcome, 0f, 0f));
+        Assert.True(juice.Bursts.Count >= 90 + 50);
+        Assert.True(PrayerTargeting.OutcomeToast(outcome, out string key, out _));
+        Assert.Equal(loc[key], juice.Texts[0].Text);
+
+        // Meteorit má navíc ohňostroj a větší otřes.
+        var meteor = new JuiceEffects(content, loc);
+        Assert.Equal(22f, meteor.OnPrayer(sim, "smite_meteor", PrayerOutcome.Answered, 0f, 0f));
+        Assert.True(meteor.Fireworks.ShellCount > 0);
+
+        // Nevyslyšená modlitba nic nespustí — jen popisek.
+        var quiet = new JuiceEffects(content, loc);
+        Assert.Equal(0f, quiet.OnPrayer(sim, "smite_meteor", PrayerOutcome.Unanswered, 0f, 0f));
+        Assert.Equal(0, quiet.Bursts.Count);
+        Assert.Equal(1, quiet.Texts.Count);
+    }
+
+    [Fact]
     public void NewBuildingsKickUpDustButALoadedCityDoesNot()
     {
         var (content, loc, sim) = World();

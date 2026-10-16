@@ -25,13 +25,14 @@ namespace CivDle.UI.Hud
     /// <para>Jedna řada ikon, ne řádek slov; zóny a krajina bydlí v podmenu,
     /// ne každá vlastní ikonou. Které ikony v liště jsou, říká
     /// <see cref="HudButtons.ToolButtons"/>; nástroje, jejichž obrazovky ještě
-    /// nejsou převedené (šablony, modlitby — F5), se zatím nenabízejí.</para>
+    /// nejsou převedené (šablony — F5), se zatím nenabízejí.</para>
     /// </summary>
     public sealed class ToolBarView
     {
         private readonly HudContext _hud;
         private readonly Action _toggleBuildMenu;
         private readonly Func<bool> _isBuildMenuOpen;
+        private readonly Action<int, int> _startPrayer;
         private readonly VisualElement _bar;
         private readonly VisualElement _menuPanel;
         private readonly ScrollView _menuItems;
@@ -47,11 +48,13 @@ namespace CivDle.UI.Hud
         private string _festivalTip = string.Empty;
         private int _statusKey = int.MinValue;
 
-        public ToolBarView(HudContext hud, VisualElement root, Action toggleBuildMenu, Func<bool> isBuildMenuOpen)
+        /// <param name="startPrayer">Modlitba čeká na cíl na mapě (index, síla) — obrazovka modliteb se mezitím zavře.</param>
+        public ToolBarView(HudContext hud, VisualElement root, Action toggleBuildMenu, Func<bool> isBuildMenuOpen, Action<int, int> startPrayer)
         {
             _hud = hud;
             _toggleBuildMenu = toggleBuildMenu;
             _isBuildMenuOpen = isBuildMenuOpen;
+            _startPrayer = startPrayer;
             _bar = root.Q<VisualElement>("tool-bar");
             _menuPanel = root.Q<VisualElement>("tool-menu");
             _menuItems = root.Q<ScrollView>("tool-menu-items");
@@ -103,7 +106,12 @@ namespace CivDle.UI.Hud
                     HudToolButton.Zones => UiKit.ToolButton(Icon("ui.zone"), loc["hud.zones"] + '\n' + loc["tip.zones"], () => ToggleMenu(ToolMenu.Zones), tips),
                     HudToolButton.Terraform => UiKit.ToolButton(Icon("ui.terraform"), loc["hud.terraform"] + '\n' + loc["tip.terraform"], () => ToggleMenu(ToolMenu.Terraform), tips),
                     HudToolButton.Festival => FestivalButton(),
-                    _ => null, // šablony a modlitby mají obrazovky až ve F5
+
+                    // Modlitby jsou vlastní obrazovka: nesou volbu síly a čísla
+                    // (cena vs. šance), která se do lišty nevejdou.
+                    HudToolButton.Faith => UiKit.ToolButton(Icon("ui.faith"), loc["hud.faith"] + '\n' + loc["tip.faith"],
+                        () => _hud.Ui.Screens.Push(new Screens.PrayerScreen(_hud.Ui, _hud.Simulation, _startPrayer)), tips),
+                    _ => null, // šablony mají obrazovku až ve F5
                 };
 
                 if (button != null)
