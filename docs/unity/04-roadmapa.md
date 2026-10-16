@@ -483,6 +483,18 @@ neukazuje žádný sprite ve starém stylu; testy Art zelené.
 > * **Reference kresby:** `SpriteParityTests` (shoda s MonoGame) nahradil
 >   `SpriteReferenceTests` se schválenou sadou `Fixtures/sprites.tsv`,
 >   přegenerovatelnou po záměrné změně.
+> * **Rozjezd (bod 4):** `PixelCanvas.AutoShade` posunul celou knihovnu
+>   (budovy, místa, dekorace, uzly, ikony surovin, agenti, vozidla)
+>   k jednomu rukopisu — plné plochy dostávají světlo zleva shora ze
+>   sousedních stupňů své rampy. Ručně překreslené nástroji štětce:
+>   domy a chalupy, městské a řadové domy, věžáky, arkologie, dílna,
+>   nástrojárna, škola, svatyně, sklad, sýpka, tržiště, dřevorubec, pila,
+>   lom, mlýn, depo, pole, strom, kámen, chodec, ikona dřeva. Ikony
+>   rozhraní zůstávají ploché (čitelnost); zvěř má vlastní rampy srsti.
+>   Škola a svatyně v noci svítí (okna dřív nebyla zapsaná).
+> * **Ve hře:** kontrolní záběry (`LookCheckpointBTests`) s novou kresbou.
+>   Hotovo podle plánu čeká na tvoje schválení výsledku ve hře; další
+>   ruční doladění jednotlivých spritů jde kdykoli na požádání.
 
 ## F5 — Všechny obrazovky (14–18 dní) → M3
 
