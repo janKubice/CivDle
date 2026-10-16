@@ -56,8 +56,15 @@ public class FieldSpriteTests
         int y = 16;
         int at = FieldSprite.Headland; // první řádek
         var lit = canvas.At(at, y);
-        var body = canvas.At(at + 1, y);
         var shaded = canvas.At(at + 3, y);
+
+        // Tělo řádku: převládající barva uvnitř — na některé pixely padne
+        // světlý vršek rostliny (jednotlivé rostliny, docs/unity/pixel-art.md).
+        var body = Enumerable.Range(8, 16)
+            .SelectMany(row => new[] { canvas.At(at + 1, row), canvas.At(at + 2, row) })
+            .GroupBy(color => color)
+            .OrderByDescending(group => group.Count())
+            .First().Key;
 
         Assert.True(Luma(lit) > Luma(body), "bok ke slunci není světlejší než tělo řádku");
         Assert.True(Luma(shaded) < Luma(body), "odvrácený bok není tmavší než tělo řádku");

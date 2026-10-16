@@ -72,22 +72,32 @@ public static class LookPainter
 
     // ----- barvy -----
 
-    /// <summary>Barvy vzhledu i s odstíny pro světlou a stinnou stranu.</summary>
+    /// <summary>
+    /// Barvy vzhledu i s odstíny pro světlou a stinnou stranu. Barva z dat si
+    /// najde nejbližší rampu materiálu (<see cref="Materials.Nearest(Rgba, out int)"/>)
+    /// a světlo a stín jsou sousední stupně téže rampy — ne ztmavení
+    /// násobkem, které po srovnání na paletu dávalo špinavé odstíny.
+    /// </summary>
     private readonly record struct Palette(
         Rgba Wall, Rgba WallLight, Rgba WallDark,
         Rgba Roof, Rgba RoofLight, Rgba RoofDark,
-        Rgba Accent, Rgba AccentDark, Rgba Glow, Rgba Glass)
+        Rgba Accent, Rgba AccentDark, Rgba Glow, Rgba Glass,
+        Ramp WallRamp, Ramp RoofRamp)
     {
         public static Palette Of(BuildingLook look)
         {
-            var wall = ToColor(look.Wall);
-            var roof = ToColor(look.Roof);
-            var accent = ToColor(look.Accent);
+            var wall = Materials.Nearest(ToColor(look.Wall), out int w);
+            var roof = Materials.Nearest(ToColor(look.Roof), out int r);
+            var accent = Materials.Nearest(ToColor(look.Accent), out int a);
+            w = Math.Clamp(w, 1, wall.Count - 2);
+            r = Math.Clamp(r, 1, roof.Count - 2);
+            a = Math.Clamp(a, 1, accent.Count - 1);
             var glow = look.Glow is { } g ? ToColor(g) : new Rgba(255, 214, 120);
             return new Palette(
-                wall, Lighten(wall, 0.18f), Darken(wall, 0.28f),
-                roof, Lighten(roof, 0.2f), Darken(roof, 0.3f),
-                accent, Darken(accent, 0.3f), glow, new Rgba(150, 205, 225));
+                wall[w], wall[w + 1], wall[w - 1],
+                roof[r], roof[r + 1], roof[r - 1],
+                accent[a], accent[a - 1], glow, Materials.Glass.Shadow,
+                wall, roof);
         }
     }
 
@@ -206,8 +216,23 @@ public static class LookPainter
             }
         }
 
-        public void Window(float x, float y, float w, float h) =>
-            C.Window(X(x), Y(y), Math.Max(1, X(x + w) - X(x)), Math.Max(1, Y(y + h) - Y(y)), K.Glass);
+        /// <summary>
+        /// Okno: větší s rámem, příčlemi a parapetem (<see cref="PixelBrush.FramedWindow"/>),
+        /// malé jako sklo s odleskem nebe v levém horním rohu.
+        /// </summary>
+        public void Window(float x, float y, float w, float h)
+        {
+            int px = X(x), py = Y(y);
+            int pw = Math.Max(1, X(x + w) - X(x)), ph = Math.Max(1, Y(y + h) - Y(y));
+            if (pw >= 4 && ph >= 4)
+            {
+                C.FramedWindow(px, py, pw, ph, K.WallRamp);
+                return;
+            }
+
+            C.Window(px, py, pw, ph, K.Glass);
+            C.Paint(px, py, Materials.Glass.Base);
+        }
 
         public void GlowSpot(float x, float y, float w, float h) =>
             C.Window(X(x), Y(y), Math.Max(1, X(x + w) - X(x)), Math.Max(1, Y(y + h) - Y(y)), K.Glow);
@@ -216,12 +241,37 @@ public static class LookPainter
     /// <summary>Kde je tělo budovy (v jednotkách) — prvky se kreslí vůči němu.</summary>
     private readonly record struct Body(float X, float Y, float W, float H, float TopX, float TopY);
 
-    /// <summary>Stěna se světlou levou a stinnou pravou hranou.</summary>
+    /// <summary>
+    /// Stěna se světlou levou a stinnou pravou hranou, řídkou texturou omítky
+    /// (skvrny o tón světlejší a tmavší, z polohy — viz <see cref="PixelBrush.Noise"/>)
+    /// a tmavší patou u země.
+    /// </summary>
     private static void ShadedBox(Frame f, float x, float y, float w, float h, Rgba face, Rgba light, Rgba dark)
     {
         f.Rect(x, y, w, h, face);
+        int left = f.X(x), top = f.Y(y), right = f.X(x + w), bottom = f.Y(y + h);
+        for (int py = top; py < bottom; py++)
+        {
+            for (int px = left; px < right; px++)
+            {
+                uint n = PixelBrush.Noise(px, py);
+                if (n % 19 == 0)
+                {
+                    f.C.Paint(px, py, light);
+                }
+                else if (n % 23 == 0)
+                {
+                    f.C.Paint(px, py, dark);
+                }
+            }
+        }
+
         f.Rect(x, y, Math.Min(1.5f, w / 4), h, light);
         f.Rect(x + w - Math.Min(2f, w / 4), y, Math.Min(2f, w / 4), h, dark);
+        if (bottom - top >= 4)
+        {
+            f.C.PaintRect(left, bottom - 1, right - left, 1, dark);
+        }
     }
 
     private static void WindowGrid(Frame f, float x, float y, float w, float h, int columns, int rows)
@@ -253,7 +303,8 @@ public static class LookPainter
         }
         else if (look.Has("thatch_roof"))
         {
-            f.Tri(x - 2, y, x + w + 2, y, x + w / 2, y - peak, k.Roof);
+            // Došky: dva svahy bez tašek, vrstvy slámy po dvou jednotkách.
+            f.C.GableRoof(f.X(x - 2), f.X(x + w + 2) - 1, f.Y(y), f.Y(y - peak), k.RoofRamp, k.WallRamp, tiles: false);
             for (float s = y - peak + 2; s < y; s += 2)
             {
                 float half = (s - (y - peak)) / peak * (w / 2 + 2);
@@ -262,8 +313,8 @@ public static class LookPainter
         }
         else
         {
-            f.Tri(x - 2, y, x + w + 2, y, x + w / 2, y - peak, k.Roof);
-            f.Tri(x - 2, y, x + w / 2, y, x + w / 2, y - peak, k.RoofLight);
+            // Sedlová střecha: světlý levý svah, stinný pravý, řady tašek, hřeben.
+            f.C.GableRoof(f.X(x - 2), f.X(x + w + 2) - 1, f.Y(y), f.Y(y - peak), k.RoofRamp, k.WallRamp);
         }
     }
 

@@ -232,8 +232,8 @@ public sealed class SpriteCatalog
         Add("landmark.whale", SpriteSize, Whale);
 
         // Budovy.
-        Add("building.house", SpriteSize, canvas => House(canvas, new Rgba(196, 110, 66)));
-        Add("building.cottage", SpriteSize, canvas => House(canvas, new Rgba(176, 86, 74)));
+        Add("building.house", SpriteSize, canvas => House(canvas, new Rgba(196, 110, 66), Materials.RoofTile));
+        Add("building.cottage", SpriteSize, canvas => House(canvas, new Rgba(176, 86, 74), Materials.Thatch));
         Add("building.lumber_camp", SpriteSize, LumberCamp);
         Add("building.lumberyard", SpriteSize, LumberCamp);
         Add("building.tree_nursery", SpriteSize, TreeNursery);
@@ -709,16 +709,20 @@ public sealed class SpriteCatalog
         // Obrys se zapeče do obrázku, ne kreslí za běhu: obtáhnout siluetu
         // čtyřmi kresbami navíc by v husté zástavbě bylo cítit, takhle to
         // nestojí nic. Malé drobnosti se vynechají — viz OutlinedPrefixes.
+        // Selektivní obrys (docs/unity/pixel-art.md): odvrácená strana dole
+        // a vpravo ztmavne víc než strana ke světlu — tmavší odstín výplně,
+        // ne černá čára.
         if (Math.Max(width, height) >= OutlineMinSize
             && OutlinedPrefixes.Any(prefix => id.StartsWith(prefix, StringComparison.Ordinal)))
         {
-            canvas.Outline(OutlineStrength);
+            canvas.ShadeRim();
         }
 
         // Jediné místo, kde se srovnává paleta. Sprity se kreslí dál po svém;
-        // tenhle jeden řádek zajistí, že se všechny trefí do téhož nádechu —
-        // i ty, které někdo přidá zítra a na paletu vůbec nepomyslí.
-        canvas.SnapToPalette();
+        // tenhle jeden řádek zajistí, že se všechny trefí do ramp materiálů
+        // (SpritePalette) — i ty, které někdo přidá zítra a na paletu vůbec
+        // nepomyslí.
+        canvas.SnapToSpritePalette();
         Store(id, canvas.ToImage());
     }
 
@@ -882,17 +886,25 @@ public sealed class SpriteCatalog
 
     // ----- ikony surovin (24×24) -----
 
+    /// <summary>Tři naskládané klády: kůra stínovaná jako válec, čela s letokruhy.</summary>
     private static void WoodIcon(PixelCanvas c)
     {
-        // Tři naskládané klády s letokruhy.
-        var bark = new Rgba(120, 78, 44);
-        var inner = new Rgba(197, 150, 96);
-        for (int i = 0; i < 3; i++)
+        var bark = Materials.Wood;
+        var heart = Materials.Sand;
+        (int X, int Y)[] logs = { (2, 13), (10, 13), (6, 6) };
+        foreach (var (x, y) in logs)
         {
-            int y = 5 + i * 6;
-            c.FillRect(3, y, 18, 5, bark);
-            c.FillCircle(5f, y + 2.5f, 1.8f, inner);
-            c.FillCircle(19f, y + 2.5f, 1.8f, inner);
+            // Kláda zboku: horní hrana na světle, spodní ve stínu.
+            c.PaintRect(x, y, 12, 6, bark.Base);
+            c.PaintRect(x, y, 12, 1, bark.Light);
+            c.PaintRect(x, y + 4, 12, 2, bark.Shadow);
+            c.Paint(x + 3, y + 2, bark.Shadow); // suky
+            c.Paint(x + 7, y + 3, bark.Shadow);
+
+            // Čelo s letokruhy.
+            c.Dome(x + 1.5f, y + 3f, 3f, heart);
+            c.Paint(x + 1, y + 3, heart.Shadow);
+            c.Paint(x + 2, y + 2, heart.Shadow);
         }
     }
 
@@ -1282,21 +1294,60 @@ public sealed class SpriteCatalog
         c.FillRect(9, 2, 2, 3, new Rgba(96, 98, 104));
     }
 
+    /// <summary>
+    /// Strom: kmen jako válec a koruna ze shluků listí, každý stínovaný jako
+    /// kopule (světlo zleva shora). Zadní shluky napřed, přední přes ně.
+    /// </summary>
     private static void Tree(PixelCanvas c)
     {
-        c.FillRect(14, 20, 4, 11, new Rgba(96, 64, 38)); // kmen
-        c.FillCircle(16f, 14f, 9f, new Rgba(46, 104, 46));
-        c.FillCircle(11f, 12f, 6f, new Rgba(58, 124, 56));
-        c.FillCircle(21f, 12f, 6f, new Rgba(40, 96, 42));
-        c.FillCircle(16f, 8f, 6f, new Rgba(64, 138, 60));
+        c.Cylinder(14, 19, 4, 12, Materials.Wood);
+        c.Paint(13, 30, Materials.Wood.Shadow); // kořeny
+        c.Paint(18, 30, Materials.Wood.Shadow);
+        var leaves = Materials.Foliage;
+        c.Dome(21f, 13f, 6f, leaves);
+        c.Dome(11f, 13f, 6f, leaves);
+        c.Dome(16f, 16f, 7.5f, leaves);
+        c.Dome(16f, 8f, 6f, leaves);
+        LeafSpecks(c, leaves);
     }
 
+    /// <summary>Jednotlivé lístky na okraji světla — koruna není hladká koule.</summary>
+    private static void LeafSpecks(PixelCanvas c, Ramp leaves)
+    {
+        for (int y = 0; y < c.Height; y++)
+        {
+            for (int x = 0; x < c.Width; x++)
+            {
+                var here = c.At(x, y);
+                if (here.A == 0 || (here != leaves.Base && here != leaves.Light))
+                {
+                    continue;
+                }
+
+                uint n = PixelBrush.Noise(x, y);
+                if (n % 7 == 0)
+                {
+                    c.Paint(x, y, here == leaves.Light ? leaves.Highlight : leaves.Light);
+                }
+                else if (n % 9 == 0)
+                {
+                    c.Paint(x, y, leaves.Shadow);
+                }
+            }
+        }
+    }
+
+    /// <summary>Kámen: dva balvany stínované jako kopule, prasklina a mech na severní straně.</summary>
     private static void Rock(PixelCanvas c)
     {
-        c.FillCircle(12f, 22f, 8f, new Rgba(120, 123, 130));
-        c.FillCircle(20f, 20f, 7f, new Rgba(146, 149, 156));
-        c.FillCircle(16f, 24f, 8f, new Rgba(103, 106, 113));
-        c.FillCircle(19f, 17f, 3f, new Rgba(170, 173, 180)); // odlesk
+        var stone = Materials.Concrete;
+        c.Dome(20f, 20f, 7f, stone);
+        c.Dome(13f, 22f, 8.5f, stone);
+        c.Paint(11, 20, stone.Shadow); // prasklina
+        c.Paint(12, 21, stone.Shadow);
+        c.Paint(12, 22, stone.Outline);
+        c.Paint(9, 16, Materials.Foliage.Light); // mech
+        c.Paint(10, 15, Materials.Foliage.Base);
     }
 
     private static void Stump(PixelCanvas c)
@@ -2192,13 +2243,20 @@ public sealed class SpriteCatalog
 
     // ----- budovy (32×32) -----
 
-    private static void House(PixelCanvas c, Rgba wall)
+    /// <summary>
+    /// Dům a chalupa: omítnutá zeď, sedlová střecha (tašky, nebo došky bez
+    /// řad), komín za hřebenem, dveře a dvě okna s rámem.
+    /// </summary>
+    private static void House(PixelCanvas c, Rgba wall, Ramp roof)
     {
-        c.FillRect(6, 16, 20, 14, wall);
-        c.FillTriangle(4f, 16f, 28f, 16f, 16f, 5f, new Rgba(150, 60, 48)); // střecha
-        c.FillRect(14, 22, 5, 8, new Rgba(96, 64, 38)); // dveře
-        c.Window(9, 19, 4, 4, new Rgba(150, 205, 225));
-        c.Window(20, 19, 4, 4, new Rgba(150, 205, 225));
+        var walls = Materials.Nearest(wall);
+        c.Chimney(20, 6, 3, 9, Materials.Brick);
+        c.Wall(6, 17, 20, 13, walls, PixelBrush.Texture.Plaster);
+        c.Wall(5, 29, 22, 2, Materials.Concrete);
+        c.GableRoof(3, 28, 17, 5, roof, walls, tiles: roof != Materials.Thatch);
+        c.Door(14, 22, 5, 8, Materials.Wood);
+        c.FramedWindow(8, 20, 5, 5, Materials.Wood);
+        c.FramedWindow(19, 20, 5, 5, Materials.Wood);
     }
 
 
@@ -2964,13 +3022,38 @@ public sealed class SpriteCatalog
 
     // ----- agenti -----
 
+    /// <summary>
+    /// Chodec 12×12: hlava s vlasy, košile o třech tónech, paže a nohy,
+    /// stín u nohou. Světlo zleva — levá strana těla je o tón světlejší.
+    /// </summary>
     private static void Person(PixelCanvas c)
     {
         // Stín u nohou. Zvířata ho mají zapečený ve spritu, takže bez něj by
         // srnec stál v trávě a chodec vedle něj se vznášel.
         c.FillRect(3, 11, 6, 1, AgentShadow);
-        c.FillCircle(6f, 3.5f, 2.4f, new Rgba(232, 194, 160)); // hlava
-        c.FillRect(4, 5, 4, 6, new Rgba(70, 110, 180)); // tělo
+        var skin = Materials.Sand;
+        var shirt = Materials.Slate;
+        var pants = Materials.Wood;
+
+        // Nohy.
+        c.PaintRect(4, 8, 2, 3, pants.Shadow);
+        c.PaintRect(6, 8, 2, 3, pants.Outline);
+
+        // Trup a paže.
+        c.PaintRect(4, 4, 4, 5, shirt.Base);
+        c.PaintRect(4, 4, 1, 5, shirt.Light);
+        c.PaintRect(7, 4, 1, 5, shirt.Shadow);
+        c.PaintRect(3, 5, 1, 3, shirt.Light);
+        c.PaintRect(8, 5, 1, 3, shirt.Shadow);
+        c.Paint(3, 8, skin.Base); // dlaně
+        c.Paint(8, 8, skin.Shadow);
+
+        // Hlava a vlasy.
+        c.PaintRect(4, 1, 4, 3, skin.Base);
+        c.Paint(4, 2, skin.Light);
+        c.PaintRect(7, 1, 1, 3, skin.Shadow);
+        c.PaintRect(4, 0, 4, 1, pants.Shadow);
+        c.Paint(7, 1, pants.Shadow);
     }
 
     /// <summary>
@@ -3011,13 +3094,20 @@ public sealed class SpriteCatalog
         }
     }
 
+    /// <summary>Dílna: prkenná stavba, břidlicová střecha, široká vrata, kamenný komín.</summary>
     private static void Workshop(PixelCanvas c)
     {
-        c.FillRect(5, 16, 22, 14, new Rgba(160, 122, 82));
-        c.FillTriangle(3f, 16f, 29f, 16f, 16f, 7f, new Rgba(122, 90, 58));
-        c.FillRect(12, 21, 8, 9, new Rgba(92, 66, 40));  // dílenská vrata
-        c.FillRect(21, 19, 4, 4, new Rgba(150, 205, 225));
-        c.FillRect(7, 10, 3, 7, new Rgba(110, 100, 92)); // komín
+        c.Chimney(7, 8, 3, 9, Materials.Concrete);
+        c.Wall(5, 16, 22, 14, Materials.Wood, PixelBrush.Texture.Planks);
+        c.Wall(4, 29, 24, 2, Materials.Concrete);
+        c.GableRoof(3, 28, 16, 7, Materials.Slate, Materials.Wood);
+
+        // Dílenská vrata: tmavý otvor, dvě křídla z prken, příčné prkno.
+        c.PaintRect(11, 20, 9, 10, Materials.Wood.Outline);
+        c.Wall(12, 21, 3, 9, Materials.Wood, PixelBrush.Texture.Planks);
+        c.Wall(16, 21, 3, 9, Materials.Wood, PixelBrush.Texture.Planks);
+        c.PaintRect(12, 24, 7, 1, Materials.Wood.Light);
+        c.FramedWindow(21, 19, 4, 4, Materials.Wood);
     }
 
     private static void CharcoalKiln(PixelCanvas c)
@@ -3054,14 +3144,23 @@ public sealed class SpriteCatalog
     {
         int height = 6 + floors * 6;
         int top = 30 - height;
-        c.FillRect(7, top, 18, height, wall);
-        c.FillTriangle(5f, top, 27f, top, 16f, top - 6f, new Rgba(126, 62, 54));
-        c.FillRect(14, 24, 5, 6, new Rgba(88, 60, 38)); // dveře
+        var walls = Materials.Nearest(wall);
+        c.Wall(7, top, 18, height, walls, PixelBrush.Texture.Brick);
+        c.Wall(6, 29, 20, 2, Materials.Concrete);
+
+        // Římsa pod každým patrem — z ní se čte, že dům má patra.
+        for (int f = 1; f < floors; f++)
+        {
+            c.PaintRect(7, top + f * 6 + 1, 18, 1, Materials.Plaster.Light);
+        }
+
+        c.GableRoof(5, 26, top, top - 6, Materials.RoofTile, walls);
+        c.Door(14, 24, 5, 6, Materials.Wood);
         for (int f = 0; f < floors; f++)
         {
-            int y = top + 3 + f * 6;
-            c.FillRect(9, y, 4, 4, new Rgba(150, 205, 225));
-            c.FillRect(19, y, 4, 4, new Rgba(150, 205, 225));
+            int y = top + 2 + f * 6;
+            c.FramedWindow(9, y, 4, 4, Materials.Plaster);
+            c.FramedWindow(19, y, 4, 4, Materials.Plaster);
         }
     }
 
@@ -3316,38 +3415,32 @@ public sealed class SpriteCatalog
     /// <para>Světlo zleva shora jako všude jinde: levá stěna je světlejší,
     /// pravá ustupuje do stínu. Bez toho by věž byla plochý obdélník s okny.</para>
     /// </summary>
+    /// <summary>
+    /// Výšková budova: tělo ve světle zleva, okna po patrech s odleskem nebe,
+    /// atika, technika na střeše a širší podnož s prosklenou halou.
+    /// </summary>
     private static void TallTower(PixelCanvas c, Rgba wall, int floors)
     {
         int w = c.Width;
         int h = c.Height;
         int margin = Math.Max(1, w / 8);
         int bodyWidth = w - 2 * margin;
-        int top = Math.Max(1, h / 12);
+        int top = Math.Max(3, h / 12);
         int baseHeight = Math.Max(2, h / 14);
         int bodyBottom = h - baseHeight;
+        var walls = Materials.Nearest(wall);
 
-        var lit = Shade(wall, 1.12f);
-        var shade = Shade(wall, 0.78f);
+        // Tělo: světlá levá třetina, stinná pravá čtvrtina — z toho je hrana.
+        c.Wall(margin, top, bodyWidth, bodyBottom - top, walls);
+        int lit = Math.Max(1, bodyWidth / 3);
+        int shaded = Math.Max(1, bodyWidth / 4);
+        c.PaintRect(margin + 1, top, lit - 1, bodyBottom - top, walls.Light);
+        c.PaintRect(margin + bodyWidth - shaded, top, shaded, bodyBottom - top, walls.Shadow);
 
-        // Tělo, a přes ně světlá levá a tmavá pravá třetina — z toho je hrana.
-        c.FillRect(margin, top, bodyWidth, bodyBottom - top, wall);
-        c.FillRect(margin, top, Math.Max(1, bodyWidth / 3), bodyBottom - top, lit);
-        c.FillRect(margin + bodyWidth - Math.Max(1, bodyWidth / 4), top,
-            Math.Max(1, bodyWidth / 4), bodyBottom - top, shade);
-
-        // Atika: světlá čára na okraji střechy. Bez ní střecha splývá se stěnou.
-        c.FillRect(margin - 1, top - 1, bodyWidth + 2, 2, Shade(wall, 1.3f));
-
-        // Podnož je širší a tmavší — dům tím dosedne na zem.
-        c.FillRect(Math.Max(0, margin - 2), bodyBottom, bodyWidth + 4, baseHeight, Shade(wall, 0.62f));
-
-        // Okna po patrech. Rozteč se dopočítá z počtu pater, takže sedí na
-        // jakkoli vysoké plátno.
+        // Okna po patrech: sklo ve stínu, horní pixel chytá nebe.
+        var glass = Materials.Glass;
         int usable = bodyBottom - top - 3;
         int step = Math.Max(2, usable / Math.Max(1, floors));
-        var glass = new Rgba(92, 110, 134);
-        var lightUp = new Rgba(214, 196, 132);
-
         for (int floor = 0; floor < floors; floor++)
         {
             int y = top + 2 + floor * step;
@@ -3356,16 +3449,38 @@ public sealed class SpriteCatalog
                 break;
             }
 
+            int windowHeight = Math.Max(1, step - 1);
             for (int x = margin + 1; x < margin + bodyWidth - 1; x += 3)
             {
-                // Pár oken svítí. Tichá pravidelnost vypadá jako mřížka, ne dům.
-                bool onFire = ((x * 7 + floor * 13) % 5) == 0;
-                c.Window(x, y, 2, Math.Max(1, step - 1), onFire ? lightUp : glass);
+                c.Window(x, y, 2, windowHeight, glass.Shadow);
+                c.Paint(x, y, (x + floor) % 4 == 0 ? glass.Highlight : glass.Base);
+            }
+
+            // Římsa mezi patry — pásy dělají z hranolu dům.
+            if (windowHeight >= 2 && y + windowHeight < bodyBottom)
+            {
+                c.PaintRect(margin + 1, y + windowHeight, bodyWidth - 2, 1, walls.Shadow);
             }
         }
+
+        // Atika a technika na střeše (u vyšších věží anténa).
+        c.FlatRoof(margin - 1, top - 2, bodyWidth + 2, 2, Materials.Concrete);
+        if (bodyWidth >= 10)
+        {
+            c.Wall(margin + 2, top - 4, bodyWidth / 3, 2, Materials.Metal);
+            if (h >= 48)
+            {
+                c.PaintRect(margin + bodyWidth - 4, top - 9, 1, 7, Materials.Metal.Light);
+                c.Paint(margin + bodyWidth - 4, top - 10, Materials.RoofTile.Highlight); // výstražné světlo
+            }
+        }
+
+        // Podnož je širší a tmavší — dům dosedne na zem; uprostřed prosklená hala.
+        c.Wall(Math.Max(0, margin - 2), bodyBottom, bodyWidth + 4, baseHeight, Materials.Concrete);
+        int lobby = Math.Max(2, bodyWidth / 3);
+        c.Window(margin + (bodyWidth - lobby) / 2, bodyBottom, lobby, Math.Max(1, baseHeight - 1), glass.Shadow);
     }
 
-    /// <summary>Tatáž barva světlejší nebo tmavší. Násobení drží odstín, míchání s bílou ho vybledne.</summary>
     private static Rgba Shade(Rgba color, float factor) => new(
         Math.Clamp((int)(color.R * factor), 0, 255),
         Math.Clamp((int)(color.G * factor), 0, 255),
@@ -3389,23 +3504,45 @@ public sealed class SpriteCatalog
     }
 
     /// <summary>Arkologie: stupňovitá pyramida se zelenými terasami.</summary>
+    /// <summary>
+    /// Arkologie: stupňovitá hora z betonu a skla. Každá terasa má světlou
+    /// levou a stinnou pravou polovinu (světlo zleva shora), na hraně zeleň
+    /// se stromky a pod ní pás oken. Nahoře skleněná kopule.
+    /// </summary>
     private static void Arcology(PixelCanvas c)
     {
-        c.FillTriangle(2f, 62f, 62f, 62f, 32f, 4f, new Rgba(150, 158, 168));
-        c.FillTriangle(10f, 62f, 54f, 62f, 32f, 12f, new Rgba(168, 176, 186));
-
-        // Terasy se zelení a pásem oken pod každou — soběstačné město v domě.
+        var concrete = Materials.Concrete;
+        var glass = Materials.Glass;
+        var leaves = Materials.Foliage;
+        c.Wall(2, 59, 60, 4, concrete);
         for (int i = 0; i < 7; i++)
         {
-            int y = 56 - i * 7;
-            int half = 26 - i * 3;
-            c.FillRect(32 - half, y, half * 2, 3, new Rgba(90, 170, 110));
-            c.FillRect(32 - half + 2, y + 3, half * 2 - 4, 2, new Rgba(196, 216, 236));
+            int y = 52 - i * 7;
+            int half = 28 - i * 3;
+            int left = 32 - half;
+
+            // Stěna stupně: levá polovina na světle, pravá ve stínu.
+            c.PaintRect(left, y, half, 7, concrete.Light);
+            c.PaintRect(32, y, half, 7, concrete.Base);
+            c.PaintRect(32 + half - 2, y, 2, 7, concrete.Shadow);
+
+            // Pás oken.
+            for (int x = left + 2; x < 32 + half - 2; x += 3)
+            {
+                c.Window(x, y + 3, 2, 2, glass.Shadow);
+                c.Paint(x, y + 3, glass.Base);
+            }
+
+            // Terasa se zelení a stromky po okraji.
+            c.PaintRect(left, y, half * 2, 2, leaves.Base);
+            c.PaintRect(left, y, half, 1, leaves.Light);
+            for (int x = left + 3; x < 32 + half - 3; x += 7)
+            {
+                c.Dome(x + 0.5f, y - 0.5f, 2f, leaves);
+            }
         }
 
-        c.FillCircle(32f, 8f, 5f, new Rgba(180, 230, 255));
-        c.FillCircle(32f, 8f, 2.4f, new Rgba(240, 250, 255));
-        c.FillRect(2, 60, 60, 3, new Rgba(112, 118, 128)); // podnož
+        c.Dome(32f, 7f, 5.5f, glass);
     }
 
     // ----- voda a doprava -----

@@ -104,6 +104,36 @@ public static class FieldSprite
                 c.FillRect(start, at + thickness - 1, length, 1, cropDark);
                 c.FillRect(start, at + thickness, length, 1, soilDark);
             }
+
+            // Jednotlivé rostliny: světlý vršek u každé druhé, kousek vedle
+            // osy řádku. Z pruhu koberce je řádek z rostlin (docs/unity/pixel-art.md).
+            if (thickness >= 3)
+            {
+                for (int plant = start + 1; plant < start + length - 1; plant += 2)
+                {
+                    int offset = 1 + (int)(Hash(row, plant, seed + 5) % (uint)(thickness - 2));
+                    if (vertical)
+                    {
+                        c.Paint(at + offset, plant, cropLight);
+                    }
+                    else
+                    {
+                        c.Paint(plant, at + offset, cropLight);
+                    }
+                }
+            }
+        }
+
+        // Hroudy v úvrati: hlína není natřená plocha.
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                if (c.At(x, y) == soilLight && Hash(x, y, seed + 9) % 7 == 0)
+                {
+                    c.Paint(x, y, soil);
+                }
+            }
         }
     }
 

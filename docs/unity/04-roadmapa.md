@@ -464,6 +464,26 @@ mody), takže vznikat musí za běhu. Zlepšuje se malíř, ne data.
 **Hotovo, když:** schválíš ukázku i výsledek ve hře; Galerie spritů
 neukazuje žádný sprite ve starém stylu; testy Art zelené.
 
+> **Průběh F4b (16. 10. 2026)**
+>
+> * **Stylová příručka** `docs/unity/pixel-art.md` (bod 1): světlo zleva
+>   shora, rampy materiálů s posunem odstínu, selektivní obrys, textury,
+>   okna s rámem a odleskem.
+> * **Paleta ramp** `SpritePalette` + `Materials` (16 materiálů po 4–6
+>   stupních). Sprity se na konci srovnávají na ni; terén zůstává na
+>   `GamePalette`, aby se nerozešel s MonoGame. Zvěř ověřuje rampy srsti
+>   proti nové paletě.
+> * **Nástroje** `PixelBrush` (bod 2): zeď s texturou (omítka, cihla,
+>   kvádr, prkna, srub, plech), sedlová a plochá střecha, okno, dveře,
+>   komín, válec, kopule, selektivní obrys. `LookPainter` je používá ve
+>   společných pomocnících, takže se zlepšily všechny vzhledy z dat
+>   (body B, C, D, kolonie) naráz.
+> * **Ukázka kontrolního bodu C** (bod 3): `SpritePreview` (Art.Tests)
+>   vykreslí 12 spritů ve dne i v noci a galerii všech spritů do PNG.
+> * **Reference kresby:** `SpriteParityTests` (shoda s MonoGame) nahradil
+>   `SpriteReferenceTests` se schválenou sadou `Fixtures/sprites.tsv`,
+>   přegenerovatelnou po záměrné změně.
+
 ## F5 — Všechny obrazovky (14–18 dní) → M3
 
 | Skupina | Obrazovky |

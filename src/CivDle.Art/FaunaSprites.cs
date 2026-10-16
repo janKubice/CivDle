@@ -159,9 +159,9 @@ public static class FaunaSprites
         /// <summary>
         /// Rampa z jedné barvy druhu, aby se barva držela dat.
         ///
-        /// <para>Rampa se <b>ověřuje proti paletě</b>, neodhaduje se z jasu.
-        /// Paleta hry má dvaatřicet barev, takže dva tóny vzdálené o desetinu
-        /// po srovnání splynou v jeden — a ze zvířete je jednolitá skvrna bez
+        /// <para>Rampa se <b>ověřuje proti paletě spritů</b> (<see cref="SpritePalette"/>),
+        /// neodhaduje se z jasu. Paleta má jen pár stupňů na materiál, takže
+        /// dva tóny vzdálené o desetinu po srovnání splynou v jeden — a ze zvířete je jednolitá skvrna bez
         /// nohou. Práh na jasu tohle neuhlídá: přímorožec má součet složek 597
         /// a při hranici 600 spadl mezi světlá zvířata právě o tři body.
         /// Tady se místo hádání zkusí, jestli je odstín po srovnání opravdu
@@ -200,11 +200,11 @@ public static class FaunaSprites
         /// </summary>
         private static Rgba? Lighter(Rgba source, Rgba against)
         {
-            var reference = GamePalette.Snap(against);
+            var reference = SpritePalette.Snap(against);
             for (int i = 1; i <= 8; i++)
             {
                 var candidate = Mix(source, Rgba.White, 0.16f + (i * 0.045f));
-                if (GamePalette.Snap(candidate) != reference)
+                if (SpritePalette.Snap(candidate) != reference)
                 {
                     return candidate;
                 }
@@ -220,11 +220,11 @@ public static class FaunaSprites
         /// </summary>
         private static Rgba? Darker(Rgba source, Rgba against, float from, float to)
         {
-            var reference = GamePalette.Snap(against);
+            var reference = SpritePalette.Snap(against);
             for (int i = 0; i <= 8; i++)
             {
                 var candidate = Scale(source, from + ((to - from) * i / 8f));
-                if (GamePalette.Snap(candidate) != reference)
+                if (SpritePalette.Snap(candidate) != reference)
                 {
                     return candidate;
                 }

@@ -6,27 +6,34 @@ using Xunit;
 namespace CivDle.Art.Tests;
 
 /// <summary>
-/// Přenesená kresba maluje <b>bit po bitu</b> totéž co MonoGame verze
-/// (docs/unity/04-roadmapa.md, F1 — „výstup malířů je stejný").
+/// Kresba spritů se nemění potichu: každý sprite odpovídá schválené
+/// referenci <c>Fixtures/sprites.tsv</c> — id, rozměr, otisk pixelů,
+/// „leží na zemi", počet oken.
 ///
-/// <para>Reference <c>Fixtures/monogame-sprites.tsv</c> vznikla z MonoGame hry
-/// přepínačem <c>--dump-sprites</c>: id, rozměr, otisk pixelů, „leží na zemi",
-/// počet oken. Tenhle test postaví <see cref="SpriteCatalog"/> nad stejnými daty
-/// (Domovina + obsah všech kolonií + ikony planet) a porovná.</para>
+/// <para><b>Historie:</b> do F4b to byla shoda s MonoGame verzí bit po bitu
+/// (reference z <c>--dump-sprites</c>). Ve fázi F4b (docs/unity/pixel-art.md)
+/// se kresba záměrně zlepšila a reference je teď schválená nová sada.</para>
 ///
-/// <para>Až se ve fázi F4b kresba záměrně zlepší, reference se nahradí novou
-/// schválenou sadou — do té doby je každý rozdíl chyba převodu.</para>
+/// <para><b>Záměrná změna kresby:</b> přegenerovat referenci
+/// (<c>UPDATE_SPRITE_REFERENCE=1 dotnet test --filter SpriteReferenceTests</c>),
+/// prohlédnout náhled (<see cref="SpritePreview"/>) a změnu reference
+/// commitnout s kresbou — v diffu je vidět, které sprity se změnily.</para>
 /// </summary>
-public sealed class SpriteParityTests
+public sealed class SpriteReferenceTests
 {
     private static readonly string DataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
 
     [Fact]
-    public void EverySpriteMatchesTheMonoGameReference()
+    public void EverySpriteMatchesTheApprovedReference()
     {
-        var reference = LoadReference();
         var catalog = BuildCatalog();
+        if (Environment.GetEnvironmentVariable("UPDATE_SPRITE_REFERENCE") == "1")
+        {
+            WriteReference(catalog);
+            return;
+        }
 
+        var reference = LoadReference();
         var mismatches = new List<string>();
         foreach (var (id, expected) in reference)
         {
@@ -50,7 +57,8 @@ public sealed class SpriteParityTests
         }
 
         Assert.True(mismatches.Count == 0,
-            $"{mismatches.Count} spritů se liší od MonoGame verze:\n" + string.Join("\n", mismatches.Take(40)));
+            $"{mismatches.Count} spritů se liší od schválené reference (záměrná změna? UPDATE_SPRITE_REFERENCE=1):\n"
+            + string.Join("\n", mismatches.Take(40)));
     }
 
     [Fact]
@@ -78,10 +86,19 @@ public sealed class SpriteParityTests
         CultureInfo.InvariantCulture,
         $"{image.Width}x{image.Height}\t{image.Fingerprint():x16}\t{(image.IsFlat ? 1 : 0)}\t{image.Windows.Count}");
 
+    /// <summary>Zapíše referenci do zdrojové složky testů (ne do výstupu buildu).</summary>
+    private static void WriteReference(SpriteCatalog catalog)
+    {
+        string source = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "sprites.tsv"));
+        var lines = catalog.Ids.OrderBy(id => id, StringComparer.Ordinal)
+            .Select(id => $"{id}\t{Describe(catalog.Get(id)!)}");
+        File.WriteAllLines(source, lines);
+    }
+
     private static Dictionary<string, string> LoadReference()
     {
         var reference = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (string line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "monogame-sprites.tsv")))
+        foreach (string line in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "sprites.tsv")))
         {
             if (line.Length == 0)
             {
