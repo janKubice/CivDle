@@ -425,8 +425,14 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 >   Referenční město v noci (22 500 budov, 1920×1080): synchronizace
 >   0,5–2,0 ms a render 0,6–1,1 ms na všech přiblíženích (dřív až 22 ms).
 >   Špičky do ~7 ms jsou první snímky po změně přiblížení (pečení).
-> * **Zbývá:** kontrolní bod vzhledu B (bod 9 — sada záběrů čeká na
->   schválení).
+> * **Kontrolní bod B (bod 9) — sada čeká na schválení.** Unity strana:
+>   `LookCheckpointBTests` (ruční, `dist/unity/logs/look-b/`). MonoGame
+>   strana: `CivDle.exe --look <složka>` (`LookCheckpointDirector`) nafotí
+>   tytéž scény — stejné archivní město, kolonie se stejným seedem, stejná
+>   kamera a denní doba. Profil se v tom režimu přesměruje do dočasné složky
+>   (`CIVDLE_PROFILE_DIR`), archiv se jen čte. MonoGame fotí svou scénou pro
+>   fotky (`WorldScene`), která nikdy nekreslila stromy, lidi, provoz ani
+>   počasí — lesy na koloniích proto vidí jen Unity strana.
 
 ## F4b — Lepší pixel art (8–12 dní)
 

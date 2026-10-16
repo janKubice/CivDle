@@ -34,6 +34,7 @@ public sealed class CivDleGame : Game
     private readonly ProfileStore _profileStore;
     private readonly CaptureDirector? _capture;
     private readonly string? _capsuleDirectory;
+    private readonly string? _lookDirectory;
 
     /// <summary>Natáčí se druhá sada podkladů a snímků?</summary>
     private readonly bool _secondSet;
@@ -102,8 +103,10 @@ public sealed class CivDleGame : Game
         bool perf = false,
         GalaxyContent? galaxy = null,
         bool secondSet = false,
-        string? spriteDump = null)
+        string? spriteDump = null,
+        string? lookDirectory = null)
     {
+        _lookDirectory = lookDirectory;
         _secondSet = secondSet;
         _spriteDump = spriteDump;
         _content = content;
@@ -241,7 +244,7 @@ public sealed class CivDleGame : Game
         // Obchod je anglicky: snímky do Steamu musí být v jazyce, kterému rozumí
         // každý, kdo si stránku otevře — ne v tom, který má vývojář nastavený.
         bool storeMode = _capture is not null || _capsuleDirectory is not null
-            || _trailer is not null || _smoke || _perf;
+            || _trailer is not null || _smoke || _perf || _lookDirectory is not null;
         var localization = new Localization(content.Languages, storeMode ? "en" : Settings.Language);
         var saves = new SaveStore(Path.Combine(GetProfileDirectory(), "saves", "save.civdle"));
 
@@ -271,6 +274,15 @@ public sealed class CivDleGame : Game
         if (_steam is not null)
         {
             screens.Friends.LoadOnce(new Platform.SteamFriendsSource(platform), GraphicsDevice);
+        }
+
+        if (_lookDirectory is not null)
+        {
+            // Záběry kontrolního bodu vzhledu: tytéž scény jako Unity test
+            // (LookCheckpointBTests), aby šly položit vedle sebe.
+            new LookCheckpointDirector(_lookDirectory).RenderAll(screens, content, _galaxy);
+            Exit();
+            return;
         }
 
         if (_capsuleDirectory is not null)
@@ -436,8 +448,21 @@ public sealed class CivDleGame : Game
     /// <summary>
     /// Složka profilu hry (nastavení, savy). Internal, protože sem míří i
     /// crash.log — vedle exe nemusí být právo zápisu, ve Steamu obzvlášť.
+    ///
+    /// <para>Proměnná <see cref="ProfileOverrideVariable"/> ji přesměruje:
+    /// nástrojové běhy (srovnávací záběry) tak nikdy nezapíšou do profilu
+    /// hráče — ani nastavení, ani achievement, ani crash.log.</para>
     /// </summary>
-    internal static string GetProfileDirectory() => Path.Combine(
+    internal static string GetProfileDirectory() =>
+        Environment.GetEnvironmentVariable(ProfileOverrideVariable) is { Length: > 0 } custom
+            ? custom
+            : PlayerProfileDirectory();
+
+    /// <summary>Proměnná prostředí se složkou profilu místo skutečného profilu hráče.</summary>
+    internal const string ProfileOverrideVariable = "CIVDLE_PROFILE_DIR";
+
+    /// <summary>Skutečný profil hráče (<c>%APPDATA%\CivDle</c>) bez ohledu na přesměrování.</summary>
+    internal static string PlayerProfileDirectory() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "CivDle");
 }

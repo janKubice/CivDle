@@ -14,7 +14,8 @@ bool automated = args.Contains("--smoke")
     || args.Contains("--capture")
     || args.Contains("--capsules")
     || args.Contains("--trailer")
-    || args.Contains("--dump-sprites");
+    || args.Contains("--dump-sprites")
+    || args.Contains("--look");
 
 try
 {
@@ -58,6 +59,22 @@ try
         spriteDump = args[dumpFlag + 1];
     }
 
+    // --look <složka>: záběry kontrolního bodu vzhledu (MonoGame vedle Unity,
+    // viz Capture/LookCheckpointDirector). Profil se přesměruje do dočasné
+    // složky, pokud ho volající nepřesměroval sám — srovnávací běh nesmí
+    // zapsat nic do profilu hráče. Archivní město se z něj jen čte.
+    string? lookDirectory = null;
+    int lookFlag = Array.IndexOf(args, "--look");
+    if (lookFlag >= 0 && lookFlag + 1 < args.Length)
+    {
+        lookDirectory = args[lookFlag + 1];
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(CivDleGame.ProfileOverrideVariable)))
+        {
+            Environment.SetEnvironmentVariable(
+                CivDleGame.ProfileOverrideVariable, Path.Combine(Path.GetTempPath(), "civdle-look-profile"));
+        }
+    }
+
     // Obsah se načítá TADY, ne až v LoadContent hry. Rozdíl je vidět jen když
     // jsou data rozbitá: dřív se chyba objevila ve chvíli, kdy okno už
     // existovalo, chybový dialog mu vzal fokus a MonoGame spadl podruhé
@@ -91,7 +108,7 @@ try
     var galaxy = new GalaxyContent(Path.Combine(AppContext.BaseDirectory, "data"), mods, content);
 
     using var game = new CivDleGame(
-        content, captureDirectory, capsuleDirectory, trailerDirectory, trailerPreview, smoke, perf, galaxy, secondSet, spriteDump);
+        content, captureDirectory, capsuleDirectory, trailerDirectory, trailerPreview, smoke, perf, galaxy, secondSet, spriteDump, lookDirectory);
     game.Run();
     return 0;
 }
