@@ -58,6 +58,9 @@ namespace CivDle.App
         private ContentDirector? _director;
         private IntroFlight? _intro;
 
+        /// <summary>Cheaty na natáčení (ladicí menu); vlastnost relace, ne savu.</summary>
+        private readonly CheatMode _cheats = new CheatMode();
+
         /// <summary>Průlet nad město po otevření brány / sjednocení galaxie; pak závěrečná sekvence.</summary>
         private IntroFlight? _gateFlight;
 
@@ -154,7 +157,7 @@ namespace CivDle.App
             var hudContext = new HudContext(ui, simulation, _tools!, _camera, _world!.OverlayState, _speed, _guide!, services.Input, this, launch.Session);
             _hudScreens = new HudScreens(ui, simulation, _camera, SaveTimelapse, launch.Session);
             _hud = new HudController(hudContext, _hudScreens);
-            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer);
+            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer, _cheats, launch.Session);
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
             _notifications = new GameNotifications(hudContext, _hud, _profileSync);
@@ -259,6 +262,7 @@ namespace CivDle.App
 
                 _runner.Speed = _speed.IsPaused ? 0 : _speed.Multiplier;
                 _runner.Advance(dt);
+                _cheats.Apply(simulation, _speed.IsPaused ? 0.0 : dt); // v pauze se nic nedosypává
                 UpdateDirector(dt);
                 UpdateGuide(dt);
             }

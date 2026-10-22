@@ -116,6 +116,26 @@ namespace CivDle.Tests.EditMode
                     () => new PoliciesScreen(ui, sim),
                     () => new OrbitScreen(ui, sim),
                     () => new ScenariosScreen(ui),
+                    () => new ControlsScreen(ui),
+                    () =>
+                    {
+                        var controls = new ControlsScreen(ui);
+                        controls.Listen(GameAction.OpenTech);
+                        return controls;
+                    },
+                    () => new OnlineStatusScreen(ui),
+                    () =>
+                    {
+                        // Ladicí menu: každá páka, která neotevírá okno, se zmáčkne a nespadne.
+                        var debug = new DebugScreen(ui, sim, new Camera2D(), new CheatMode(), () => { });
+                        ui.Screens.Push(debug);
+                        debug.PullEveryLever();
+                        Assert.IsNotEmpty(debug.Status, "poslední páka něco ohlásila");
+                        return debug;
+                    },
+                    () => new ModManagerScreen(ui),
+                    () => new ModEditorScreen(ui),
+                    () => new SpriteEditorScreen(ui, Path.Combine(Path.GetTempPath(), $"civdle-sprite-{Guid.NewGuid():N}.png")),
                     () => new NewGamePlusScreen(ui, sim),
                     () => new ArchiveScreen(ui),
                     () => new DemoFinaleScreen(ui, content, RunSummary.None),
@@ -269,6 +289,65 @@ namespace CivDle.Tests.EditMode
                     }
                 });
                 Assert.IsEmpty(untranslated, $"{screen.GetType().Name}: {string.Join(", ", untranslated)}");
+            }
+        }
+
+        /// <summary>
+        /// Obdoba MonoGame <c>FeatureReachabilityTests</c> pro rozhraní: každá
+        /// odbočka HUD vede na obrazovku, která se otevře bez chybějícího
+        /// textu. Tlačítko, za kterým nic není, by slibovalo mechaniku,
+        /// ke které se hráč nedostane.
+        /// </summary>
+        [Test]
+        public void EveryHudButtonLeadsToAScreen()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                var sim = Town(content);
+                string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
+                string presetId = content.WorldGen.Presets[content.WorldGen.DefaultPresetIndex].Id;
+                var session = Core.Galaxy.GalaxySession.Resume(ui.Galaxy, new LoadedSave(sim, new SaveMetadata(1, sizeId, presetId, DateTime.UtcNow), null));
+                sim.DebugBuildNearCity(content.Buildings.IndexOf("star_gate"));
+                session.State.Refresh(sim);
+                var screens = new HudScreens(ui, sim, new Camera2D(), null, session);
+                foreach (Logic.Ui.Hud.HudScreenButton button in Enum.GetValues(typeof(Logic.Ui.Hud.HudScreenButton)))
+                {
+                    if (button is Logic.Ui.Hud.HudScreenButton.Speed or Logic.Ui.Hud.HudScreenButton.Home
+                        or Logic.Ui.Hud.HudScreenButton.Bottlenecks or Logic.Ui.Hud.HudScreenButton.Network
+                        or Logic.Ui.Hud.HudScreenButton.Subsea)
+                    {
+                        continue; // přepínače pohledu, ne obrazovky
+                    }
+
+                    if (button == Logic.Ui.Hud.HudScreenButton.Carillon)
+                    {
+                        continue; // zvonohra potřebuje zvuk — přijde s ním (F6)
+                    }
+
+                    Assert.IsTrue(screens.CanOpen(button), $"odbočka {button} nemá obrazovku");
+                    var screen = screens.Create(button);
+                    Assert.IsNotNull(screen, $"odbočka {button} nic neotevřela");
+                    ui.Screens.ReplaceAll(screen);
+                    var untranslated = new List<string>();
+                    screen!.Root.Query<TextElement>().ForEach(text =>
+                    {
+                        if (text.text != null && text.text.Contains("~"))
+                        {
+                            untranslated.Add(text.text);
+                        }
+                    });
+                    Assert.IsEmpty(untranslated, $"{button}: {string.Join(", ", untranslated)}");
+                }
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
             }
         }
 

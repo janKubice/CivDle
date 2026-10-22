@@ -73,7 +73,19 @@ namespace CivDle.UI.Screens
             if (hasSave)
             {
                 _buttons.Add(UiKit.MenuButton(loc["menu.howto"], () => Ui.Screens.Push(new HowToPlayScreen(Ui, dimBackground: false))));
+                _buttons.Add(UiKit.MenuButton(loc["menu.controls"], () => Ui.Screens.Push(new ControlsScreen(Ui))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chains"], () => Ui.Screens.Push(new ChainsScreen(Ui))));
+
+                // Stav online funkcí jen tam, kde nějaké jsou: v demu by hlásil
+                // samé „nedostupné" — a to vypadá jako rozbitá hra.
+                if (!Ui.IsDemo)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["menu.online"], () => Ui.Screens.Push(new OnlineStatusScreen(Ui))));
+                }
+
+                _buttons.Add(Ui.IsDemo
+                    ? UiKit.DemoLockedButton(loc["hud.mods"], loc["demo.locked"], tips)
+                    : UiKit.MenuButton(loc["hud.mods"], () => Ui.Screens.Push(new ModManagerScreen(Ui))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
 
                 // Konec kapitoly jde pustit znovu, až ho hráč jednou viděl — dřív

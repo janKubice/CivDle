@@ -66,6 +66,15 @@ namespace CivDle.UI
         public UiCatalog Catalog { get; }
 
         /// <summary>
+        /// Složka s daty hry (kontrola modů jde tímtéž loaderem jako start hry).
+        /// Nastaví kompoziční kořen; výchozí je <c>data</c> vedle hry.
+        /// </summary>
+        public string DataDirectory { get; set; } = System.IO.Path.Combine(System.AppContext.BaseDirectory, "data");
+
+        /// <summary>Složka s mody — tam, kde je hledá i loader při startu. Nastaví kompoziční kořen.</summary>
+        public string ModsDirectory { get; set; } = System.IO.Path.Combine(System.AppContext.BaseDirectory, "mods");
+
+        /// <summary>
         /// Platforma: achievementy, statistiky, žebříčky (bez Steamu lokální
         /// soubor v profilu hry — v editoru <c>editor-profile</c>).
         /// </summary>

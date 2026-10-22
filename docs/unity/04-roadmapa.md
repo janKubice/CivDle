@@ -514,6 +514,38 @@ sestaví každou obrazovku z UXML bez výjimky a ověří klíče `LocLabel`;
 obdoby `FeatureReachabilityTests` a `HudLayoutTests` zelené; přepnutí světa
 v galaxii (načtení `Game` s jinou simulací) do 2 s jako dnes.
 
+> **Průběh F5 (16.–22. 10. 2026)**
+>
+> * **Obrazovky:** všechny ze čtyř skupin kromě tří, které patří k pozdějším
+>   fázím — Zvonohra (bez zvuku nemá smysl, F6), kruhová nabídka (ovladač,
+>   F6) a VideoRender (zachytávání, F7). Většina je `DialogScreen` se
+>   společnými stavebními kameny (řádek, buňka, karta, čip přepínače, dávka
+>   nákupu); celoobrazovkové pohledy (galaxie, přelet, přistání, orbita,
+>   časosběr, konec) stojí na prázdné šabloně `Blank`.
+> * **Logika do Logic/Art s testy:** kronika (`ChronicleText`), čekající
+>   modlitba (`PrayerTargeting`), šablony (`TemplateCapture`), grafy
+>   (`StatsCharts`), texty galaxie (`GalaxyText`), klíče pravidel výzev
+>   (`ScenarioText`), cheaty na natáčení (`CheatMode`); povrch a kotouč
+>   planety (`PlanetSurface`, `PlanetDiskPainter`) a snímek časosběru
+>   (`HistoryFramePainter`) v Art.
+> * **Oproti plánu:** galaxie není vlastní scéna s planetami v Shader Graph,
+>   ale obrazovka UI nad hrou — kotouč maluje Art stejně jako MonoGame, takže
+>   planeta je ověřitelná testem. Časosběr má terén pečený jako mapa (1 px na
+>   dlaždici přes `TerrainChunkBaker`), ne texturami dlaždic.
+> * **Přechody hry** (`IGameFlow`): cestování mezi světy (přelet, nebo
+>   načítání při dlouhé nepřítomnosti), přistání kolonie, výzvy (vlastní slot
+>   savu, pokračování bez dohánění), Nová hra+ (archivace města) a návrat
+>   z archivu. Konec kapitoly: průlet kamery nad bránou/Souhvězdím a pak
+>   sekvence; z menu znovu, jakmile ji hráč viděl.
+> * **Oprava cestou:** tmavé průhledné panely zakrývaly v lineárním
+>   barevném prostoru jen jako alfa 0,5 v gammě — dialogy prosvítaly. Alfa
+>   tmavých ploch je přepočtená (`UiKit.LinearBlendAlpha`, hodnoty v USS);
+>   ověřeno sondou do textury panelu.
+> * **Testy:** EditMode sestaví a projde každou obrazovku (i celou sekvenci
+>   konce a všechny páky ladicího menu), galaxii od brány po přistání
+>   a ověří, že každá odbočka HUD vede na obrazovku; explicitní PlayMode
+>   `ScreenShotTests` vyfotí každou obrazovku nad rozehranou hrou.
+
 ## F6 — Audio, Steam, gamepad (4–6 dní)
 
 1. `AudioService`: všechny syntetizované zvuky, hudba, kulisa podle biomu

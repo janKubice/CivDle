@@ -34,14 +34,19 @@ namespace CivDle.App
         private readonly HudScreens _screens;
         private readonly WorldPresenter _world;
         private readonly PrayerTargeting _prayer;
+        private readonly CheatMode _cheats;
+        private readonly Core.Galaxy.GalaxySession? _session;
         private readonly int _maxVisualHeight;
         private float _laserCooldown;
 
         public WorldInteraction(
             GameServices services, UiContext ui, Simulation simulation, Camera2D camera, MapTools tools,
-            HudController hud, HudScreens screens, WorldPresenter world, PrayerTargeting prayer)
+            HudController hud, HudScreens screens, WorldPresenter world, PrayerTargeting prayer,
+            CheatMode cheats, Core.Galaxy.GalaxySession? session)
         {
             _prayer = prayer;
+            _cheats = cheats;
+            _session = session;
             _services = services;
             _ui = ui;
             _simulation = simulation;
@@ -91,6 +96,14 @@ namespace CivDle.App
 
             if (_screens.TryTogglePanel(keys, keyboard))
             {
+                return false;
+            }
+
+            // Skryté ladicí menu: nástroj pro vývoj a natáčení, v žádné nabídce na něj nevede tlačítko.
+            if (keyboard.WasPressed(GameKey.D) && _services.Input.IsControlDown && _services.Input.IsShiftDown)
+            {
+                _ui.Screens.Push(new DebugScreen(_ui, _simulation, _camera, _cheats,
+                    () => _world.Life.Golden.ScheduleSoon(0.5f), _session));
                 return false;
             }
 

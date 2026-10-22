@@ -102,7 +102,11 @@ namespace CivDle.App
             Ui = ui;
             UiContext = new UiContext(
                 catalog, Content, Galaxy, Loc, Settings, Profile, Saves, Sprites, Atlas, Input, Flow,
-                ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo, Platform);
+                ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo, Platform)
+            {
+                DataDirectory = Paths.DataDirectory,
+                ModsDirectory = Paths.ModsDirectory,
+            };
             Flow.Attach(UiContext);
         }
 
