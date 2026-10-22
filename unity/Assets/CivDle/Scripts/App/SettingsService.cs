@@ -21,7 +21,7 @@ namespace CivDle.App
     /// profilu; když tam nastavení ještě není, převezme se hráčovo (jen čtení).</para>
     ///
     /// <para><b>Co se promítá hned:</b> úroveň detailu a stíny (statické
-    /// přepínače renderu), okno a VSync. Měřítko UI a jazyk čtou jejich
+    /// přepínače renderu), okno, VSync a hlasitost. Měřítko UI a jazyk čtou jejich
     /// vlastníci z <see cref="Current"/> a události <see cref="Changed"/>.</para>
     /// </summary>
     public sealed class SettingsService : ISettingsAccess
@@ -60,6 +60,7 @@ namespace CivDle.App
             DetailLevel.Apply(Current.Detail);
             SceneLight.Apply(Current.Shadows);
             QualitySettings.vSyncCount = Current.VSync ? 1 : 0;
+            AudioListener.volume = Current.MasterVolume; // hlasitost celé hry (MonoGame SoundEffect.MasterVolume)
             if (window && !Application.isEditor)
             {
                 var mode = Current.WindowMode switch

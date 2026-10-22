@@ -152,6 +152,49 @@ public sealed class JuiceTests
     }
 
     [Fact]
+    public void TheWorldAnswersWithSoundAtTheSameMomentsAsBefore()
+    {
+        var (content, loc, sim) = World();
+        var sounds = new Audio.RecordingSounds();
+        var juice = new JuiceEffects(content, loc) { Sounds = sounds };
+        int wood = content.Resources.IndexOf("wood");
+
+        // Sběr seká, krit cinkne, padlý strom žuchne.
+        juice.OnHarvest(sim, 3, 4, wood, 2, HarvestOutcome.Normal, felled: false);
+        Assert.Equal(new[] { "chop" }, sounds.Played);
+        juice.OnHarvest(sim, 3, 4, wood, 9, HarvestOutcome.Crit, felled: true);
+        Assert.Equal(new[] { "chop", "chime", "chop", "place" }, sounds.Played);
+
+        // Přetvoření stovky dlaždic naráz: jedno seknutí, ne sto.
+        sounds.Played.Clear();
+        var queue = new VisualEventQueue();
+        for (int i = 0; i < 50; i++)
+        {
+            queue.Add(new VisualEvent(VisualEventKind.Terraformed, i, 0, -1));
+        }
+
+        juice.OnVisualEvents(queue);
+        Assert.Equal(new[] { "chop" }, sounds.Played);
+
+        // Nové stavby žuchnou jednou za snímek; načtené město ne.
+        sounds.Played.Clear();
+        int house = content.Buildings.IndexOf("house");
+        juice.OnBuildingsChanged(sim);
+        Assert.Empty(sounds.Played);
+        sim.TryPlaceBuildingFree(house, 0, 0);
+        sim.TryPlaceBuildingFree(house, 4, 0);
+        juice.OnBuildingsChanged(sim);
+        Assert.Equal(new[] { "place" }, sounds.Played);
+
+        // Vyslyšená rána cinkne a dopadne; odměna cinkne; „omezit pohyb" zvuk nevypne.
+        sounds.Played.Clear();
+        juice.Enabled = false;
+        juice.OnPrayer(sim, "smite_meteor", PrayerOutcome.Answered, 0f, 0f);
+        juice.OnCollected(0f, 0f, wood, 5);
+        Assert.Equal(new[] { "chime", "place", "chime" }, sounds.Played);
+    }
+
+    [Fact]
     public void ReducedMotionSwitchesEverythingOff()
     {
         var (content, loc, sim) = World();

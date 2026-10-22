@@ -5,6 +5,7 @@ using CivDle.Core.Platform;
 using CivDle.Core.Save;
 using CivDle.UI;
 using CivDle.World;
+using CivDle.World.Audio;
 using CivDle.World.Meshes;
 
 namespace CivDle.App
@@ -38,8 +39,12 @@ namespace CivDle.App
             {
                 PlayerName = System.Environment.UserName,
             };
+            Audio = new GameAudio();
             Flow = new GameFlow(this);
         }
+
+        /// <summary>Zvuk hry (zvuky akcí, zvonohra, hudba, smyčky kulis) — jeden posluchač na celou hru.</summary>
+        public GameAudio Audio { get; }
 
         /// <summary>Kde leží data, mody a profil.</summary>
         public ContentPaths Paths { get; }
@@ -106,6 +111,7 @@ namespace CivDle.App
             {
                 DataDirectory = Paths.DataDirectory,
                 ModsDirectory = Paths.ModsDirectory,
+                Sounds = Audio,
             };
             Flow.Attach(UiContext);
         }
@@ -114,6 +120,7 @@ namespace CivDle.App
         public void Dispose()
         {
             Ui?.Dispose();
+            Audio.Dispose();
             Materials.Dispose();
             Atlas.Dispose();
         }

@@ -106,6 +106,7 @@ namespace CivDle.Tests.EditMode
                     () => new FiguresScreen(ui, sim),
                     () => new DoctrinesScreen(ui, sim),
                     () => new ElectionScreen(ui, sim),
+                    () => new CarillonScreen(ui, sim, new Logic.Audio.CarillonPlayer(ui.Sounds, content.Carillon.NoteSeconds)),
                     () => new PrayerScreen(ui, sim, (_, _) => { }),
                     () => new LegacyScreen(ui, sim),
                     () => new StatsScreen(ui, sim.History),
@@ -231,7 +232,8 @@ namespace CivDle.Tests.EditMode
                 string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
                 string presetId = content.WorldGen.Presets[content.WorldGen.DefaultPresetIndex].Id;
                 var session = Core.Galaxy.GalaxySession.Resume(ui.Galaxy, new LoadedSave(sim, new SaveMetadata(1, sizeId, presetId, DateTime.UtcNow), null));
-                var screens = new HudScreens(ui, sim, new Camera2D(), null, session);
+                var carillon = new Logic.Audio.CarillonPlayer(Logic.Audio.SilentSounds.Instance, content.Carillon.NoteSeconds);
+                var screens = new HudScreens(ui, sim, new Camera2D(), null, session, carillon);
                 Assert.IsFalse(screens.CanOpen(Logic.Ui.Hud.HudScreenButton.Galaxy), "před bránou se galaxie nenabízí");
 
                 // Brána stejnou cestou jako ladicí menu: dostavěný projekt ji otevře.
@@ -314,7 +316,8 @@ namespace CivDle.Tests.EditMode
                 var session = Core.Galaxy.GalaxySession.Resume(ui.Galaxy, new LoadedSave(sim, new SaveMetadata(1, sizeId, presetId, DateTime.UtcNow), null));
                 sim.DebugBuildNearCity(content.Buildings.IndexOf("star_gate"));
                 session.State.Refresh(sim);
-                var screens = new HudScreens(ui, sim, new Camera2D(), null, session);
+                var carillon = new Logic.Audio.CarillonPlayer(Logic.Audio.SilentSounds.Instance, content.Carillon.NoteSeconds);
+                var screens = new HudScreens(ui, sim, new Camera2D(), null, session, carillon);
                 foreach (Logic.Ui.Hud.HudScreenButton button in Enum.GetValues(typeof(Logic.Ui.Hud.HudScreenButton)))
                 {
                     if (button is Logic.Ui.Hud.HudScreenButton.Speed or Logic.Ui.Hud.HudScreenButton.Home
@@ -322,11 +325,6 @@ namespace CivDle.Tests.EditMode
                         or Logic.Ui.Hud.HudScreenButton.Subsea)
                     {
                         continue; // přepínače pohledu, ne obrazovky
-                    }
-
-                    if (button == Logic.Ui.Hud.HudScreenButton.Carillon)
-                    {
-                        continue; // zvonohra potřebuje zvuk — přijde s ním (F6)
                     }
 
                     Assert.IsTrue(screens.CanOpen(button), $"odbočka {button} nemá obrazovku");
@@ -452,6 +450,62 @@ namespace CivDle.Tests.EditMode
                 atlas.Dispose();
                 File.Delete(savePath);
             }
+        }
+
+        /// <summary>
+        /// Notový editor zvonohry (F6): klik posune tón a hned ho zahraje,
+        /// ukázka hraje celou melodii přes přehrávač hry.
+        /// </summary>
+        [Test]
+        public void TheCarillonEditorRingsEachNoteAndPlaysTheTune()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sim = Town(content);
+            var sounds = new RecordingSounds();
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                ui.Sounds = sounds;
+                var player = new Logic.Audio.CarillonPlayer(sounds, content.Carillon.NoteSeconds);
+                var screen = new CarillonScreen(ui, sim, player);
+                ui.Screens.ReplaceAll(screen);
+
+                int before = sim.Carillon[0];
+                screen.Cycle(0);
+                int after = sim.Carillon[0];
+                Assert.AreEqual(before + 1 >= Carillon.Degrees ? Carillon.Rest : before + 1, after);
+                CollectionAssert.AreEqual(new[] { $"bell{after}" }, sounds.Played, "tón se ozve hned po kliknutí");
+                Assert.AreEqual(after == Carillon.Rest ? ui.Loc["carillon.rest"] : (after + 1).ToString(), screen.NoteButton(0)!.text);
+
+                sounds.Played.Clear();
+                screen.PlayPreview();
+                player.Update(0.0, sim);
+                screen.Update(0.01f);
+                Assert.AreEqual(1, sounds.Played.Count, "ukázka začne prvním tónem");
+                Assert.IsTrue(player.IsPlaying);
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
+        /// <summary>Zvuky bez zvukové karty: zapíše, co by zaznělo.</summary>
+        private sealed class RecordingSounds : Logic.Audio.IGameSounds
+        {
+            public List<string> Played { get; } = new List<string>();
+
+            public void PlayChop() => Played.Add("chop");
+
+            public void PlayPlace() => Played.Add("place");
+
+            public void PlayChime() => Played.Add("chime");
+
+            public void PlayBell(int degree) => Played.Add($"bell{degree}");
         }
 
         /// <summary>Malé město: blok domů, pár odtikaných sekund.</summary>

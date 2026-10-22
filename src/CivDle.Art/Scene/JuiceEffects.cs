@@ -1,5 +1,6 @@
 using CivDle.Core.Content;
 using CivDle.Core.Sim;
+using CivDle.Logic.Audio;
 using CivDle.Logic.Primitives;
 using CivDle.Logic.Scene;
 using CivDle.Logic.Ui;
@@ -19,6 +20,10 @@ namespace CivDle.Art.Scene;
 /// <see cref="Fireworks"/> (salva nad městem při milníku) a <see cref="Laser"/>
 /// (orbitální paprsek). Engine je jen kreslí; přístupnostní volba „omezit
 /// pohyb" je vypne všechny najednou (<see cref="Enabled"/>).</para>
+///
+/// <para>Zvuk patří k odezvě (<see cref="Sounds"/>): seknutí, žuchnutí
+/// a cinknutí zní ve stejné chvíli jako v MonoGame. „Omezit pohyb" vypne
+/// efekty, zvuk ne — je to přístupnost pro oči, ne pro uši.</para>
 ///
 /// <para>Texty „+N" se drží v cache — žádné skládání řetězců při kliku.</para>
 /// </summary>
@@ -56,6 +61,9 @@ public sealed class JuiceEffects
 
     /// <summary>Orbitální těžební paprsek.</summary>
     public OrbitalLaser Laser { get; } = new();
+
+    /// <summary>Kudy zní odezva; bez zvukového zařízení (a v testech) ticho.</summary>
+    public IGameSounds Sounds { get; set; } = SilentSounds.Instance;
 
     /// <summary>Efekty zapnuté? (Vypíná je „omezit pohyb".)</summary>
     public bool Enabled
@@ -115,6 +123,25 @@ public sealed class JuiceEffects
         }
     }
 
+    /// <summary>
+    /// Všechny události simulace od minulého snímku. Seknutí za přetvořenou
+    /// krajinu zazní jednou za dávku: tažením se přetvoří stovky dlaždic naráz
+    /// a stovka zvuků přes sebe je rána, ne zpětná vazba.
+    /// </summary>
+    public void OnVisualEvents(VisualEventQueue events)
+    {
+        bool terraformed = false;
+        for (int i = 0; i < events.Count; i++)
+        {
+            terraformed |= OnVisualEvent(events[i]);
+        }
+
+        if (terraformed)
+        {
+            Sounds.PlayChop();
+        }
+    }
+
     /// <summary>Paprsek míří na dlaždici (každý snímek, kdy hráč drží tlačítko).</summary>
     public void AimLaser(int tileX, int tileY) => Laser.Aim((tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize);
 
@@ -144,6 +171,11 @@ public sealed class JuiceEffects
             Bursts.SpawnBurst(x, y, def.MapColor.ToRgba(), 6, 40f, 120f);
         }
 
+        if (added > 0)
+        {
+            Sounds.PlayPlace(); // jedno žuchnutí za snímek, i když guvernér postavil pět domů
+        }
+
         _knownBuildings = buildings.Length;
         return added;
     }
@@ -167,11 +199,14 @@ public sealed class JuiceEffects
                 Texts.Add(x, y, _loc.Format("hud.jackpot", amount), UiPalette.Accent);
                 Bursts.SpawnBurst(x, y, UiPalette.Accent, 48, 80f, 340f);
                 Bursts.SpawnBurst(x, y, UiPalette.TextBright, 24, 40f, 180f);
+                Sounds.PlayChime();
                 break;
 
             case HarvestOutcome.Crit:
+                // Krit cinkne — aktivní klikání se má vyplatit i uchu.
                 Texts.Add(x, y, _loc.Format("hud.crit", amount), UiPalette.TextBright);
                 Bursts.SpawnBurst(x, y, UiPalette.TextBright, 20, 60f, 200f);
+                Sounds.PlayChime();
                 break;
 
             default:
@@ -189,11 +224,13 @@ public sealed class JuiceEffects
                 Rgba.Lerp(UiPalette.TextBright, UiPalette.Bad, Math.Min(1f, (streak - 1) / 10f)));
         }
 
+        Sounds.PlayChop();
         if (felled)
         {
-            // Payoff: strom spadl → velký výbuch třísek.
+            // Payoff: strom spadl → velký výbuch třísek + žuchnutí.
             Bursts.SpawnBurst(x, y, biomeColor, 26, 60f, 240f);
             Bursts.SpawnBurst(x, y, resourceColor, 12, 45f, 160f);
+            Sounds.PlayPlace();
         }
         else
         {
@@ -229,6 +266,7 @@ public sealed class JuiceEffects
             : $"+{amount} {_loc[_content.Resources[resourceIndex].NameKey]}";
         Texts.Add(worldX, worldY, text, UiPalette.TextBright);
         Bursts.SpawnBurst(worldX, worldY, UiPalette.TextBright, 16, 55f, 190f);
+        Sounds.PlayChime();
     }
 
     /// <summary>
@@ -248,6 +286,7 @@ public sealed class JuiceEffects
         if (outcome == PrayerOutcome.Answered)
         {
             Bursts.SpawnBurst(clickX, clickY, UiPalette.TextBright, 20, 60f, 190f);
+            Sounds.PlayChime();
         }
 
         if (outcome is not (PrayerOutcome.Answered or PrayerOutcome.Strayed))
@@ -271,15 +310,18 @@ public sealed class JuiceEffects
                 Bursts.SpawnBurst(x, y, new Rgba(70, 60, 55), 70, 30f, 240f);
                 Bursts.SpawnBurst(x, y, UiPalette.Good, 30, 20f, 130f); // zelený spad
                 Fireworks.Burst(x, y, Seed(hitX, hitY, ++_salvos));
+                Sounds.PlayPlace();
                 return 22f;
 
             case "smite_flood":
                 Bursts.SpawnBurst(x, y, UiPalette.Accent, 90, 60f, 380f);
                 Bursts.SpawnBurst(x, y, UiPalette.Accent, 50, 30f, 200f);
+                Sounds.PlayPlace();
                 return 10f;
 
             case "smite_blight":
                 Bursts.SpawnBurst(x, y, new Rgba(150, 130, 70), 45, 30f, 200f);
+                Sounds.PlayPlace();
                 return 0f;
 
             case "bless_regrow":

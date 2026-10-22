@@ -75,6 +75,12 @@ namespace CivDle.UI
         public string ModsDirectory { get; set; } = System.IO.Path.Combine(System.AppContext.BaseDirectory, "mods");
 
         /// <summary>
+        /// Zvuky akcí (cinknutí výzkumu, tóny zvonohry). Nastaví kompoziční
+        /// kořen; výchozí je ticho (testy UI bez zvuku).
+        /// </summary>
+        public Logic.Audio.IGameSounds Sounds { get; set; } = Logic.Audio.SilentSounds.Instance;
+
+        /// <summary>
         /// Platforma: achievementy, statistiky, žebříčky (bez Steamu lokální
         /// soubor v profilu hry — v editoru <c>editor-profile</c>).
         /// </summary>

@@ -116,6 +116,9 @@ namespace CivDle.UI.Screens
 
         private void OnResearched(int techIndex)
         {
+            // Odemčení musí být slyšet i vidět (neúspěch — drahé, zamčené — se neprojeví).
+            Ui.Sounds.PlayChime();
+
             // Vyzkoumáním se odhalí navazující uzly — rejstřík zestárl.
             _graph.RebuildSearchIndex();
             ApplySearch(_search.value);

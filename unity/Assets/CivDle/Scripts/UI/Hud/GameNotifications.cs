@@ -239,6 +239,7 @@ namespace CivDle.UI.Hud
                 if (!capture && !quiet)
                 {
                     _hudController.Toasts.Add($"{loc[note.TitleKey]}: {subject}", color);
+                    _hud.Ui.Sounds.PlayChime(); // dobrá zpráva → příjemné cinknutí
                 }
 
                 // Milník a Vzestup dostanou oslavu — tisící obyvatel se nemá ztratit v rohu.

@@ -11,6 +11,7 @@ using CivDle.UI;
 using CivDle.UI.Hud;
 using CivDle.UI.Screens;
 using CivDle.World;
+using CivDle.World.Audio;
 using CivDle.World.Interaction;
 using CivDle.World.Lighting;
 using UnityEngine;
@@ -57,6 +58,7 @@ namespace CivDle.App
         private GameNotifications? _notifications;
         private ContentDirector? _director;
         private IntroFlight? _intro;
+        private GameSoundscape? _soundscape;
 
         /// <summary>Cheaty na natáčení (ladicí menu); vlastnost relace, ne savu.</summary>
         private readonly CheatMode _cheats = new CheatMode();
@@ -89,6 +91,12 @@ namespace CivDle.App
             _world = new WorldPresenter(
                 simulation, services.Sprites, services.Atlas, services.Materials, transform,
                 services.Ui?.WorldLabels, services.Loc);
+            _soundscape = new GameSoundscape(services.Audio, simulation);
+            if (_world.Juice is { } juice)
+            {
+                juice.Effects.Sounds = services.Audio;
+            }
+
             _interaction = new InteractionSync(content, services.Sprites, services.Atlas, services.Materials, transform);
             if (_unityCamera != null)
             {
@@ -158,7 +166,7 @@ namespace CivDle.App
         {
             var simulation = launch.Simulation;
             var hudContext = new HudContext(ui, simulation, _tools!, _camera, _world!.OverlayState, _speed, _guide!, services.Input, this, launch.Session);
-            _hudScreens = new HudScreens(ui, simulation, _camera, SaveTimelapse, launch.Session);
+            _hudScreens = new HudScreens(ui, simulation, _camera, SaveTimelapse, launch.Session, _soundscape?.Carillon);
             _hud = new HudController(hudContext, _hudScreens);
             _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer, _cheats, launch.Session);
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
@@ -283,6 +291,10 @@ namespace CivDle.App
             _notifications?.Drain();
             _hud?.Update(dt);
             _camera.UpdateShake(dt);
+
+            // Zvuk běží reálným časem i v pauze a nad dialogy — ukázku zvonohry
+            // musí hráč slyšet, i když má otevřený notový editor.
+            _soundscape?.Update(dt, simulation, _camera);
         }
 
         private void LateUpdate()
@@ -356,6 +368,7 @@ namespace CivDle.App
             }
 
             TiltShiftFeature.Active = null;
+            _soundscape?.Dispose();
             _hud?.Dispose();
             _lighting?.Dispose();
             _interaction?.Dispose();
@@ -554,7 +567,7 @@ namespace CivDle.App
             }
         }
 
-        /// <summary>Velký okamžik: nápis přes obrazovku (ohňostroj a cinknutí přijdou s F4/F6).</summary>
+        /// <summary>Velký okamžik: nápis přes obrazovku, cinknutí a u prvního samostatného díla ohňostroj.</summary>
         private void ShowMoment(OnboardingMoment moment)
         {
             var loc = _services!.Loc;
@@ -567,6 +580,8 @@ namespace CivDle.App
                         ? loc.Format("onboarding.worksAlone.subtitle", loc[_runner!.Simulation.Content.Resources[resource].NameKey])
                         : loc["onboarding.worksAlone.subtitleAny"];
                     banner.Show(loc["onboarding.worksAlone.title"], subtitle, UiPalette.Good, seconds: 6.5f);
+                    var focus = StartFocus();
+                    _world?.Juice?.Effects.Fireworks.Burst(focus.X, focus.Y, HashCode.Combine(_runner!.Simulation.TickCount, resource));
                     break;
 
                 case OnboardingMoment.FirstNight:
@@ -578,6 +593,7 @@ namespace CivDle.App
                     break;
             }
 
+            _services.Audio.PlayChime();
             _services.Profile.Save(); // viděný okamžik se nemá vrátit, ani když hra spadne
         }
 
@@ -601,13 +617,7 @@ namespace CivDle.App
                 return;
             }
 
-            if (_world?.Juice is { } pulse)
-            {
-                for (int i = 0; i < queue.Count; i++)
-                {
-                    pulse.Effects.OnVisualEvent(queue[i]);
-                }
-            }
+            _world?.Juice?.Effects.OnVisualEvents(queue);
 
             if (!simulation.IsTutorialFinished && _guide != null)
             {

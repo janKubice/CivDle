@@ -517,8 +517,8 @@ v galaxii (načtení `Game` s jinou simulací) do 2 s jako dnes.
 > **Průběh F5 (16.–22. 10. 2026)**
 >
 > * **Obrazovky:** všechny ze čtyř skupin kromě tří, které patří k pozdějším
->   fázím — Zvonohra (bez zvuku nemá smysl, F6), kruhová nabídka (ovladač,
->   F6) a VideoRender (zachytávání, F7). Většina je `DialogScreen` se
+>   fázím — Zvonohra (bez zvuku nemá smysl, F6 — hotová), kruhová nabídka
+>   (ovladač, F6) a VideoRender (zachytávání, F7). Většina je `DialogScreen` se
 >   společnými stavebními kameny (řádek, buňka, karta, čip přepínače, dávka
 >   nákupu); celoobrazovkové pohledy (galaxie, přelet, přistání, orbita,
 >   časosběr, konec) stojí na prázdné šabloně `Blank`.
@@ -564,6 +564,27 @@ v galaxii (načtení `Game` s jinou simulací) do 2 s jako dnes.
 
 **Hotovo, když:** v buildu spuštěném přes Steam se odemkne achievement
 a načtou mody z Workshopu; prvních 10 minut jde dohrát jen ovladačem.
+
+> **Průběh F6 (22. 10. 2026)**
+>
+> * **Zvuk:** syntéza všech zvuků je v Logic (`SoundSynth` — seknutí,
+>   žuchnutí, cinknutí, zvony, hudební smyčka, kulisy z `ambience.json`,
+>   smyčky budov; šum kulis má seed ze stabilního hashe ID, ne
+>   z `string.GetHashCode`). Co a jak hlasitě zní, rozhodují mixy bez enginu:
+>   `AmbienceMixer` (biom a počasí, prolínání), `CityAudioMixer`
+>   (prostorový mix kolem kamery přes `SpatialMix`) a `CarillonPlayer`
+>   (melodie tón po tónu, „právě znějící tón" pro editor).
+> * **Unity:** `GameAudio` (služba na celou hru — klipy, bazén 12 hlasů,
+>   zvony, hudba, smyčky na objednávku, jeden posluchač) a `GameSoundscape`
+>   (se scénou — promítá mixy do smyček, líně syntetizuje). Zvuky akcí
+>   spouští `JuiceEffects` ve stejných chvílích jako MonoGame (sklizeň, krit,
+>   pád stromu, nové stavby, přetvoření krajiny jednou za dávku, modlitba,
+>   odměny); cinknutí i u oznámení, výzkumu a okamžiků průvodce.
+>   Zvonohra má notový editor (`CarillonScreen`, odbočka HUD).
+> * **Oproti plánu:** žádný asset `AudioMixer` — hlasitost celé hry je
+>   `AudioListener.volume` z nastavení, víc sběrnic hra nemá. Zvuk běží
+>   reálným časem i v pauze a nad dialogy (ukázka zvonohry je slyšet
+>   s otevřeným editorem).
 
 ## F7 — Nástroje (5–7 dní)
 
