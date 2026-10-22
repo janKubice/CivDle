@@ -36,6 +36,12 @@ namespace CivDle.UI.Hud
             _seenFauna = seenFauna ?? (() => null);
         }
 
+        /// <remarks>
+        /// Všechno, co se indexuje podle simulace (achievementy, éry, biomy),
+        /// se čte z obsahu <b>té simulace</b>, ne z „právě hraného" obsahu UI —
+        /// při cestě mezi světy se obsah UI přepne na nový svět dřív, než stará
+        /// scéna naposledy uloží svou kroniku.
+        /// </remarks>
         private PlayerProfile Profile => _ui.Profile.Current;
 
         /// <summary>
@@ -46,7 +52,7 @@ namespace CivDle.UI.Hud
         {
             _simulation.SeedUnlockedAchievements(Profile.UnlockedAchievements);
             RecordChallengeWin(announce: null);
-            _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_ui.Content.Scenarios, Profile.WonChallenges));
+            _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_simulation.Content.Scenarios, Profile.WonChallenges));
         }
 
         /// <summary>Odehraný čas (reálný — hráč se ptá „kolik hodin jsem v tom nechal").</summary>
@@ -55,7 +61,7 @@ namespace CivDle.UI.Hud
         /// <summary>Nově odemčené achievementy do profilu (platforma — Steam — přijde s F6).</summary>
         public void SyncAchievements()
         {
-            var content = _ui.Content;
+            var content = _simulation.Content;
             bool changed = false;
             for (int i = 0; i < content.Achievements.Count; i++)
             {
@@ -97,9 +103,9 @@ namespace CivDle.UI.Hud
             }
 
             _ui.Profile.Save();
-            _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_ui.Content.Scenarios, Profile.WonChallenges));
+            _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_simulation.Content.Scenarios, Profile.WonChallenges));
             announce?.Invoke();
-            return ChallengeRewardNames.Of(_ui.Content, _ui.Loc, scenario.Id, Profile.WonChallenges);
+            return ChallengeRewardNames.Of(_simulation.Content, _ui.Loc, scenario.Id, Profile.WonChallenges);
         }
 
         /// <summary>
@@ -108,7 +114,7 @@ namespace CivDle.UI.Hud
         /// </summary>
         public void SyncChronicle()
         {
-            var eras = _ui.Content.Eras;
+            var eras = _simulation.Content.Eras;
             int eraIndex = _simulation.CurrentEraIndex;
             bool changed = Profile.RecordRun(new RunRecord(
                 _simulation.Population,
@@ -129,7 +135,7 @@ namespace CivDle.UI.Hud
                 changed = true;
             }
 
-            var biomes = _ui.Content.Biomes;
+            var biomes = _simulation.Content.Biomes;
             for (int i = 0; i < biomes.Count; i++)
             {
                 if (_simulation.HasSettledBiome(i) && Profile.RecordBiome(biomes[i].Id))
@@ -177,7 +183,7 @@ namespace CivDle.UI.Hud
                 return null;
             }
 
-            var result = DailyReward.Evaluate(_ui.Content.Gameplay.DailyReward, Profile.LastDailyRewardDate, Profile.DailyStreak, utcNow);
+            var result = DailyReward.Evaluate(_simulation.Content.Gameplay.DailyReward, Profile.LastDailyRewardDate, Profile.DailyStreak, utcNow);
             if (!result.Due || result.Reward.Count == 0)
             {
                 return null;

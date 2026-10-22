@@ -123,6 +123,9 @@ namespace CivDle.App
         /// <summary>HUD; <c>null</c> bez UI (testy, focení).</summary>
         public HudController? Hud => _hud;
 
+        /// <summary>Simulace, kterou scéna hraje (testy cestování mezi světy); <c>null</c> před vstupem.</summary>
+        public Simulation? Simulation => _runner?.Simulation;
+
         /// <summary>Nástroje mapy (testy).</summary>
         public MapTools? Tools => _tools;
 
@@ -200,6 +203,14 @@ namespace CivDle.App
         private void Update()
         {
             if (_runner == null || _services == null)
+            {
+                return;
+            }
+
+            // Cesta na jiný svět: tok hry už hraje jinou simulaci a tahle scéna
+            // čeká, až ji nahradí nová. Netiká, neukládá a HUD nemíchá obsah
+            // nového světa se starou simulací.
+            if (_services.Flow.Current is { } current && !ReferenceEquals(current.Simulation, _runner.Simulation))
             {
                 return;
             }

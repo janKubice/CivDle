@@ -545,6 +545,12 @@ v galaxii (načtení `Game` s jinou simulací) do 2 s jako dnes.
 >   konce a všechny páky ladicího menu), galaxii od brány po přistání
 >   a ověří, že každá odbočka HUD vede na obrazovku; explicitní PlayMode
 >   `ScreenShotTests` vyfotí každou obrazovku nad rozehranou hrou.
+> * **Přepnutí světa** (`GalaxyTravelTests`, PlayMode): brána → loď →
+>   přistání na Duně za 0,29 s, návrat na Domovinu za 0,21 s (bez přeletu,
+>   limit 2 s). Test našel dvě chyby: stará scéna při odletu ukládala
+>   kroniku Domoviny proti obsahu kolonie (`ProfileSync` teď čte obsah své
+>   simulace) a během přeletu dál tikala (scéna se zastaví, jakmile tok hry
+>   hraje jinou simulaci).
 
 ## F6 — Audio, Steam, gamepad (4–6 dní)
 
