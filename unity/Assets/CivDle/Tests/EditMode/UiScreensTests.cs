@@ -494,6 +494,48 @@ namespace CivDle.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// Kruhová nabídka ovladače (F6): spoušť ji ukáže, páčka vybere,
+        /// puštění spustí položku a nabídka zmizí.
+        /// </summary>
+        [Test]
+        public void TheRadialMenuShowsWhileTheTriggerIsHeld()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                var parent = new VisualElement();
+                var view = new RadialMenuView(ui, parent);
+                var fired = new List<string>();
+                view.SetItems(new[]
+                {
+                    new Logic.Input.RadialItem("ui.build", "stavět", () => fired.Add("build")),
+                    new Logic.Input.RadialItem("ui.road", "cesty", () => fired.Add("road")),
+                    new Logic.Input.RadialItem(null, "bez ikony", () => fired.Add("plain")),
+                });
+                var overlay = parent.Q<VisualElement>("radial-menu");
+                Assert.AreEqual(DisplayStyle.None, overlay.style.display.value, "bez spouště není vidět");
+
+                var held = new Logic.Input.PadState(true, new System.Numerics.Vector2(0f, 1f), default, 1f, 0f, Logic.Input.PadButtons.None);
+                Assert.IsTrue(view.Update(held));
+                Assert.AreEqual(DisplayStyle.Flex, overlay.style.display.value);
+                Assert.AreEqual(0, view.Menu.Selected);
+
+                Assert.IsFalse(view.Update(new Logic.Input.PadState(true, default, default, 0f, 0f, Logic.Input.PadButtons.None)));
+                Assert.AreEqual(DisplayStyle.None, overlay.style.display.value);
+                CollectionAssert.AreEqual(new[] { "build" }, fired);
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
         /// <summary>Zvuky bez zvukové karty: zapíše, co by zaznělo.</summary>
         private sealed class RecordingSounds : Logic.Audio.IGameSounds
         {

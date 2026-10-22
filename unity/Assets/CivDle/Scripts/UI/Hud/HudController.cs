@@ -53,6 +53,7 @@ namespace CivDle.UI.Hud
         private readonly MinimapView _minimap;
         private readonly LegendsView _legends;
         private readonly HoverView _hover;
+        private readonly RadialMenuView _radial;
         private readonly TileHover _tileHover = new TileHover();
         private readonly List<int> _fullStorage = new List<int>();
         private readonly int _maxVisualHeight;
@@ -100,6 +101,8 @@ namespace CivDle.UI.Hud
             _minimap = new MinimapView(hud, _root);
             _legends = new LegendsView(hud, _root, Toggles);
             _hover = new HoverView(_root);
+            _radial = new RadialMenuView(ui, _root);
+            BuildRadialMenu();
 
             _root.RegisterCallback<GeometryChangedEvent>(_ =>
             {
@@ -136,6 +139,9 @@ namespace CivDle.UI.Hud
 
         /// <summary>Nástroje (testy, smoke).</summary>
         public ToolBarView ToolBar => _toolBar;
+
+        /// <summary>Kruhová nabídka ovladače (levá spoušť).</summary>
+        public RadialMenuView Radial => _radial;
 
         /// <summary>Kořen HUD (testy).</summary>
         public VisualElement Root => _root;
@@ -627,9 +633,29 @@ namespace CivDle.UI.Hud
         private void OnLanguageChanged()
         {
             UiKit.Localize(_root, _hud.Ui.Loc, _hud.Ui.Tooltips);
+            BuildRadialMenu();
             Objectives.MarkDirty();
             RebuildLayout();
             RefreshSlow();
+        }
+
+        /// <summary>
+        /// Kruhová nabídka: položky dělají přesně to, co tlačítka v liště — jiná
+        /// cesta k témuž, ne druhá sada nástrojů (MonoGame <c>BuildRadialMenu</c>).
+        /// </summary>
+        private void BuildRadialMenu()
+        {
+            var loc = _hud.Ui.Loc;
+            var tools = _hud.Tools;
+            _radial.SetItems(new[]
+            {
+                new Logic.Input.RadialItem("ui.build", loc["hud.build"], ToggleBuildMenu),
+                new Logic.Input.RadialItem("ui.road", loc["hud.road"], tools.ToggleRoad),
+                new Logic.Input.RadialItem("ui.demolish", loc["hud.merge"], tools.ToggleMerge),
+                new Logic.Input.RadialItem("ui.plant", loc["hud.plant"], tools.TogglePlant),
+                new Logic.Input.RadialItem("ui.tech", loc["hud.tech"], () => _screens.Open(HudScreenButton.Tech)),
+                new Logic.Input.RadialItem("ui.quests", loc["hud.quests"], () => _screens.Open(HudScreenButton.Quests)),
+            });
         }
 
         private void OnSettingsChanged(Core.Config.GameSettings settings)

@@ -150,7 +150,14 @@ namespace CivDle.App
                 return;
             }
 
-            _services.Input.Update(Screen.height);
+            _services.Input.Update(Screen.height, Time.unscaledDeltaTime);
+
+            // A na ovladači nad prvkem UI ho stiskne (do světa jde jako levé tlačítko).
+            if (_services.Input.WasPadPressed(Logic.Input.PadButtons.A))
+            {
+                _services.Ui?.SubmitAt(_services.Input.MousePosition);
+            }
+
             _services.Ui?.Update();
         }
 

@@ -585,6 +585,19 @@ a načtou mody z Workshopu; prvních 10 minut jde dohrát jen ovladačem.
 >   `AudioListener.volume` z nastavení, víc sběrnic hra nemá. Zvuk běží
 >   reálným časem i v pauze a nad dialogy (ukázka zvonohry je slyšet
 >   s otevřeným editorem).
+> * **Ovladač:** mapování v Logic (`PadState`, `GamePadMap`, `RadialMenu`
+>   — převod MonoGame s jeho testy). Ovladač se vlévá do vstupu myši
+>   (`InputService`): pravý stick vede systémový kurzor, A = levé tlačítko,
+>   B = pravé a Escape, X = Tab; levý stick a kříž posouvají kameru, spouště
+>   zoomují ke středu, Start pauza, Y stavební menu. Kruhová nabídka na
+>   levou spoušť (`RadialMenuView`, položky jako lišta) — dokud je otevřená,
+>   stick ani spouště kameru nehýbou (v MonoGame levá spoušť zároveň
+>   oddalovala). A nad prvkem UI ho stiskne (`UiHost.SubmitAt`: tlačítkům
+>   potvrzení, plochám jen pro ukazatel — graf výzkumu, planety — krátký
+>   klik). Handheld měřítko UI už počítá jádro (`UiScaleFor`). PlayMode test
+>   s virtuálním gamepadem z Input Systemu.
+> * **Zbývá:** Steamworks.NET (stažení balíčku čeká na souhlas) a ověření
+>   „prvních 10 minut jen ovladačem" s ovladačem v ruce.
 
 ## F7 — Nástroje (5–7 dní)
 

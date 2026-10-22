@@ -19,9 +19,11 @@ namespace CivDle.App
     /// a klik do mapy — nástroj si ho vezme, nebo projde na ruční sběr
     /// a rozkliknutí budovy.
     ///
-    /// <para>Co v MonoGame k těmto akcím patřilo navíc (třísky, „+2", paprsek,
-    /// bubliny, karavany, zvuky), je efekt — přijde s F4/F6. Pravidla zůstávají
-    /// v simulaci a v <see cref="MapTools"/>.</para>
+    /// <para>Ovladač jde stejnou cestou (A = klik, B = Escape a pravé tlačítko,
+    /// sticky a spouště kamera, Start pauza, Y stavební menu, levá spoušť
+    /// kruhová nabídka). Efekty kliků (třísky, „+2", zvuky) spouští
+    /// <c>JuiceEffects</c>; pravidla zůstávají v simulaci a v
+    /// <see cref="MapTools"/>.</para>
     /// </summary>
     public sealed class WorldInteraction
     {
@@ -99,6 +101,19 @@ namespace CivDle.App
                 return false;
             }
 
+            // Start otevře pauzu, Y stavební menu — bez nich by ovladač uměl jen
+            // chodit po mapě.
+            if (keyboard.WasPadPressed(PadButtons.Start))
+            {
+                _ui.Screens.Push(new PauseScreen(_ui));
+                return false;
+            }
+
+            if (keyboard.WasPadPressed(PadButtons.Y))
+            {
+                _hud.ToggleBuildMenu();
+            }
+
             // Skryté ladicí menu: nástroj pro vývoj a natáčení, v žádné nabídce na něj nevede tlačítko.
             if (keyboard.WasPressed(GameKey.D) && _services.Input.IsControlDown && _services.Input.IsShiftDown)
             {
@@ -148,10 +163,19 @@ namespace CivDle.App
         public void Update(float deltaTime, bool pointerOverUi, bool cameraTaken)
         {
             bool typing = _ui.IsTyping();
+
+            // Držená levá spoušť = kruhová nabídka: levý stick vybírá položku,
+            // takže kameru ani zoom (levá spoušť oddaluje) ten snímek nedostane.
+            var pad = _services.Input.Pad;
+            if (_hud.Radial.Update(pad))
+            {
+                pad = default;
+            }
+
             if (!cameraTaken)
             {
                 CameraControl.Update(_camera, _services.Profile.Keys, typing ? NoKeys.Instance : (IKeyboardInput)_services.Input,
-                    _services.Input, deltaTime, pointerOverUi);
+                    _services.Input, deltaTime, pointerOverUi, pad);
             }
 
             // Modlitba čekající na cíl má přednost přede vším — hráč právě

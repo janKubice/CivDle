@@ -82,6 +82,67 @@ namespace CivDle.App
             return picked != null && picked != Root && !IsLayer(picked);
         }
 
+        /// <summary>
+        /// Stiskne prvek UI pod kurzorem — tlačítko A ovladače. Kurzor vede
+        /// pravý stick (systémový kurzor), klik ale přijde z ovladače, ne z myši:
+        /// tlačítku, přepínači nebo poli se pošle „potvrzení" (jako Enter na
+        /// zaměřeném prvku), plochám, které poslouchají jen ukazatel (graf
+        /// výzkumu, planety galaxie, časosběr), krátký klik ukazatelem na
+        /// místě kurzoru. Vrací, jestli se něco stisklo.
+        /// </summary>
+        public bool SubmitAt(System.Numerics.Vector2 pointer)
+        {
+            var panel = Root.panel;
+            if (panel == null)
+            {
+                return false;
+            }
+
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(pointer.X, pointer.Y));
+            var picked = panel.Pick(point);
+            if (picked == null || picked == Root || IsLayer(picked))
+            {
+                return false;
+            }
+
+            for (var element = picked; element != null && element != Root; element = element.parent)
+            {
+                // První prvek, který jde zaměřit — popisek uvnitř tlačítka sám nic nedělá.
+                if (element.canGrabFocus && element.enabledInHierarchy)
+                {
+                    element.Focus();
+                    using (var submit = NavigationSubmitEvent.GetPooled())
+                    {
+                        submit.target = element;
+                        element.SendEvent(submit);
+                    }
+
+                    return true;
+                }
+            }
+
+            Click(picked, point);
+            return true;
+        }
+
+        /// <summary>Krátký klik levým tlačítkem (dolů a hned nahoru) na prvek v bodě panelu.</summary>
+        private static void Click(VisualElement target, Vector2 point)
+        {
+            var down = new Event { type = EventType.MouseDown, mousePosition = point, button = 0, clickCount = 1 };
+            using (var pointerDown = PointerDownEvent.GetPooled(down))
+            {
+                pointerDown.target = target;
+                target.SendEvent(pointerDown);
+            }
+
+            var up = new Event { type = EventType.MouseUp, mousePosition = point, button = 0, clickCount = 1 };
+            using (var pointerUp = PointerUpEvent.GetPooled(up))
+            {
+                pointerUp.target = target;
+                target.SendEvent(pointerUp);
+            }
+        }
+
         /// <summary>Obnoví měřítko, když se změnila výška okna; volat jednou za snímek.</summary>
         public void Update() => Rescale(force: false);
 

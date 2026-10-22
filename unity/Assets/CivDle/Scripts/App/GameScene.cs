@@ -392,7 +392,7 @@ namespace CivDle.App
 
         /// <summary>Kamera bez UI (PlayMode testy): jen klávesnice a myš.</summary>
         private void CameraControl(float dt) =>
-            Logic.Input.CameraControl.Update(_camera, _services!.Profile.Keys, _services.Input, _services.Input, dt, pointerOverUi: false);
+            Logic.Input.CameraControl.Update(_camera, _services!.Profile.Keys, _services.Input, _services.Input, dt, pointerOverUi: false, _services.Input.Pad);
 
         /// <summary>Kde začít: u první budovy, jinak na místě startu, které vybral průvodce.</summary>
         private System.Numerics.Vector2 StartFocus()
