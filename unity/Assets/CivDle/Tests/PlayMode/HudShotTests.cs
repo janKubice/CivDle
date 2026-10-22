@@ -68,7 +68,7 @@ namespace CivDle.Tests.PlayMode
         }
 
         /// <summary>Svět kamerou + UI z textury panelu (předvynásobená alfa) → PNG.</summary>
-        private static void Compose(GameScene scene, RenderTexture ui, string fileName)
+        internal static void Compose(GameScene scene, RenderTexture ui, string fileName)
         {
             var worldTarget = new RenderTexture(ui.width, ui.height, 24);
             try

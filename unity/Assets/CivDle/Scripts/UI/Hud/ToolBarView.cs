@@ -24,8 +24,8 @@ namespace CivDle.UI.Hud
     ///
     /// <para>Jedna řada ikon, ne řádek slov; zóny a krajina bydlí v podmenu,
     /// ne každá vlastní ikonou. Které ikony v liště jsou, říká
-    /// <see cref="HudButtons.ToolButtons"/>; nástroje, jejichž obrazovky ještě
-    /// nejsou převedené (šablony — F5), se zatím nenabízejí.</para>
+    /// <see cref="HudButtons.ToolButtons"/>; modlitby a šablony otevírají
+    /// vlastní obrazovku.</para>
     /// </summary>
     public sealed class ToolBarView
     {
@@ -111,7 +111,9 @@ namespace CivDle.UI.Hud
                     // (cena vs. šance), která se do lišty nevejdou.
                     HudToolButton.Faith => UiKit.ToolButton(Icon("ui.faith"), loc["hud.faith"] + '\n' + loc["tip.faith"],
                         () => _hud.Ui.Screens.Push(new Screens.PrayerScreen(_hud.Ui, _hud.Simulation, _startPrayer)), tips),
-                    _ => null, // šablony mají obrazovku až ve F5
+                    // Šablony: jedna ikona, seznam a sdílení na vlastní obrazovce.
+                    HudToolButton.Templates => UiKit.ToolButton(Icon("ui.template"), loc["hud.templates"] + '\n' + loc["tip.templates"], OpenTemplates, tips),
+                    _ => null,
                 };
 
                 if (button != null)
@@ -120,6 +122,14 @@ namespace CivDle.UI.Hud
                     _toolButtons.Add((tool, button));
                 }
             }
+        }
+
+        /// <summary>Otevře šablony; rozdělaný nástroj se odloží (duch by zůstal pod kurzorem).</summary>
+        private void OpenTemplates()
+        {
+            var tools = _hud.Tools;
+            tools.Clear();
+            _hud.Ui.Screens.Push(new Screens.TemplatesScreen(_hud.Ui, tools.ToggleTemplateCapture, tools.ToggleTemplate));
         }
 
         /// <summary>Zavře podmenu (Escape, otevření katalogu budov).</summary>

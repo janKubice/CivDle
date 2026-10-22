@@ -2,6 +2,7 @@
 using System;
 using CivDle.Core.Sim;
 using CivDle.Logic.Input;
+using CivDle.Logic.Scene;
 using CivDle.Logic.Ui.Hud;
 using CivDle.UI.Screens;
 
@@ -21,12 +22,15 @@ namespace CivDle.UI.Hud
     {
         private readonly UiContext _ui;
         private readonly Simulation _simulation;
+        private readonly Camera2D _camera;
         private readonly Action? _saveTimelapse;
 
-        public HudScreens(UiContext ui, Simulation simulation, Action? saveTimelapse)
+        /// <param name="camera">Kamera scény — seznam sídel a cizí města na ni umí skočit.</param>
+        public HudScreens(UiContext ui, Simulation simulation, Camera2D camera, Action? saveTimelapse)
         {
             _ui = ui;
             _simulation = simulation;
+            _camera = camera;
             _saveTimelapse = saveTimelapse;
         }
 
@@ -36,7 +40,8 @@ namespace CivDle.UI.Hud
             or HudScreenButton.Achievements or HudScreenButton.Leaderboards
             or HudScreenButton.ChroniclePage or HudScreenButton.Chronicle
             or HudScreenButton.GrandWork or HudScreenButton.Figures or HudScreenButton.Doctrines
-            or HudScreenButton.Election or HudScreenButton.Legacy;
+            or HudScreenButton.Election or HudScreenButton.Legacy or HudScreenButton.Stats
+            or HudScreenButton.Settlements or HudScreenButton.Chains or HudScreenButton.Frontier;
 
         /// <summary>Nová obrazovka odbočky; <c>null</c>, když ještě není převedená.</summary>
         public IUiScreen? Create(HudScreenButton button) => button switch
@@ -54,6 +59,10 @@ namespace CivDle.UI.Hud
             HudScreenButton.Doctrines => new DoctrinesScreen(_ui, _simulation),
             HudScreenButton.Election => new ElectionScreen(_ui, _simulation),
             HudScreenButton.Legacy => new LegacyScreen(_ui, _simulation),
+            HudScreenButton.Stats => new StatsScreen(_ui, _simulation.History),
+            HudScreenButton.Settlements => new SettlementsScreen(_ui, _simulation, _camera),
+            HudScreenButton.Chains => new ChainsScreen(_ui, _simulation),
+            HudScreenButton.Frontier => new FrontierScreen(_ui, _simulation),
             _ => null,
         };
 
@@ -122,6 +131,8 @@ namespace CivDle.UI.Hud
             TechScreen => HudScreenButton.Tech,
             QuestsScreen => HudScreenButton.Quests,
             AscensionScreen => HudScreenButton.Ascend,
+            SettlementsScreen => HudScreenButton.Settlements,
+            ChainsScreen => HudScreenButton.Chains,
             _ => null,
         };
     }

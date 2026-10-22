@@ -108,10 +108,34 @@ namespace CivDle.Tests.EditMode
                     () => new ElectionScreen(ui, sim),
                     () => new PrayerScreen(ui, sim, (_, _) => { }),
                     () => new LegacyScreen(ui, sim),
+                    () => new StatsScreen(ui, sim.History),
+                    () => new SettlementsScreen(ui, sim, new Camera2D()),
+                    () => new SettlementPlanScreen(ui, sim, 0),
+                    () => new ChainsScreen(ui, sim),
+                    () => new FrontierScreen(ui, sim),
+                    () => new TemplatesScreen(ui, () => { }, _ => { }),
+                    () =>
+                    {
+                        // Detail suroviny je druhá polovina obrazovky.
+                        var chains = new ChainsScreen(ui, sim);
+                        chains.ShowResource(0);
+                        return chains;
+                    },
                 };
                 if (eventIndex >= 0)
                 {
                     screens.Add(() => new EventScreen(ui, sim, eventIndex));
+                }
+
+                if (content.PointsOfInterest.Count > 0)
+                {
+                    screens.Add(() => new ExpeditionScreen(ui, sim, new PointOfInterest(20, 20, 0)));
+                }
+
+                if (content.NpcCities.Archetypes.Count > 0)
+                {
+                    // Cizí město, se kterým hráč ještě nic nemá — výchozí stav vztahu.
+                    screens.Add(() => new CityScreen(ui, sim, new Camera2D(), new NpcCity(1, 40, 40, 0, 0)));
                 }
 
                 foreach (var open in screens)
@@ -192,7 +216,7 @@ namespace CivDle.Tests.EditMode
                 var tools = new MapTools(sim, camera, pointer, content);
                 var guide = new OnboardingGuide(content, sim, new PlayerProfile());
                 var context = new HudContext(ui, sim, tools, camera, new WorldOverlays(), new GameSpeed(), guide, pointer, new StillHost());
-                hud = new HudController(context, new HudScreens(ui, sim, null));
+                hud = new HudController(context, new HudScreens(ui, sim, camera, null));
                 for (int i = 0; i < 4; i++)
                 {
                     hud.Update(0.3f);

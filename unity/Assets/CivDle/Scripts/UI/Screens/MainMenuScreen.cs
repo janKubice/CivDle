@@ -66,6 +66,7 @@ namespace CivDle.UI.Screens
             if (hasSave)
             {
                 _buttons.Add(UiKit.MenuButton(loc["menu.howto"], () => Ui.Screens.Push(new HowToPlayScreen(Ui, dimBackground: false))));
+                _buttons.Add(UiKit.MenuButton(loc["menu.chains"], () => Ui.Screens.Push(new ChainsScreen(Ui))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
             }
 

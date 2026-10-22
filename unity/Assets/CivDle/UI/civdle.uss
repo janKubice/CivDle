@@ -397,6 +397,20 @@
     border-color: rgba(90, 150, 110, 0.67);
 }
 
+/* Karta, na kterou se kliká (sídlo, cizí město): celá plocha je tlačítko. */
+.civ-card-button {
+    flex-direction: column;
+    align-items: stretch;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    border-radius: 0;
+}
+
+.civ-card-button:hover {
+    background-color: var(--civ-button-hover);
+    border-color: var(--civ-accent-dim);
+}
+
 .civ-card-header {
     flex-direction: row;
     justify-content: space-between;

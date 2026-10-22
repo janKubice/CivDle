@@ -154,6 +154,8 @@ namespace CivDle.App
             {
                 UpdateHarvest(deltaTime, pointerOverUi);
             }
+
+            CollectCapturedTemplate();
         }
 
         /// <summary>
@@ -221,6 +223,23 @@ namespace CivDle.App
                 return;
             }
 
+            // Anomálie je před budovou i městem: leží mimo zástavbu, takže si
+            // s ničím nekonkuruje, a je to jediná věc na mapě, která na hráče čeká.
+            if (_simulation.PointsOfInterest.TryPick(tileX, tileY, out var anomaly))
+            {
+                _ui.Screens.Push(new ExpeditionScreen(_ui, _simulation, anomaly));
+                return;
+            }
+
+            // Klik na cizí město otevře jeho obrazovku. Je před budovou schválně:
+            // město je celek, a když na něj hráč klikne, chce jednat s ním —
+            // ne rozklikávat jeden jeho dům.
+            if (_simulation.TryNpcCityAt(tileX, tileY, out var city))
+            {
+                _ui.Screens.Push(new CityScreen(_ui, _simulation, _camera, city));
+                return;
+            }
+
             // Klik na budovu ji rozklikne (detail, vylepšení, přesun, zboření).
             if (BuildingGeometry.TryPick(_simulation, _simulation.Content, tileX, tileY, _maxVisualHeight, out int building))
             {
@@ -241,6 +260,26 @@ namespace CivDle.App
                 bool felled = _world.Props.Chops.RegisterChop(tileX, tileY);
                 _world.Juice?.Effects.OnHarvest(_simulation, tileX, tileY, harvested, yield, outcome, felled);
             }
+        }
+
+        /// <summary>
+        /// Nástroj šablon jen řekne „hráč dotáhl obdélník"; pojmenování
+        /// a uložení do profilu je <see cref="TemplateCapture"/>.
+        /// </summary>
+        private void CollectCapturedTemplate()
+        {
+            var outcome = TemplateCapture.TryCollect(_tools, _simulation, _simulation.Content, _ui.Loc, _ui.Profile.Current, out string message, out var color);
+            if (outcome == TemplateCapture.Outcome.None)
+            {
+                return;
+            }
+
+            if (outcome == TemplateCapture.Outcome.Saved)
+            {
+                _ui.Profile.Save();
+            }
+
+            _hud.Toasts.Add(message, color);
         }
 
         /// <summary>
