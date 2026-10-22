@@ -81,6 +81,12 @@ namespace CivDle.UI
         public Logic.Audio.IGameSounds Sounds { get; set; } = Logic.Audio.SilentSounds.Instance;
 
         /// <summary>
+        /// Obrázky z UI do PNG (stránka kroniky). Nastaví kompoziční kořen;
+        /// <c>null</c> = obrázky se nenabízejí (testy UI bez panelu do textury).
+        /// </summary>
+        public Capture.IImageExporter? Images { get; set; }
+
+        /// <summary>
         /// Platforma: achievementy, statistiky, žebříčky (bez Steamu lokální
         /// soubor v profilu hry — v editoru <c>editor-profile</c>).
         /// </summary>

@@ -118,6 +118,7 @@ namespace CivDle.App
                 DataDirectory = Paths.DataDirectory,
                 ModsDirectory = Paths.ModsDirectory,
                 Sounds = Audio,
+                Images = new PanelImageExporter(ui),
             };
             Flow.Attach(UiContext);
         }

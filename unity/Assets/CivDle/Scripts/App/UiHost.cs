@@ -34,6 +34,7 @@ namespace CivDle.App
             _gameObject.transform.SetParent(parent, worldPositionStays: false);
             var document = _gameObject.AddComponent<UIDocument>();
             document.panelSettings = _panel;
+            Pump = _gameObject.AddComponent<FramePump>();
             Root = document.rootVisualElement;
             Root.pickingMode = PickingMode.Ignore;
             Root.AddToClassList("civ-root");
@@ -46,6 +47,9 @@ namespace CivDle.App
             settings.Changed += _ => Rescale(force: true);
             Rescale(force: true);
         }
+
+        /// <summary>Takt po snímcích pro služby UI (export obrázků).</summary>
+        public FramePump Pump { get; }
 
         /// <summary>Kořen panelu.</summary>
         public VisualElement Root { get; }
