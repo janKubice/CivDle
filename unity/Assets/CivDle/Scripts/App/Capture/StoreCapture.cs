@@ -33,8 +33,6 @@ namespace CivDle.App
         /// <summary>Kolik snímků se nechá proběhnout, než se ten ostrý uloží (rozvržení UI, efekty).</summary>
         public const int WarmupFrames = 12;
 
-        /// <summary>Jak dlouho se čeká na scénu záběru (snímky), než se to vzdá.</summary>
-        private const int SceneTimeoutFrames = 1200;
 
         /// <summary>
         /// Nafotí sadu do složky. <paramref name="finished"/> dostane návratový
@@ -61,15 +59,8 @@ namespace CivDle.App
                 {
                     var (simulation, focusX, focusY) = StoreShots.Prepare(content, shot);
                     var metadata = new SaveMetadata(shot.Seed, metadataSize, metadataPreset, DateTime.UtcNow);
-                    services.Flow.EnterGame(new GameLaunch(simulation, metadata, $"focení {shot.FileName}"));
-
                     GameScene? scene = null;
-                    for (int frame = 0; frame < SceneTimeoutFrames && scene == null; frame++)
-                    {
-                        yield return null;
-                        scene = SceneOf(simulation);
-                    }
-
+                    yield return CaptureScenes.Enter(services, new GameLaunch(simulation, metadata, $"focení {shot.FileName}"), found => scene = found);
                     if (scene == null)
                     {
                         Debug.LogError($"CivDle: záběr {shot.FileName} — scéna se nenačetla.");
@@ -118,19 +109,6 @@ namespace CivDle.App
             finished(saved == shots.Count ? 0 : 1);
         }
 
-        /// <summary>Scéna, která už hraje daný svět.</summary>
-        private static GameScene? SceneOf(Simulation simulation)
-        {
-            foreach (var scene in UnityEngine.Object.FindObjectsByType<GameScene>(FindObjectsSortMode.None))
-            {
-                if (ReferenceEquals(scene.Simulation, simulation))
-                {
-                    return scene;
-                }
-            }
-
-            return null;
-        }
 
         /// <summary>Obrazovka, kterou záběr ukazuje nad městem; <c>null</c> = jen město.</summary>
         private static IUiScreen? PanelFor(ShotSubject subject, UiContext ui, Simulation simulation) => subject switch

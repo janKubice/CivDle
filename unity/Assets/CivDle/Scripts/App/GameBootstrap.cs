@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using CivDle.Art;
@@ -49,9 +50,17 @@ namespace CivDle.App
                 return;
             }
 
-            if (commandLine.CapturePath != null)
+            if (commandLine.CapturePath is { } capture)
             {
-                RunCapture(paths.ForTool("capture"), commandLine, commandLine.CapturePath);
+                RunTool(paths.ForTool("capture"), commandLine, (services, done) =>
+                    StoreCapture.Run(services, Path.GetFullPath(capture), commandLine.CaptureSecond, done));
+                return;
+            }
+
+            if (commandLine.CapsulesPath is { } capsules)
+            {
+                RunTool(paths.ForTool("capsules"), commandLine, (services, done) =>
+                    CapsuleCapture.Run(services, Path.GetFullPath(capsules), commandLine.CaptureSecond, done));
                 return;
             }
 
@@ -93,11 +102,12 @@ namespace CivDle.App
         }
 
         /// <summary>
-        /// Focení do obchodu (<c>--capture</c>): služby v dočasném profilu, UI
-        /// bez menu, sada snímků a konec s návratovým kódem. Hráčův save ani
-        /// profil se neotevřou k zápisu; dočasný profil se po focení smaže.
+        /// Nástroj pro obchod (<c>--capture</c>, <c>--capsules</c>): služby
+        /// v dočasném profilu, UI bez menu, práce nástroje a konec s návratovým
+        /// kódem. Hráčův save ani profil se neotevřou k zápisu; dočasný profil
+        /// se po skončení smaže.
         /// </summary>
-        private void RunCapture(ContentPaths tool, CommandLine commandLine, string directory)
+        private void RunTool(ContentPaths tool, CommandLine commandLine, Func<GameServices, Action<int>, IEnumerator> work)
         {
             try
             {
@@ -119,7 +129,7 @@ namespace CivDle.App
                 _services.AttachUi(new UiHost(_panelSettings, transform, _services.Settings), _uiCatalog);
             }
 
-            StartCoroutine(StoreCapture.Run(_services, Path.GetFullPath(directory), commandLine.CaptureSecond, code =>
+            StartCoroutine(work(_services, code =>
             {
                 try
                 {
