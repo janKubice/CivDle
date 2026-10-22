@@ -23,8 +23,43 @@ namespace CivDle.UI
         /// <summary>Strana čtvercového tlačítka nástroje (MonoGame <c>IconButtonSize</c>).</summary>
         public const float IconButtonSize = 46f;
 
-        /// <summary>Barva z palety hry jako barva UI Toolkit.</summary>
-        public static Color Color(Rgba color) => new Color32(color.R, color.G, color.B, color.A);
+        /// <summary>
+        /// Barva z palety hry jako barva UI Toolkit. Tmavá průhledná plocha
+        /// (panel, ztmavení) dostane alfu přepočtenou na lineární míchání —
+        /// viz <see cref="LinearBlendAlpha"/>.
+        /// </summary>
+        public static Color Color(Rgba color)
+        {
+            byte alpha = QualitySettings.activeColorSpace == ColorSpace.Linear ? LinearBlendAlpha(color) : color.A;
+            return new Color32(color.R, color.G, color.B, alpha);
+        }
+
+        /// <summary>Nejjasnější složka, do které se barva bere jako „tmavá" pro přepočet alfy.</summary>
+        internal const int DarkChannelLimit = 64;
+
+        /// <summary>
+        /// Alfa tmavé průhledné plochy pro projekt v lineárním barevném prostoru.
+        ///
+        /// <para>Proč: MonoGame míchal průhlednost v gammě; Unity v lineárním
+        /// prostoru míchá lineárně. Černý panel s alfou 0,8 pak zakryje podklad
+        /// jen jako 0,5 v gammě — dialogy prosvítaly a HUD pod nimi rušil.
+        /// Pro skoro černou barvu je přepočet přesný a nezávisí na podkladu:
+        /// výsledek gamma míchání <c>c·(1−a)</c> dá lineární míchání s alfou
+        /// <c>1 − (1−a)^2,2</c>. Světlé a barevné plochy se nepřepočítávají —
+        /// u nich přesná náhrada neexistuje a jejich alfy jsou malé efekty
+        /// (hrana, zvýraznění). Stejné pravidlo platí pro hodnoty v USS.</para>
+        /// </summary>
+        internal static byte LinearBlendAlpha(Rgba color)
+        {
+            if (color.A == 255 || color.A == 0 || Math.Max(color.R, Math.Max(color.G, color.B)) > DarkChannelLimit)
+            {
+                return color.A;
+            }
+
+            double gamma = color.A / 255.0;
+            double linear = 1.0 - Math.Pow(1.0 - gamma, 2.2);
+            return (byte)Math.Round(linear * 255.0);
+        }
 
         /// <summary>
         /// Dosadí texty všem <see cref="LocLabel"/> a <see cref="LocButton"/>

@@ -168,6 +168,20 @@ namespace CivDle.Tests.EditMode
         }
 
         [Test]
+        public void DarkTranslucentPanelsCoverTheGameLikeTheyDidInGamma()
+        {
+            // Černý panel s gamma alfou 0,8 má v lineárním míchání zakrýt stejně:
+            // podklad c → c·0,2 v gammě ⇔ lineární alfa 1 − 0,2^2,2 ≈ 0,971.
+            Assert.AreEqual(248, UiKit.LinearBlendAlpha(new Logic.Primitives.Rgba(18, 22, 30, 204)));
+            Assert.AreEqual(255, UiKit.LinearBlendAlpha(new Logic.Primitives.Rgba(18, 22, 30, 255)), "neprůhledná zůstává");
+            Assert.AreEqual(0, UiKit.LinearBlendAlpha(new Logic.Primitives.Rgba(0, 0, 0, 0)), "průhledná zůstává");
+
+            // Světlé a barevné plochy nemají přesnou náhradu — zůstávají, jak jsou.
+            Assert.AreEqual(26, UiKit.LinearBlendAlpha(new Logic.Primitives.Rgba(255, 255, 255, 26)));
+            Assert.AreEqual(140, UiKit.LinearBlendAlpha(new Logic.Primitives.Rgba(96, 196, 220, 140)));
+        }
+
+        [Test]
         public void EscapeClosesAnOverlayButNotTheMainMenu()
         {
             var content = new ContentLoader().LoadFrom(DataDirectory);

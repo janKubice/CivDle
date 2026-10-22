@@ -101,7 +101,7 @@
     margin-bottom: 5px;
     flex-direction: row;
     align-items: center;
-    background-color: rgba(16, 20, 28, 0.92);
+    background-color: rgba(16, 20, 28, 0.996); /* gamma 0.92 */
 }
 
 .civ-toast-bar {
@@ -276,7 +276,7 @@
 }
 
 .civ-build-item.civ-unaffordable {
-    background-color: rgba(30, 34, 42, 0.67);
+    background-color: rgba(30, 34, 42, 0.913); /* gamma 0.67 */
 }
 
 .civ-build-item.civ-selected {
@@ -416,7 +416,7 @@
     height: 238px;
     border-width: 2px;
     border-color: rgba(90, 120, 150, 0.63);
-    background-color: rgba(12, 16, 22, 0.92);
+    background-color: rgba(12, 16, 22, 0.996); /* gamma 0.92 */
     padding: 1px;
     overflow: hidden;
 }
@@ -459,7 +459,7 @@
 
 .civ-moment-box {
     padding: 12px 30px 12px 30px;
-    background-color: rgba(12, 16, 24, 0.78);
+    background-color: rgba(12, 16, 24, 0.964); /* gamma 0.78 */
     border-bottom-width: 3px;
     align-items: center;
 }
@@ -484,7 +484,7 @@
     height: 48px;
     translate: 0 -50%;
     justify-content: center;
-    background-color: rgba(8, 10, 18, 0.72);
+    background-color: rgba(8, 10, 18, 0.939); /* gamma 0.72 */
     border-top-width: 2px;
     border-bottom-width: 2px;
 }
@@ -500,7 +500,7 @@
     position: absolute;
     max-width: 340px;
     padding: 8px 10px;
-    background-color: rgba(16, 20, 28, 0.96);
+    background-color: rgba(16, 20, 28, 0.999); /* gamma 0.96 */
     border-width: 1px;
     border-color: rgb(90, 110, 135);
 }
