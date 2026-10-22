@@ -158,7 +158,8 @@ namespace CivDle.App
             }
         }
 
-        public bool CaptureMode => false;
+        /// <summary>Hru řídí nástroj focení — bez zpráv, oslav a uvítacích oken.</summary>
+        public bool CaptureMode => _services?.CaptureMode ?? false;
 
         public bool PointerOverUi => _services?.Ui?.IsPointerOverUi(_services.Input.MousePosition) ?? false;
 
@@ -188,7 +189,7 @@ namespace CivDle.App
                 }
             }
 
-            if (_profileSync.GrantDailyReward(DateTime.UtcNow) is { } daily)
+            if (!services.CaptureMode && _profileSync.GrantDailyReward(DateTime.UtcNow) is { } daily)
             {
                 _pendingIntros.Enqueue(() => new DailyRewardScreen(ui, simulation.Content, daily.Streak, daily.Reward));
             }
@@ -417,6 +418,18 @@ namespace CivDle.App
                     _hud?.Toasts.Add(loc.Format("share.failed", error?.Message ?? string.Empty), UiPalette.Bad);
                 }
             });
+        }
+
+        /// <summary>
+        /// Postaví kameru pro focení (nástroj <c>--capture</c>, převod MonoGame
+        /// <c>FocusForCapture</c>): střed v pixelech světa a zoom i mimo hráčův
+        /// rozsah — fotka aglomerace chce oddálit víc, než dovolí kolečko.
+        /// </summary>
+        public void FocusForCapture(System.Numerics.Vector2 world, float zoom)
+        {
+            _camera.SetViewport(Screen.width, Screen.height);
+            _camera.CenterOn(world, zoom);
+            _camera.SetCaptureZoom(zoom);
         }
 
         /// <summary>Cesta k poslední uložené kartě (testy); <c>null</c>, dokud žádná není.</summary>

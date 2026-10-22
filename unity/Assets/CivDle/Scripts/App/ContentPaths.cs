@@ -54,6 +54,16 @@ namespace CivDle.App
         /// <summary>Hlavní slot savu.</summary>
         public string MainSavePath => Path.Combine(ProfileDirectory, "saves", "save.civdle");
 
+        /// <summary>
+        /// Dočasný profil pro nástroje (focení do obchodu, trailer): hra v něm
+        /// ukládá, odemyká achievementy a zapisuje kroniku podle libosti a profil
+        /// hráče zůstane netknutý. Nastavení (jazyk) se z hráčova profilu jen čte.
+        /// </summary>
+        public ContentPaths ForTool(string name) => new ContentPaths(
+            DataDirectory, ModsDirectory,
+            Path.Combine(Path.GetTempPath(), $"civdle-{name}-{Guid.NewGuid():N}"),
+            PlayerProfileDirectory);
+
         /// <summary>Rozhodne podle toho, jestli běží editor, nebo hotový build.</summary>
         public static ContentPaths Resolve()
         {

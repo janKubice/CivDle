@@ -17,12 +17,16 @@ namespace CivDle.App
     /// <item><description><c>--new-game [seed]</c> — rovnou novou hru.</description></item>
     /// <item><description><c>--shot soubor [--shot-frames N]</c> — po N snímcích
     /// (výchozí 90) vyfotí obrazovku do PNG a skončí; vizuální kontrola převodu.</description></item>
+    /// <item><description><c>--capture složka [--druha]</c> — vypěstuje města,
+    /// nafotí sadu snímků do obchodu (druhou sadu s <c>--druha</c>) a skončí.</description></item>
     /// </list>
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond)
         {
+            CapturePath = capturePath;
+            CaptureSecond = captureSecond;
             ShotPath = shotPath;
             ShotFrames = shotFrames;
             SmokeBoot = smokeBoot;
@@ -53,8 +57,14 @@ namespace CivDle.App
         /// <summary>Po kolika snímcích fotit (svět se mezitím rozběhne a upeče).</summary>
         public int ShotFrames { get; }
 
+        /// <summary>Kam nafotit snímky do obchodu (<c>--capture</c>); null = běžná hra.</summary>
+        public string? CapturePath { get; }
+
+        /// <summary>Druhá sada snímků (<c>--druha</c>): co se ve hře dá dělat, ne jak vypadá.</summary>
+        public bool CaptureSecond { get; }
+
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot || ShotPath != null;
+        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null;
 
         public static CommandLine Parse(string[] args)
         {
@@ -70,7 +80,7 @@ namespace CivDle.App
                 : 90;
             return new CommandLine(
                 smokeBoot, ValueAfter(args, "--smoke-report"), ValueAfter(args, "--load"), newGame, seed,
-                ValueAfter(args, "--shot"), frames);
+                ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0);
         }
 
         private static string? ValueAfter(string[] args, string flag)

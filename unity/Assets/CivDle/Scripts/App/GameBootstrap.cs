@@ -49,6 +49,12 @@ namespace CivDle.App
                 return;
             }
 
+            if (commandLine.CapturePath != null)
+            {
+                RunCapture(paths.ForTool("capture"), commandLine, commandLine.CapturePath);
+                return;
+            }
+
             try
             {
                 _services = CreateServices(paths, commandLine);
@@ -84,6 +90,48 @@ namespace CivDle.App
             {
                 _services.Flow.ShowMenu(status: null);
             }
+        }
+
+        /// <summary>
+        /// Focení do obchodu (<c>--capture</c>): služby v dočasném profilu, UI
+        /// bez menu, sada snímků a konec s návratovým kódem. Hráčův save ani
+        /// profil se neotevřou k zápisu; dočasný profil se po focení smaže.
+        /// </summary>
+        private void RunCapture(ContentPaths tool, CommandLine commandLine, string directory)
+        {
+            try
+            {
+                _services = CreateServices(tool, commandLine);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                Quit(2);
+                return;
+            }
+
+            DontDestroyOnLoad(gameObject);
+            Application.runInBackground = true; // okno bez fokusu nesmí focení zastavit
+            _services.Loc.SetLanguage("en"); // obchod je anglicky (jako MonoGame storeMode)
+            _services.Settings.ApplyToGame(window: false);
+            if (_panelSettings != null && _uiCatalog != null)
+            {
+                _services.AttachUi(new UiHost(_panelSettings, transform, _services.Settings), _uiCatalog);
+            }
+
+            StartCoroutine(StoreCapture.Run(_services, Path.GetFullPath(directory), commandLine.CaptureSecond, code =>
+            {
+                try
+                {
+                    Directory.Delete(tool.ProfileDirectory, recursive: true);
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    // Dočasná složka; když ji něco ještě drží, smaže ji systém.
+                }
+
+                Quit(code);
+            }));
         }
 
         /// <summary>Zavření okna uloží rozehranou hru (MonoGame <c>OnGameExiting</c>).</summary>

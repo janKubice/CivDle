@@ -144,6 +144,17 @@ namespace CivDle.App
         }
 
         /// <summary>
+        /// Přesměruje UI hry do textury (focení do obchodu: HUD a panely na
+        /// snímku v jeho rozlišení), nebo s <c>null</c> zpátky na obrazovku.
+        /// Měřítko se přepočítá podle výšky textury.
+        /// </summary>
+        public void RenderInto(RenderTexture? target)
+        {
+            _panel.targetTexture = target;
+            Rescale(force: true);
+        }
+
+        /// <summary>
         /// Panel UI kreslený do textury (sdílecí karta, titulky videa) — se
         /// stejným vzhledem jako hra. Měřítko je pevné: rozměry v něm jsou
         /// pixely snímku děleno <paramref name="scale"/>, ať text roste s obrázkem.

@@ -28,6 +28,20 @@ public sealed class CityFixtureTests
     }
 
     [Fact]
+    public void EveryShotHasItsOwnFileAndANightShotIsAtNight()
+    {
+        foreach (var set in new[] { StoreShots.Default, StoreShots.Second })
+        {
+            Assert.Equal(set.Count, set.Select(shot => shot.FileName).Distinct().Count());
+            Assert.All(set, shot => Assert.True(shot.Zoom > 0f && shot.Minutes > 0));
+        }
+
+        var (sim, focusX, focusY) = StoreShots.Prepare(Content, new StoreShot("night", ShotSubject.Night, Minutes: 0.5, Zoom: 3f, Seed: 4711));
+        Assert.InRange(sim.TimeOfDay01, 0.90, 0.98);
+        Assert.Equal((sim.CityCenterX, sim.CityCenterY), (focusX, focusY));
+    }
+
+    [Fact]
     public void TheClockIsTickedToTheOrderedHour()
     {
         var sim = CityFixture.Grow(Content, 4711, minutes: 0.5);

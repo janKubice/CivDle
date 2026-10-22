@@ -43,6 +43,12 @@ namespace CivDle.App
             Flow = new GameFlow(this);
         }
 
+        /// <summary>
+        /// Hru řídí nástroj focení (obchod, trailer): bez zpráv, oslav a uvítacích
+        /// oken — na snímku má být město, ne „sklad je plný".
+        /// </summary>
+        public bool CaptureMode { get; set; }
+
         /// <summary>Zvuk hry (zvuky akcí, zvonohra, hudba, smyčky kulis) — jeden posluchač na celou hru.</summary>
         public GameAudio Audio { get; }
 
