@@ -66,6 +66,9 @@ namespace CivDle.App
         /// <summary>Hráč chce sdílecí kartu (F12; <c>true</c> = se Shiftem, bez LOD). Kartu vyrobí scéna.</summary>
         public Action<bool>? ShareCardRequested { get; set; }
 
+        /// <summary>F9: začít, nebo ukončit natáčení jízdy kamery (záběr a render drží scéna).</summary>
+        public Action? VideoToggleRequested { get; set; }
+
         /// <summary>
         /// Klávesy nad hrou. Vrací <c>false</c>, když hráč otevřel obrazovku
         /// (pauzu, panel) — svět ten snímek dál vstup nedostane.
@@ -136,6 +139,22 @@ namespace CivDle.App
             if (keys.WasPressed(keyboard, GameAction.ShareCard))
             {
                 ShareCardRequested?.Invoke(_services.Input.IsShiftDown);
+            }
+
+            // F8: cheaty pro natáčení — nevyčerpatelné sklady a guvernér na plný
+            // plyn, aby uprostřed záběru nedošla prkna a tempo se nepropadlo.
+            // (Nástroje, ne obsah: pevné klávesy mimo přemapování, jako v MonoGame.)
+            if (keyboard.WasPressed(GameKey.F8))
+            {
+                _cheats.ToggleAll();
+                _hud.Toasts.Add(_ui.Loc[_cheats.Enabled ? "cheat.on" : "cheat.off"], _cheats.Enabled ? UiPalette.Warn : UiPalette.TextDim);
+            }
+
+            // F9: natáčení jízdy kamery — nahrává se jen pohyb, scéna se pak
+            // vyrenderuje mimo reálný čas v plné kvalitě.
+            if (keyboard.WasPressed(GameKey.F9))
+            {
+                VideoToggleRequested?.Invoke();
             }
 
             if (keys.WasPressed(keyboard, GameAction.Bottlenecks))

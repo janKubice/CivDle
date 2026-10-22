@@ -58,6 +58,13 @@ namespace CivDle.App
         private GameNotifications? _notifications;
         private ContentDirector? _director;
         private IntroFlight? _intro;
+
+        /// <summary>Natáčená jízda kamery (F9); <c>null</c>, když se nenatáčí.</summary>
+        private Logic.Capture.CameraTake? _take;
+        private double _takeTime;
+
+        /// <summary>Nejkratší záběr, který má smysl renderovat.</summary>
+        private const double MinTakeSeconds = 0.5;
         private GameSoundscape? _soundscape;
 
         /// <summary>Cheaty na natáčení (ladicí menu); vlastnost relace, ne savu.</summary>
@@ -172,6 +179,7 @@ namespace CivDle.App
             _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer, _cheats, launch.Session)
             {
                 ShareCardRequested = fullDetail => StartCoroutine(SaveShareCard(fullDetail)),
+                VideoToggleRequested = ToggleTakeRecording,
             };
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
@@ -285,6 +293,7 @@ namespace CivDle.App
 
                 _runner.Speed = _speed.IsPaused ? 0 : _speed.Multiplier;
                 _runner.Advance(dt);
+                RecordTake(_speed.IsPaused ? 0f : dt * (float)_speed.Multiplier);
                 _cheats.Apply(simulation, _speed.IsPaused ? 0.0 : dt); // v pauze se nic nedosypává
                 UpdateDirector(dt);
                 UpdateGuide(dt);
@@ -388,6 +397,152 @@ namespace CivDle.App
             {
                 _interaction.Visible = true;
             }
+        }
+
+        /// <summary>Natáčí se právě jízda kamery (F9)?</summary>
+        public bool IsRecordingTake => _take != null;
+
+        /// <summary>Přidá do natáčené jízdy pozici kamery (herní čas — pauza stojí).</summary>
+        private void RecordTake(float worldDeltaTime)
+        {
+            if (_take == null)
+            {
+                return;
+            }
+
+            _takeTime += worldDeltaTime;
+            _take.Record(_takeTime, _camera.Position, _camera.Zoom);
+        }
+
+        /// <summary>
+        /// F9: začne, nebo ukončí natáčení jízdy kamery (převod MonoGame
+        /// <c>ToggleTakeRecording</c>). Při ukončení se svět <b>zkopíruje</b>
+        /// a video se renderuje nad kopií — natočit si záběr nesmí znamenat
+        /// posunout si rozehranou partii o délku videa.
+        /// </summary>
+        public void ToggleTakeRecording()
+        {
+            if (_services?.UiContext is not { } ui || _runner == null || _launch == null)
+            {
+                return;
+            }
+
+            var loc = _services.Loc;
+            if (_take == null)
+            {
+                _take = new Logic.Capture.CameraTake();
+                _takeTime = 0;
+                SetPhotoMode(true); // do videa HUD nepatří
+                _tools?.Clear();
+                _hud?.Toasts.Add(loc["video.recording"], UiPalette.Warn);
+                return;
+            }
+
+            var take = _take;
+            _take = null;
+            if (take.Duration < MinTakeSeconds)
+            {
+                _hud?.Toasts.Add(loc["video.tooShort"], UiPalette.TextDim);
+                return;
+            }
+
+            try
+            {
+                var settings = _services.Settings.Current;
+                var options = Logic.Capture.ShareCardOptions.For(
+                    settings.CaptureResolution, withStrip: false, fullDetail: true, tiltShift: settings.CaptureTiltShift);
+                string directory = System.IO.Path.Combine(_services.Saves.ShareDirectory, $"video-{DateTime.Now:yyyyMMdd-HHmmss}");
+                var metadata = new Core.Save.SaveMetadata(_launch.Metadata.Seed, _launch.Metadata.SizeId, _launch.Metadata.PresetId, DateTime.UtcNow);
+                var copy = VideoRender.Copy(_runner.Simulation, metadata);
+                var render = new VideoRender(this, copy, take, options, directory, Screen.height);
+                ui.Screens.Push(new UI.Capture.VideoRenderScreen(ui, render, OnVideoRendered));
+            }
+            catch (Exception error) when (error is System.IO.IOException || error is InvalidOperationException || error is UnauthorizedAccessException)
+            {
+                _hud?.Toasts.Add(loc.Format("video.failed", error.Message), UiPalette.Bad);
+            }
+        }
+
+        /// <summary>
+        /// Render doběhl: cesta a příkaz pro ffmpeg — bez nich by autor našel
+        /// složku plnou PNG a nevěděl, co s nimi (kódovat video = přibalit kodek).
+        /// </summary>
+        private void OnVideoRendered(UI.Capture.IFrameJob job)
+        {
+            LastVideo = job.Directory;
+            Debug.Log($"CivDle: video {job.DoneFrames} snímků v {job.Directory}\n{job.FfmpegCommand}");
+            _hud?.Toasts.Add($"{job.DoneFrames} × PNG → {System.IO.Path.GetFileName(job.Directory)}", UiPalette.TextBright);
+        }
+
+        /// <summary>Složka posledního renderu videa (testy); <c>null</c>, dokud žádný není.</summary>
+        public string? LastVideo { get; private set; }
+
+        /// <summary>
+        /// Druhý svět pro kopii simulace (render videa): stejné sprity
+        /// a materiály jako hra, ale schovaný — kreslí se jen do textury
+        /// (<see cref="RenderOther"/>). Uvolní ho volající.
+        /// </summary>
+        public WorldPresenter CreateOffscreenWorld(Simulation simulation)
+        {
+            var world = new WorldPresenter(simulation, _services!.Sprites, _services.Atlas, _services.Materials, transform)
+            {
+                Visible = false,
+            };
+            return world;
+        }
+
+        /// <summary>
+        /// Vykreslí jiný svět (kopii simulace) do textury: hráčův svět se na
+        /// ten okamžik schová a světlo se nastaví podle kopie. Další snímek hry
+        /// si svět i světlo vrátí sám.
+        /// </summary>
+        /// <param name="worldDeltaTime">Čas světa od minulého snímku videa (mraky, provoz, kouř).</param>
+        public void RenderOther(
+            WorldPresenter other, Simulation simulation, Camera2D view, RenderTexture target,
+            TiltShiftOptions? tiltShift, float worldDeltaTime)
+        {
+            if (_unityCamera == null)
+            {
+                return;
+            }
+
+            view.SetViewport(target.width, target.height);
+            CameraRig.Apply(view, _unityCamera);
+            if (_world != null)
+            {
+                _world.Visible = false;
+            }
+
+            if (_interaction != null)
+            {
+                _interaction.Visible = false;
+            }
+
+            other.Visible = true;
+            other.Present(simulation, view, worldDeltaTime, 1f, worldDeltaTime);
+            _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
+            TiltShiftFeature.Active = tiltShift;
+            UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
+
+            var previous = _unityCamera.targetTexture;
+            _unityCamera.targetTexture = target;
+            _unityCamera.Render();
+            _unityCamera.targetTexture = previous;
+
+            other.Visible = false;
+            if (_world != null)
+            {
+                _world.Visible = true;
+            }
+
+            if (_interaction != null)
+            {
+                _interaction.Visible = true;
+            }
+
+            _camera.SetViewport(Screen.width, Screen.height);
+            CameraRig.Apply(_camera, _unityCamera);
+            TiltShiftFeature.Active = PhotoMode ? TiltShiftOptions.Gentle : null;
         }
 
         /// <summary>

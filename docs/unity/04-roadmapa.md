@@ -609,6 +609,33 @@ a načtou mody z Workshopu; prvních 10 minut jde dohrát jen ovladačem.
 **Hotovo, když:** `build.ps1 -Capture` vyrobí sadu snímků do obchodu,
 trailer PNG sekvence s příkazem pro ffmpeg, smoke a perf v playeru projdou.
 
+> **Průběh F7 (22. 10. 2026)**
+>
+> * **Společný základ:** `GameScene.RenderTo` kreslí svět vlastní kamerou
+>   snímku (plný detail, tilt-shift, bez ducha nástroje a šipky průvodce),
+>   `RenderOther` kreslí druhý, schovaný svět (kopie simulace pro video).
+>   `FrameImage` čte render textury, skládá vrstvu UI (předvynásobená alfa)
+>   a ukládá PNG synchronně; `OffscreenPanel` kreslí UI do textury.
+>   `WaitForEndOfFrame` se nepoužívá — v dávkovém režimu nepřijde.
+> * **Sdílecí karta (F12):** svět v rozlišení z nastavení + proužek se
+>   zlatou linkou, jménem města a čísly (`ShareCardStrip`, texty
+>   `ShareCardText`); se Shiftem bez LOD.
+> * **`--capture` [`--druha`]:** sady záběrů a příprava světa v Logic
+>   (`StoreShots`, `CityFixture`), `StoreCapture` vejde do vypěstovaného
+>   města jako hráč, otevře panel záběru a složí svět s HUD (1920×1080).
+>   **`--capsules`:** kapsle Steamu v přesných rozměrech bez HUD se
+>   ztmavenými okraji. Nástroje běží v **dočasném profilu**
+>   (`ContentPaths.ForTool`) — hráčovy savy a profil se neotevřou k zápisu —
+>   anglicky a bez zpráv a uvítacích oken.
+> * **Video (F9):** jízda kamery (`CameraTake`) se při ukončení renderuje
+>   nad kopií světa (přes save) po snímcích (`VideoTiming`, 60 fps) do
+>   `frame-%06d.png` s příkazem pro ffmpeg; obrazovka průběhu jde přerušit.
+>   F8 přepíná cheaty pro natáčení.
+> * **Poznámka:** `WorldPerformanceTests.TheWorldDoesNotAllocateInSteadyState`
+>   měří velikost haldy Mono (ne počítadlo vlákna) a po testu velkého města
+>   občas nahlásí 4 KB stránku; samotný projde — měřidlo je křehké, svět ne
+>   (`SteadyAllocationTests` v Art měří po bajtech a jsou zelené).
+
 ## F8 — Release (6–9 dní) → M4
 
 1. Build skript finálně ([05](05-build.md)): plná hra + demo, `build-info.json`,

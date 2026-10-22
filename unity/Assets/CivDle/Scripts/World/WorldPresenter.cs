@@ -162,6 +162,17 @@ namespace CivDle.World
             Juice?.Present(simulation, camera, worldDeltaTime ?? deltaTime, uiScale);
         }
 
+        /// <summary>
+        /// Svět vidět, nebo ne. Video se renderuje nad kopií simulace druhým
+        /// světem — kamera kreslí všechno ve scéně, takže zatímco jeden svět
+        /// kreslí do textury, druhý musí být schovaný.
+        /// </summary>
+        public bool Visible
+        {
+            get => _root.gameObject.activeSelf;
+            set => _root.gameObject.SetActive(value);
+        }
+
         public void Dispose()
         {
             Terrain.Dispose();
