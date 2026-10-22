@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Linq;
 using CivDle.Core.Galaxy;
 using CivDle.Core.Save;
 using CivDle.Core.Sim;
@@ -169,6 +170,69 @@ namespace CivDle.App
             Arrive(LaunchOf(session, colony), target);
         }
 
+        /// <inheritdoc />
+        public void StartChallenge(int scenarioIndex)
+        {
+            var content = _services.Content;
+            var scenario = content.Scenarios[scenarioIndex];
+            var simulation = Core.Sim.ScenarioWorld.Create(content, scenarioIndex);
+            var preset = Core.Sim.ScenarioWorld.PresetFor(content, scenario);
+            string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
+            var metadata = new SaveMetadata(scenario.Seed, sizeId, preset.Id, DateTime.UtcNow);
+            Load("loading.newWorld", new GameLaunch(simulation, metadata, $"výzva {scenario.Id}"), catchUp: null);
+        }
+
+        /// <inheritdoc />
+        public string? ContinueChallenge()
+        {
+            var loaded = _services.Saves.Sibling(ChallengeSave).TryLoad(_services.Content, out string? error);
+            if (loaded == null)
+            {
+                Debug.LogWarning($"CivDle: save výzvy nejde načíst ({error}).");
+                return _services.Loc["menu.loadFailed"];
+            }
+
+            Load("loading.savedGame", new GameLaunch(loaded.Simulation, loaded.Metadata, "výzva ze savu"), catchUp: null);
+            return null;
+        }
+
+        /// <inheritdoc />
+        public string? StartNewGamePlus(Simulation current, string cityName, System.Collections.Generic.IReadOnlyList<Core.Content.ScenarioRule> rules)
+        {
+            // Napřed uložit a archivovat — raději nic než přijít o město.
+            SaveNow();
+            if (_services.Saves.TryArchive(cityName, DateTime.UtcNow) == null)
+            {
+                return _services.Loc["ngplus.archiveFailed"];
+            }
+
+            var content = _services.Content;
+            int biome = rules.Contains(Core.Content.ScenarioRule.SingleBiome) ? content.Biomes.IndexOf("desert") : -1;
+            var worldRules = rules.Count == 0 ? Core.Content.WorldRules.None : new Core.Content.WorldRules(rules, biome);
+            long seed = Core.WorldGen.SeedUtil.NewRandom();
+            int presetIndex = content.WorldGen.DefaultPresetIndex;
+            var simulation = Core.Sim.ScenarioWorld.CreateFree(content, seed, presetIndex, worldRules);
+            string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
+            var metadata = new SaveMetadata(seed, sizeId, content.WorldGen.Presets[presetIndex].Id, DateTime.UtcNow);
+            var session = GalaxySession.Resume(_services.Galaxy, new LoadedSave(simulation, metadata, null));
+            Load("loading.newWorld", new GameLaunch(simulation, metadata, $"nová hra+ (seed {seed})", session), catchUp: null);
+            return null;
+        }
+
+        /// <inheritdoc />
+        public string? RestoreArchive(string path)
+        {
+            if (!_services.Saves.TryRestoreFromArchive(path, DateTime.UtcNow)
+                || _services.Saves.TryLoad(_services.Galaxy, out _) is not { } loaded)
+            {
+                return _services.Loc["menu.loadFailed"];
+            }
+
+            // Archivované město mohlo mít galaxii — vrací se celá, s koloniemi.
+            Load("loading.savedGame", GameLaunch.FromSave(loaded, _services.Paths.MainSavePath, _services.Galaxy), catchUp: null);
+            return null;
+        }
+
         /// <summary>Uloží nový svět a přeletí na něj (přelet jde přeskočit).</summary>
         private void Arrive(GameLaunch launch, Core.Content.WorldDef target)
         {
@@ -238,8 +302,11 @@ namespace CivDle.App
             _ui.Screens.ReplaceAll(new LoadingScreen(_ui, titleKey, catchUp, offline => EnterGame(launch.WithOffline(offline))));
         }
 
+        /// <summary>Slot rozehrané výzvy vedle hlavního savu (výzva nepřepíše město).</summary>
+        public const string ChallengeSave = "challenge.civdle";
+
         private SaveStore SavesFor(Simulation simulation) =>
-            simulation.InScenario ? _services.Saves.Sibling("challenge.civdle") : _services.Saves;
+            simulation.InScenario ? _services.Saves.Sibling(ChallengeSave) : _services.Saves;
 
         /// <summary>Načte scénu a předá vstup kořeni, který ho přijme.</summary>
         private static void LoadScene(string name, Func<GameObject, bool> enter)

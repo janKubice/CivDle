@@ -57,6 +57,12 @@ namespace CivDle.App
         private GameNotifications? _notifications;
         private ContentDirector? _director;
         private IntroFlight? _intro;
+
+        /// <summary>Průlet nad město po otevření brány / sjednocení galaxie; pak závěrečná sekvence.</summary>
+        private IntroFlight? _gateFlight;
+
+        /// <summary>Konec, který průlet uvede: false = brána, true = epilog galaxie.</summary>
+        private bool _galaxyEnding;
         private float _autosaveTimer = AutosaveIntervalSeconds;
         private float _dayTimer;
         private float _time;
@@ -152,6 +158,7 @@ namespace CivDle.App
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
             _notifications = new GameNotifications(hudContext, _hud, _profileSync);
+            _notifications.EndingReached += StartGateFlight;
             _director = new ContentDirector(simulation.Content, simulation.Seed);
 
             // Offline postup je hotový (načítací obrazovka) — zaúčtovat a ukázat.
@@ -237,7 +244,7 @@ namespace CivDle.App
                 }
 
                 bool active = _input?.HandleKeys() ?? true;
-                bool cameraTaken = UpdateIntro(dt);
+                bool cameraTaken = UpdateGateFlight(dt) || UpdateIntro(dt);
                 if (active && !(ui?.Screens.IsBlocking ?? false))
                 {
                     if (_input != null)
@@ -372,6 +379,67 @@ namespace CivDle.App
 
             var (x, y) = _guide!.StartTile;
             return new System.Numerics.Vector2((x + 0.5f) * tile, (y + 0.5f) * tile);
+        }
+
+        /// <summary>
+        /// Brána je otevřená (nebo stojí Souhvězdí): kamera se oddálí nad celé
+        /// město a pak začne závěrečná sekvence (endgame.md C2, svety-design.md
+        /// 2.7). Průlet je jen obraz — simulace běží dál a nic se nemění.
+        /// </summary>
+        private void StartGateFlight(bool galaxy)
+        {
+            if (_launch == null || _services?.UiContext is not { } ui)
+            {
+                return;
+            }
+
+            _galaxyEnding = galaxy && _launch.Session is { IsOpen: true };
+            var simulation = _launch.Simulation;
+            var target = ProjectCenter(simulation, galaxy ? Core.Content.ProjectRule.GalaxyUnited : Core.Content.ProjectRule.GateOpened)
+                ?? _camera.Position;
+            _gateFlight = new IntroFlight(target, _camera.Position - target, fromZoom: _camera.Zoom, toZoom: 0.3f, seconds: 6f);
+            string banner = galaxy ? "ending.galaxy.flight" : "ending.gate";
+            _hud?.Banner.Show(ui.Loc[banner + ".title"], ui.Loc[banner + ".subtitle"], UiPalette.Accent, seconds: 6f);
+        }
+
+        /// <summary>Posune průlet; po doletu otevře závěrečnou sekvenci. Vrací, jestli kameru drží.</summary>
+        private bool UpdateGateFlight(float dt)
+        {
+            if (_gateFlight == null || _launch == null || _services?.UiContext is not { } ui)
+            {
+                return false;
+            }
+
+            _gateFlight.Update(dt);
+            _camera.CenterOn(_gateFlight.Position, _gateFlight.Zoom);
+            if (!_gateFlight.IsDone)
+            {
+                return true;
+            }
+
+            _gateFlight = null;
+            var simulation = _launch.Simulation;
+            ui.Screens.Push(_galaxyEnding
+                ? new EndingScreen(ui, simulation, replay: false, newGamePlus: null, galaxy: _launch.Session)
+                : new EndingScreen(ui, simulation, replay: false, newGamePlus: () => ui.Screens.Push(new NewGamePlusScreen(ui, simulation))));
+            return true;
+        }
+
+        /// <summary>Střed dokončeného projektu s daným efektem (brána, Souhvězdí); <c>null</c> = nestojí.</summary>
+        private static System.Numerics.Vector2? ProjectCenter(Simulation simulation, string effect)
+        {
+            var buildings = simulation.Buildings;
+            float tile = BuildingGeometry.TileSize;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                var def = simulation.Content.Buildings[buildings[i].DefIndex];
+                if (buildings[i].IsComplete && def.ProjectOrNull?.OnComplete == effect)
+                {
+                    return new System.Numerics.Vector2((buildings[i].X + def.FootprintWidth / 2f) * tile, (buildings[i].Y + def.FootprintHeight / 2f) * tile);
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Nálet kamery z výšky k táboráku a uvítací věta.</summary>

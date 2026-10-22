@@ -115,6 +115,32 @@ namespace CivDle.Tests.EditMode
                     () => new FrontierScreen(ui, sim),
                     () => new PoliciesScreen(ui, sim),
                     () => new OrbitScreen(ui, sim),
+                    () => new ScenariosScreen(ui),
+                    () => new NewGamePlusScreen(ui, sim),
+                    () => new ArchiveScreen(ui),
+                    () => new DemoFinaleScreen(ui, content, RunSummary.None),
+                    () => new TimelapseListScreen(ui),
+                    () => new TimelapseScreen(ui, content, sim.History, sim.Terrain, sim.Seed, () => { }),
+                    () =>
+                    {
+                        // Celá sekvence konce: každá stránka bez chybějícího textu.
+                        var ending = new EndingScreen(ui, sim, replay: true, newGamePlus: null);
+                        ui.Screens.Push(ending);
+                        for (int step = 0; step < 20 && !ending.IsOnFinalPage; step++)
+                        {
+                            if (ui.Screens.Top != ending)
+                            {
+                                ui.Screens.Pop(); // zavřený časosběr či kronika posunou sekvenci sami
+                            }
+                            else
+                            {
+                                ending.Next();
+                            }
+                        }
+
+                        Assert.IsTrue(ending.IsOnFinalPage, "sekvence konce dojde na poslední stránku");
+                        return ending;
+                    },
                     () => new TemplatesScreen(ui, () => { }, _ => { }),
                     () =>
                     {
@@ -447,6 +473,16 @@ namespace CivDle.Tests.EditMode
             public void Land(Core.Galaxy.GalaxySession session, int x, int y)
             {
             }
+
+            public int StartedChallenge { get; private set; } = -1;
+
+            public void StartChallenge(int scenarioIndex) => StartedChallenge = scenarioIndex;
+
+            public string? ContinueChallenge() => null;
+
+            public string? StartNewGamePlus(Simulation current, string cityName, IReadOnlyList<ScenarioRule> rules) => null;
+
+            public string? RestoreArchive(string path) => null;
         }
 
         private sealed class FixedSettings : ISettingsAccess

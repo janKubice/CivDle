@@ -16,12 +16,14 @@ namespace CivDle.UI.Screens
     ///
     /// <para>Po Vzestupu se panel přestaví hned (hráč dostal body a chce je
     /// utratit) a nad něj přijde bilance běhu. Odkaz se otevírá z ukazatele
-    /// pod tlačítkem; časosběr a závěrečná karta dema mají obrazovky až
-    /// později ve F5 — do té doby se nabízí jen to, co jde otevřít.</para>
+    /// pod tlačítkem, časosběr z rozvahy před Vzestupem.</para>
     /// </summary>
     public sealed class AscensionScreen : DialogScreen
     {
         private const float PanelWidth = 760f;
+
+        /// <summary>Kolikátý Vzestup ukončí ukázku (MonoGame <c>DemoFinaleLevel</c>).</summary>
+        private const int DemoFinaleLevel = 2;
         private readonly Simulation _simulation;
         private readonly System.Action? _saveTimelapse;
         private readonly PurchaseBatch _batch = new PurchaseBatch();
@@ -92,6 +94,16 @@ namespace CivDle.UI.Screens
             }
 
             box.Add(PreviewPanel(sim.PreviewAscension()));
+
+            // Poslední pohled na to, co Vzestup smaže — tady hráč o zmizení
+            // světa opravdu ví.
+            if (sim.History.Count > 1)
+            {
+                var look = UiKit.SmallButton(loc["timelapse.beforeAscend"], () => Ui.Screens.Push(
+                    new TimelapseScreen(Ui, sim.Content, sim.History, sim.Terrain, sim.Seed, _saveTimelapse)));
+                look.style.alignSelf = Align.Center;
+                box.Add(look);
+            }
             var button = new Button(OnAscendClicked)
             {
                 text = _confirming
@@ -131,7 +143,10 @@ namespace CivDle.UI.Screens
             Ascended?.Invoke();
 
             // Bilance běhu jako tečka za kapitolou — bez ní je Vzestup jen „smazat město".
-            Ui.Screens.Push(new RunSummaryScreen(Ui, Ui.Content, _simulation.LastRun));
+            // V ukázce je druhý Vzestup její tečka: místo bilance závěr dema.
+            Ui.Screens.Push(Ui.IsDemo && _simulation.AscensionLevel >= DemoFinaleLevel
+                ? new DemoFinaleScreen(Ui, Ui.Content, _simulation.LastRun)
+                : new RunSummaryScreen(Ui, Ui.Content, _simulation.LastRun));
         }
 
         /// <summary>Rozvaha před nevratným krokem: co zůstane a co zmizí (informovaný souhlas).</summary>

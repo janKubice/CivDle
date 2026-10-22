@@ -177,3 +177,18 @@ public static class GoalText
         _ => loc.Format("goal.generic", goal.Kind.ToString(), Numbers.Format(goal.Target)),
     };
 }
+
+/// <summary>Texty pravidel výzev (obrazovka Výzev, Nová hra+).</summary>
+public static class ScenarioText
+{
+    /// <summary>
+    /// Lokalizační klíč pravidla (<c>scenarios.rule.noRoads</c>). Z názvu výčtu,
+    /// ne z ručního seznamu: nové pravidlo tak nemůže zůstat bez popisu tiše —
+    /// chybějící klíč odhalí test lokalizace.
+    /// </summary>
+    public static string RuleKey(ScenarioRule rule)
+    {
+        string name = rule.ToString();
+        return $"scenarios.rule.{char.ToLowerInvariant(name[0])}{name.Substring(1)}";
+    }
+}

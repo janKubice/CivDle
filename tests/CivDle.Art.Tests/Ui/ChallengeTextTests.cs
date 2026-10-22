@@ -1,18 +1,31 @@
 using CivDle.Core.Content;
 using CivDle.Logic.Ui;
+using CivDle.Logic.Ui.Hud;
 using Xunit;
 
 namespace CivDle.Art.Tests;
 
 /// <summary>
-/// (Test popisů pravidel výzev zůstal v CivDle.Ui.Tests — patří k obrazovce Výzev.)
-///
 /// Texty výzev: pravidla a odměny musí být vidět před startem, ve všech
 /// jazycích. Pravidlo bez popisu hráč pozná až tím, že mu půl hodiny nic
 /// nejde; odměna bez jména není důvod výzvu hrát.
 /// </summary>
 public sealed class ChallengeTextTests
 {
+    [Fact]
+    public void EveryRule_HasADescriptionInEveryLanguage()
+    {
+        var content = LoadContent();
+        for (int language = 0; language < content.Languages.Count; language++)
+        {
+            var loc = new Localization(content.Languages, content.Languages[language].Id);
+            foreach (var rule in Enum.GetValues<ScenarioRule>())
+            {
+                Assert.DoesNotContain("~", loc[ScenarioText.RuleKey(rule)]);
+            }
+        }
+    }
+
     [Fact]
     public void EveryChallenge_NamesItsRewardAndTheMasterRewardExists()
     {

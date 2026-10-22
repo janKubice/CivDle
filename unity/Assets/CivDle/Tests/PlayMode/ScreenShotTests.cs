@@ -85,6 +85,21 @@ namespace CivDle.Tests.PlayMode
                 ("frontier", () => new FrontierScreen(ui, sim)),
                 ("policies", () => new PoliciesScreen(ui, sim)),
                 ("orbit", () => new OrbitScreen(ui, sim)),
+                ("timelapse", () =>
+                {
+                    var timelapse = new TimelapseScreen(ui, sim.Content, sim.History, sim.Terrain, sim.Seed, () => { });
+                    timelapse.Seek(sim.History.Count - 1);
+                    return timelapse;
+                }),
+                ("scenarios", () => new ScenariosScreen(ui)),
+                ("ngplus", () => new NewGamePlusScreen(ui, sim)),
+                ("ending", () => new EndingScreen(ui, sim, replay: false, newGamePlus: () => { })),
+                ("ending-stats", () =>
+                {
+                    var ending = new EndingScreen(ui, sim, replay: false, newGamePlus: () => { });
+                    ending.ShowStats();
+                    return ending;
+                }),
                 ("templates", () => new TemplatesScreen(ui, () => { }, _ => { })),
             };
 

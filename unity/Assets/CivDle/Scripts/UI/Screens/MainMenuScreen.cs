@@ -63,11 +63,48 @@ namespace CivDle.UI.Screens
             }
 
             _buttons.Add(UiKit.MenuButton(loc["menu.customWorld"], () => Ui.Screens.Push(new NewGameScreen(Ui)), loc["tip.customWorld"], tips));
+
+            // Výzvy hned pod novou hrou: druhý způsob, jak začít, ne vedlejší
+            // obrazovka. V demu ne — demo má ukázat jádro.
+            if (!Ui.IsDemo && Ui.HomeContent.Scenarios.IsEnabled)
+            {
+                _buttons.Add(UiKit.MenuButton(loc["scenarios.title"], () => Ui.Screens.Push(new ScenariosScreen(Ui))));
+            }
             if (hasSave)
             {
                 _buttons.Add(UiKit.MenuButton(loc["menu.howto"], () => Ui.Screens.Push(new HowToPlayScreen(Ui, dimBackground: false))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chains"], () => Ui.Screens.Push(new ChainsScreen(Ui))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
+
+                // Konec kapitoly jde pustit znovu, až ho hráč jednou viděl — dřív
+                // by tlačítko prozradilo, že hra nějaký konec má.
+                if (Ui.Profile.Current.ChapterEndingSeen)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["menu.ending"], ReplayEnding));
+                }
+
+                if (Ui.Profile.Current.GalaxyEndingSeen)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["menu.galaxyEnding"], ReplayGalaxyEnding));
+                }
+
+                // Muzeum světů, jakmile je v galaktické sbírce aspoň jeden svět.
+                if (Ui.Profile.Current.Galaxy.Count > 0)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["museum.title"], () => Ui.Screens.Push(new MuseumScreen(Ui))));
+                }
+
+                // Archiv měst (Nová hra+) jen tehdy, když v něm něco je.
+                if (Ui.Saves.ArchivedFiles().Count > 0)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["archive.title"], () => Ui.Screens.Push(new ArchiveScreen(Ui))));
+                }
+
+                // Sbírka časosběrů, až když v ní něco je — prázdná police v menu by byla jen slib.
+                if (Ui.Saves.Timelapses.ListFiles().Count > 0)
+                {
+                    _buttons.Add(UiKit.MenuButton(loc["timelapse.collection"], () => Ui.Screens.Push(new TimelapseListScreen(Ui))));
+                }
             }
 
             _buttons.Add(UiKit.MenuButton(loc["menu.settings"], () => Ui.Screens.Push(new SettingsScreen(Ui))));
@@ -76,6 +113,43 @@ namespace CivDle.UI.Screens
             _status.text = _statusText ?? string.Empty;
             _status.style.display = string.IsNullOrEmpty(_statusText) ? DisplayStyle.None : DisplayStyle.Flex;
             BuildDevlog();
+        }
+
+        /// <summary>
+        /// Přehraje konec kapitoly nad uloženým městem — jen ke čtení, bez
+        /// dohánění offline. Brána stojí na Domovině: když hráč zrovna hraje
+        /// kolonii, přehraje se nad snímkem Domoviny.
+        /// </summary>
+        private void ReplayEnding()
+        {
+            var loaded = Ui.Saves.TryLoad(Ui.Galaxy, out _);
+            var home = loaded == null
+                ? null
+                : loaded.Simulation.Content.World.IsHome
+                    ? loaded.Simulation
+                    : Core.Galaxy.GalaxySession.Resume(Ui.Galaxy, loaded).PeekWorld(Core.Content.WorldScope.HomeId);
+            if (home == null || !home.IsGateOpened)
+            {
+                ShowStatus(Ui.Loc["menu.endingMissing"]);
+                return;
+            }
+
+            Ui.Screens.Push(new EndingScreen(Ui, home, replay: true, newGamePlus: null));
+        }
+
+        /// <summary>Epilog galaxie znovu: nad galaxií z uložené hry, jen ke čtení.</summary>
+        private void ReplayGalaxyEnding()
+        {
+            var loaded = Ui.Saves.TryLoad(Ui.Galaxy, out _);
+            var session = loaded == null ? null : Core.Galaxy.GalaxySession.Resume(Ui.Galaxy, loaded);
+            var home = session?.PeekWorld(Core.Content.WorldScope.HomeId);
+            if (session == null || home == null || !home.IsGalaxyUnited)
+            {
+                ShowStatus(Ui.Loc["menu.galaxyEndingMissing"]);
+                return;
+            }
+
+            Ui.Screens.Push(new EndingScreen(Ui, home, replay: true, newGamePlus: null, galaxy: session));
         }
 
         private void BuildDevlog()
@@ -102,6 +176,13 @@ namespace CivDle.UI.Screens
 
                 list.Add(block);
             }
+        }
+
+        /// <summary>Hláška pod tlačítky (save nejde načíst, konec ještě nebyl).</summary>
+        private void ShowStatus(string text)
+        {
+            _statusText = text;
+            Build();
         }
 
         private void Continue()
