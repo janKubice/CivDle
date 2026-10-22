@@ -60,6 +60,9 @@ namespace CivDle.UI.Hud
         private int _lastSeason = int.MinValue;
         private bool _visible = true;
 
+        /// <summary>Galaxie otevřená a kolik světů v ní je — při změně se přestaví odbočky a přepínač.</summary>
+        private (bool Open, int Worlds) _galaxyShape;
+
         public HudController(HudContext hud, HudScreens screens)
         {
             _hud = hud;
@@ -108,6 +111,7 @@ namespace CivDle.UI.Hud
             ui.Loc.LanguageChanged += OnLanguageChanged;
             ui.Settings.Changed += OnSettingsChanged;
 
+            _galaxyShape = GalaxyShape();
             RebuildLayout();
             RefreshSlow();
         }
@@ -158,6 +162,8 @@ namespace CivDle.UI.Hud
             {
                 RebuildLayout();
             }
+
+            WatchGalaxy();
 
             _fullStorage.Clear();
             if (_rates.Update(realDeltaTime, sim, _fullStorage))
@@ -387,7 +393,8 @@ namespace CivDle.UI.Hud
         private void RebuildLayout()
         {
             _toolBar.Rebuild();
-            _screenButtons.Rebuild(galaxyOpen: false);
+            _screenButtons.Rebuild(galaxyOpen: _galaxyShape.Open);
+            RebuildWorldSwitcher();
             _buildMenu.Refresh();
             LayoutRightColumn(); // jiný počet odboček = jiná výška bloku
         }
@@ -523,6 +530,76 @@ namespace CivDle.UI.Hud
             // krátce přes odbočky (kreslí se nad nimi a myš jimi prochází) — odsunuté
             // vlevo by ležely přes katalog budov uprostřed, a to je horší.
             _toastsView.Place(worldBottom + gap, 10f);
+        }
+
+        private (bool Open, int Worlds) GalaxyShape() =>
+            _hud.Session is { } session ? (session.IsOpen, session.State.Records.Count) : (false, 0);
+
+        /// <summary>
+        /// Galaxie se otevře po Hvězdné bráně (svety-design.md 2.1) — HUD to
+        /// jednou oznámí a ukáže odbočku; nová kolonie přidá planetu do přepínače.
+        /// </summary>
+        private void WatchGalaxy()
+        {
+            var shape = GalaxyShape();
+            if (shape == _galaxyShape)
+            {
+                return;
+            }
+
+            if (shape.Open && !_galaxyShape.Open)
+            {
+                var loc = _hud.Ui.Loc;
+                Banner.Show(loc["galaxy.opened.title"], loc["galaxy.opened"], UiPalette.Accent, seconds: 7f);
+            }
+
+            _galaxyShape = shape;
+            RebuildLayout();
+        }
+
+        /// <summary>
+        /// Přepínač světů (svety-design.md 7.8): malé planety založených světů
+        /// před počtem obyvatel; aktivní zvýrazněný, klik na jiný odletí.
+        /// Dokud je svět jediný, přepínač se neukáže.
+        /// </summary>
+        private void RebuildWorldSwitcher()
+        {
+            var switcher = _root.Q<VisualElement>("world-switcher");
+            switcher.Clear();
+            if (_hud.Session is not { IsOpen: true } session || session.State.Records.Count < 2)
+            {
+                switcher.style.display = DisplayStyle.None;
+                return;
+            }
+
+            switcher.style.display = DisplayStyle.Flex;
+            var loc = _hud.Ui.Loc;
+            foreach (var world in session.Catalog.Worlds)
+            {
+                if (!session.State.Records.ContainsKey(world.Id))
+                {
+                    continue;
+                }
+
+                string id = world.Id;
+                bool active = id == session.State.ActiveWorldId;
+                var button = UiKit.ToolButton(_hud.Ui.Icon($"planet.{id}"),
+                    loc[world.NameKey] + '\n' + loc[active ? "galaxy.youAreHere" : "galaxy.travel"],
+                    () =>
+                    {
+                        if (!active)
+                        {
+                            _hud.Ui.Flow.Travel(session, id);
+                        }
+                    },
+                    _hud.Ui.Tooltips, fallbackText: loc[world.NameKey].Substring(0, 1));
+                if (active)
+                {
+                    button.style.backgroundColor = UiKit.Color(UiPalette.PanelAccent);
+                }
+
+                switcher.Add(button);
+            }
         }
 
         /// <summary>Zakrývá hru obrazovka, která není překryvem (nastavení, menu)?</summary>

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CivDle.UI::CivDle.UI.UiCatalog
   _trees:
   - {fileID: 9197481963319205126, guid: c2d6e110f9dfec749b0fa587dd2db290, type: 3}
+  - {fileID: 9197481963319205126, guid: ebe90cc68717ce74c84a163c7e87ef57, type: 3}
   - {fileID: 9197481963319205126, guid: f334d487f71c03549b07e144d2164ecc, type: 3}
   - {fileID: 9197481963319205126, guid: 71b2e62423a1e3b458fefe15c4131a53, type: 3}
   - {fileID: 9197481963319205126, guid: 0d04060114fbf454780d0fd03901fef6, type: 3}

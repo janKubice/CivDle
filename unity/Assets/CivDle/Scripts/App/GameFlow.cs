@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using CivDle.Core.Galaxy;
 using CivDle.Core.Save;
 using CivDle.Core.Sim;
 using CivDle.UI;
@@ -121,6 +122,74 @@ namespace CivDle.App
 #else
             Application.Quit();
 #endif
+        }
+
+        /// <inheritdoc />
+        /// <remarks>
+        /// Pořadí je jako v MonoGame: nejdřív svět, pak obsah, pak save, pak
+        /// scéna. Kdyby scéna vznikla dřív než obsah, svět by si vzal budovy
+        /// Domoviny a kreslil kolonii jejími sprity.
+        /// </remarks>
+        public void Travel(GalaxySession session, string worldId)
+        {
+            var entry = session.SwitchTo(worldId);
+            var target = session.Catalog.Find(worldId)!;
+            var launch = LaunchOf(session, entry.Simulation);
+            if (entry.CatchUp is null)
+            {
+                Arrive(launch, target);
+                return;
+            }
+
+            // Hodiny pryč: poctivé dohánění s ukazatelem. Až doběhne, připíše se
+            // obchod za nepřítomnost a teprve pak se ukládá.
+            if (_ui == null)
+            {
+                entry.Complete();
+                Current = launch;
+                SaveNow();
+                EnterGame(launch);
+                return;
+            }
+
+            _ui.Screens.ReplaceAll(new LoadingScreen(_ui, "loading.travel", entry.CatchUp, offline =>
+            {
+                entry.Complete();
+                Current = launch;
+                SaveNow();
+                EnterGame(launch.WithOffline(offline));
+            }));
+        }
+
+        /// <inheritdoc />
+        public void Land(GalaxySession session, int x, int y)
+        {
+            var target = session.ShipTarget!;
+            var colony = session.Colonize(x, y);
+            Arrive(LaunchOf(session, colony), target);
+        }
+
+        /// <summary>Uloží nový svět a přeletí na něj (přelet jde přeskočit).</summary>
+        private void Arrive(GameLaunch launch, Core.Content.WorldDef target)
+        {
+            Current = launch;
+            _ui?.UseWorldContent(launch.Simulation.Content);
+            SaveNow();
+            if (_ui == null)
+            {
+                EnterGame(launch);
+                return;
+            }
+
+            _ui.Screens.ReplaceAll(new WarpScreen(_ui, target, () => EnterGame(launch)));
+        }
+
+        /// <summary>Hra na aktivním světě galaxie: metadata (seed, velikost, předvolba) z jeho záznamu.</summary>
+        private static GameLaunch LaunchOf(GalaxySession session, Simulation simulation)
+        {
+            var record = session.State.Active;
+            var metadata = new SaveMetadata(simulation.Seed, record.SizeId, record.PresetId, DateTime.UtcNow);
+            return new GameLaunch(simulation, metadata, $"svět {record.WorldId}", session);
         }
 
         /// <summary>Hlavní menu nad živým městem (scéna <c>Menu</c>).</summary>

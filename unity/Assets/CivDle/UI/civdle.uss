@@ -121,6 +121,31 @@
     justify-content: center;
 }
 
+/* Plátno obrazovek, které si kreslí samy (galaxie, přelet). */
+.civ-canvas {
+    flex-grow: 1;
+    background-color: rgb(6, 8, 18);
+    overflow: hidden;
+}
+
+/* Karta světa na mapě galaxie: tmavý panel u pravého okraje. */
+.civ-galaxy-card {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 440px;
+    max-height: 92%;
+}
+
+/* Jmenovka planety pod kotoučem. */
+.civ-planet-label {
+    position: absolute;
+    -unity-text-align: upper-center;
+    width: 220px;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
 .civ-dim {
     background-color: var(--civ-dim-backdrop);
 }
@@ -149,7 +174,10 @@
     background-color: var(--civ-button-active);
 }
 
+/* Pozadí výslovně: výchozí téma má pro :disabled vlastní světle šedé
+   (.unity-button:disabled je specifičtější než .civ-button). */
 .civ-button:disabled {
+    background-color: var(--civ-button);
     color: var(--civ-text-faint);
     opacity: 0.85;
 }

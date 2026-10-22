@@ -152,6 +152,36 @@ namespace CivDle.UI
         }
 
         /// <summary>
+        /// Čip přepínače (stupeň, zaměření, kategorie): zapnutý má zelené
+        /// pozadí a bílý text. Stav musí být poznat POZADÍM, ne jen textem —
+        /// v MonoGame obě větve kdysi vracely tutéž barvu a zapnuté nešlo poznat.
+        /// </summary>
+        /// <param name="idle">Pozadí vypnutého čipu (výchozí panel; zamčený třeba hluboký panel).</param>
+        /// <param name="idleText">Text vypnutého čipu (výchozí běžný text).</param>
+        protected Button Chip(
+            VisualElement parent, string text, bool active, Action onClick, float width,
+            Logic.Primitives.Rgba? idle = null, Logic.Primitives.Rgba? idleText = null)
+        {
+            var button = UiKit.SmallButton(text, onClick);
+            button.style.width = width;
+            button.style.height = 32f;
+            button.style.marginRight = 6f;
+            button.style.marginBottom = 5f;
+            button.style.backgroundColor = UiKit.Color(active ? UiPalette.PanelGood : idle ?? UiPalette.Panel);
+            button.style.color = UiKit.Color(active ? White : idleText ?? UiPalette.Text);
+            parent.Add(button);
+            return button;
+        }
+
+        /// <summary>Řada čipů, která se zalomí, když se nevejde.</summary>
+        protected static VisualElement ChipRow(VisualElement parent)
+        {
+            var row = Row(parent);
+            row.style.flexWrap = Wrap.Wrap;
+            return row;
+        }
+
+        /// <summary>
         /// Volba „kolik úrovní jedním kliknutím" (×1, ×10, ×100, max) —
         /// stromy Vzestupu a Odkazu mají upgrady až o padesáti úrovních.
         /// Výběr přestaví obrazovku.

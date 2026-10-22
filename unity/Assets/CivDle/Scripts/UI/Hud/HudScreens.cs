@@ -23,14 +23,17 @@ namespace CivDle.UI.Hud
         private readonly UiContext _ui;
         private readonly Simulation _simulation;
         private readonly Camera2D _camera;
+        private readonly Core.Galaxy.GalaxySession? _session;
         private readonly Action? _saveTimelapse;
 
         /// <param name="camera">Kamera scény — seznam sídel a cizí města na ni umí skočit.</param>
-        public HudScreens(UiContext ui, Simulation simulation, Camera2D camera, Action? saveTimelapse)
+        /// <param name="session">Galaxie hry — mapa galaxie se nabízí, až je otevřená.</param>
+        public HudScreens(UiContext ui, Simulation simulation, Camera2D camera, Action? saveTimelapse, Core.Galaxy.GalaxySession? session = null)
         {
             _ui = ui;
             _simulation = simulation;
             _camera = camera;
+            _session = session;
             _saveTimelapse = saveTimelapse;
         }
 
@@ -41,7 +44,9 @@ namespace CivDle.UI.Hud
             or HudScreenButton.ChroniclePage or HudScreenButton.Chronicle
             or HudScreenButton.GrandWork or HudScreenButton.Figures or HudScreenButton.Doctrines
             or HudScreenButton.Election or HudScreenButton.Legacy or HudScreenButton.Stats
-            or HudScreenButton.Settlements or HudScreenButton.Chains or HudScreenButton.Frontier;
+            or HudScreenButton.Settlements or HudScreenButton.Chains or HudScreenButton.Frontier
+            or HudScreenButton.Governor or HudScreenButton.Orbit
+            || (button == HudScreenButton.Galaxy && _session is { IsOpen: true });
 
         /// <summary>Nová obrazovka odbočky; <c>null</c>, když ještě není převedená.</summary>
         public IUiScreen? Create(HudScreenButton button) => button switch
@@ -63,6 +68,9 @@ namespace CivDle.UI.Hud
             HudScreenButton.Settlements => new SettlementsScreen(_ui, _simulation, _camera),
             HudScreenButton.Chains => new ChainsScreen(_ui, _simulation),
             HudScreenButton.Frontier => new FrontierScreen(_ui, _simulation),
+            HudScreenButton.Governor => new PoliciesScreen(_ui, _simulation),
+            HudScreenButton.Orbit => new OrbitScreen(_ui, _simulation),
+            HudScreenButton.Galaxy when _session is { IsOpen: true } session => new GalaxyScreen(_ui, session),
             _ => null,
         };
 

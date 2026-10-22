@@ -23,8 +23,10 @@ namespace CivDle.UI.Hud
             GameSpeed speed,
             OnboardingGuide guide,
             IPointerInput pointer,
-            IHudHost host)
+            IHudHost host,
+            Core.Galaxy.GalaxySession? session = null)
         {
+            Session = session;
             Ui = ui;
             Simulation = simulation;
             Tools = tools;
@@ -60,6 +62,9 @@ namespace CivDle.UI.Hud
 
         /// <summary>Akce, které umí jen herní scéna.</summary>
         public IHudHost Host { get; }
+
+        /// <summary>Galaxie hry (mapa galaxie, přepínač světů); <c>null</c> ve výzvě.</summary>
+        public Core.Galaxy.GalaxySession? Session { get; }
 
         /// <summary>
         /// Modlitba čekající na cíl na mapě: obrazovka modliteb ji založí,

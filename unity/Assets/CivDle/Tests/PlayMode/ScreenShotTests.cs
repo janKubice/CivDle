@@ -83,6 +83,8 @@ namespace CivDle.Tests.PlayMode
                     return chains;
                 }),
                 ("frontier", () => new FrontierScreen(ui, sim)),
+                ("policies", () => new PoliciesScreen(ui, sim)),
+                ("orbit", () => new OrbitScreen(ui, sim)),
                 ("templates", () => new TemplatesScreen(ui, () => { }, _ => { })),
             };
 
@@ -94,6 +96,34 @@ namespace CivDle.Tests.PlayMode
             if (sim.Content.NpcCities.Archetypes.Count > 0)
             {
                 shots.Add(("city", () => new CityScreen(ui, sim, camera, new NpcCity(1, sim.CityCenterX + 60, sim.CityCenterY, 0, 0))));
+            }
+
+            // Galaxie: brána stejnou cestou jako ladicí menu, pak mapa, loď,
+            // přistání, muzeum a přelet.
+            var session = services.Flow.Current!.Session;
+            if (session != null && sim.DebugBuildNearCity(sim.Content.Buildings.IndexOf("star_gate")) >= 0)
+            {
+                session.State.Refresh(sim);
+                var target = session.DebugReadyShip();
+                shots.Add(("galaxy", () => new GalaxyScreen(ui, session)));
+                if (target != null)
+                {
+                    shots.Add(("galaxy-ship", () =>
+                    {
+                        var galaxy = new GalaxyScreen(ui, session);
+                        galaxy.Select(target.Id);
+                        return galaxy;
+                    }));
+                    shots.Add(("landing", () => new LandingScreen(ui, session)));
+                    shots.Add(("warp", () =>
+                    {
+                        var warp = new WarpScreen(ui, target, () => { });
+                        warp.Update(1.1f);
+                        return warp;
+                    }));
+                }
+
+                shots.Add(("museum", () => new MuseumScreen(ui)));
             }
 
             foreach (var (name, open) in shots)

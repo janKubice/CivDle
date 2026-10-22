@@ -36,7 +36,7 @@ namespace CivDle.Tests.EditMode
 
         private static readonly string[] ScreenTemplates =
         {
-            "MainMenu", "Pause", "NewGame", "Loading", "Settings", "HowToPlay", "Error", "Dialog", "Tech", "Hud",
+            "MainMenu", "Pause", "NewGame", "Loading", "Settings", "HowToPlay", "Error", "Dialog", "Tech", "Hud", "Blank",
         };
 
         [Test]
@@ -113,6 +113,8 @@ namespace CivDle.Tests.EditMode
                     () => new SettlementPlanScreen(ui, sim, 0),
                     () => new ChainsScreen(ui, sim),
                     () => new FrontierScreen(ui, sim),
+                    () => new PoliciesScreen(ui, sim),
+                    () => new OrbitScreen(ui, sim),
                     () => new TemplatesScreen(ui, () => { }, _ => { }),
                     () =>
                     {
@@ -164,6 +166,83 @@ namespace CivDle.Tests.EditMode
             {
                 atlas.Dispose();
                 File.Delete(savePath);
+            }
+        }
+
+        [Test]
+        public void TheGalaxyOpensAfterTheGateAndOffersTheShipAndLanding()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            var opened = new List<IUiScreen>();
+            try
+            {
+                var flow = new RecordingFlow();
+                var ui = Context(content, sprites, atlas, savePath, flow);
+                var sim = Town(content);
+                string sizeId = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
+                string presetId = content.WorldGen.Presets[content.WorldGen.DefaultPresetIndex].Id;
+                var session = Core.Galaxy.GalaxySession.Resume(ui.Galaxy, new LoadedSave(sim, new SaveMetadata(1, sizeId, presetId, DateTime.UtcNow), null));
+                var screens = new HudScreens(ui, sim, new Camera2D(), null, session);
+                Assert.IsFalse(screens.CanOpen(Logic.Ui.Hud.HudScreenButton.Galaxy), "před bránou se galaxie nenabízí");
+
+                // Brána stejnou cestou jako ladicí menu: dostavěný projekt ji otevře.
+                Assert.GreaterOrEqual(sim.DebugBuildNearCity(content.Buildings.IndexOf("star_gate")), 0);
+                Assert.IsTrue(sim.IsGateOpened);
+                session.State.Refresh(sim); // ve hře to udělá session.Update po pár tikách
+                Assert.IsTrue(session.IsOpen);
+                Assert.IsTrue(screens.CanOpen(Logic.Ui.Hud.HudScreenButton.Galaxy));
+
+                var galaxy = (GalaxyScreen)screens.Create(Logic.Ui.Hud.HudScreenButton.Galaxy)!;
+                opened.Add(galaxy);
+                ui.Screens.ReplaceAll(galaxy);
+                AssertTranslated(galaxy);
+                foreach (var world in session.Catalog.Worlds)
+                {
+                    galaxy.Select(world.Id);
+                    AssertTranslated(galaxy);
+                }
+
+                var target = session.DebugReadyShip();
+                Assert.IsNotNull(target, "k prvnímu světu jde postavit loď");
+                galaxy.Select(target!.Id);
+                AssertTranslated(galaxy);
+
+                var landing = new LandingScreen(ui, session);
+                opened.Add(landing);
+                ui.Screens.Push(landing);
+                Assert.IsNotEmpty(landing.Sites, "loď má kam přistát");
+                AssertTranslated(landing);
+
+                var museum = new MuseumScreen(ui);
+                ui.Screens.Push(museum);
+                AssertTranslated(museum);
+
+                var warp = new WarpScreen(ui, target, () => { });
+                opened.Add(warp);
+                ui.Screens.Push(warp);
+                warp.Update(0.5f);
+                AssertTranslated(warp);
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+
+            static void AssertTranslated(IUiScreen screen)
+            {
+                var untranslated = new List<string>();
+                screen.Root.Query<TextElement>().ForEach(text =>
+                {
+                    if (text.text != null && text.text.Contains("~"))
+                    {
+                        untranslated.Add(text.text);
+                    }
+                });
+                Assert.IsEmpty(untranslated, $"{screen.GetType().Name}: {string.Join(", ", untranslated)}");
             }
         }
 
@@ -358,6 +437,14 @@ namespace CivDle.Tests.EditMode
             }
 
             public void Exit()
+            {
+            }
+
+            public string? TraveledTo { get; private set; }
+
+            public void Travel(Core.Galaxy.GalaxySession session, string worldId) => TraveledTo = worldId;
+
+            public void Land(Core.Galaxy.GalaxySession session, int x, int y)
             {
             }
         }

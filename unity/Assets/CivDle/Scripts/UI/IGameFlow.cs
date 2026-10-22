@@ -32,5 +32,15 @@ namespace CivDle.UI
 
         /// <summary>Uložit a ukončit hru.</summary>
         void Exit();
+
+        /// <summary>
+        /// Odletět na založený svět galaxie: přepnout svět, uložit a hrát dál
+        /// na něm — přes krátký přelet, nebo přes načítání, když se dohání
+        /// dlouhá nepřítomnost (MonoGame <c>WorldTravel.Go</c>).
+        /// </summary>
+        void Travel(Core.Galaxy.GalaxySession session, string worldId);
+
+        /// <summary>Přistát s hotovou kolonizační lodí na místě a začít novou kolonii (MonoGame <c>WorldTravel.Land</c>).</summary>
+        void Land(Core.Galaxy.GalaxySession session, int x, int y);
     }
 }

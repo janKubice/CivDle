@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!--
+        Prázdné plátno přes celé okno: obrazovky, které si kreslí samy
+        (mapa galaxie, přelet, výběr přistání). Obsah skládá controller.
+    -->
+    <ui:VisualElement name="canvas" class="civ-canvas" />
+</ui:UXML>

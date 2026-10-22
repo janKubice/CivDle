@@ -66,20 +66,11 @@ namespace CivDle.UI.Screens
             var loc = Ui.Loc;
             var plan = _simulation.PlanForSettlement(_nameIndex);
             var grid = new VisualElement();
-            grid.style.flexDirection = FlexDirection.Row;
-            grid.style.flexWrap = Wrap.Wrap;
+            var row = ChipRow(grid);
             foreach (string category in AutoBuildCategories())
             {
                 string captured = category;
-                bool allowed = plan.AllowsCategory(category);
-                var button = UiKit.SmallButton(loc[$"category.{category}"], () => ToggleCategory(captured));
-                button.style.width = 160f;
-                button.style.height = 30f;
-                button.style.marginRight = 6f;
-                button.style.marginBottom = 5f;
-                button.style.backgroundColor = UiKit.Color(allowed ? UiPalette.PanelGood : UiPalette.Panel);
-                button.style.color = UiKit.Color(allowed ? White : UiPalette.TextDim);
-                grid.Add(button);
+                Chip(row, loc[$"category.{category}"], plan.AllowsCategory(category), () => ToggleCategory(captured), 160f, idleText: UiPalette.TextDim);
             }
 
             return grid;
