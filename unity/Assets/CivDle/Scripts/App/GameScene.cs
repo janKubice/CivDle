@@ -168,7 +168,10 @@ namespace CivDle.App
             var hudContext = new HudContext(ui, simulation, _tools!, _camera, _world!.OverlayState, _speed, _guide!, services.Input, this, launch.Session);
             _hudScreens = new HudScreens(ui, simulation, _camera, SaveTimelapse, launch.Session, _soundscape?.Carillon);
             _hud = new HudController(hudContext, _hudScreens);
-            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer, _cheats, launch.Session);
+            _input = new WorldInteraction(services, ui, simulation, _camera, _tools!, _hud, _hudScreens, _world, hudContext.Prayer, _cheats, launch.Session)
+            {
+                ShareCardRequested = fullDetail => StartCoroutine(SaveShareCard(fullDetail)),
+            };
             _profileSync = new ProfileSync(ui, simulation, () => launch.Session, () => _world?.Life.Fauna.SeenSpecies);
             _profileSync.Begin();
             _notifications = new GameNotifications(hudContext, _hud, _profileSync);
@@ -306,17 +309,17 @@ namespace CivDle.App
 
             _camera.SetViewport(Screen.width, Screen.height);
             CameraRig.Apply(_camera, _unityCamera);
-            PresentWorld(Time.unscaledDeltaTime);
+            PresentWorld(_camera, Time.unscaledDeltaTime);
         }
 
         /// <summary>Srovná svět s kamerou (jednou za snímek).</summary>
-        private void PresentWorld(float deltaTime)
+        private void PresentWorld(Camera2D camera, float deltaTime)
         {
             var simulation = _runner!.Simulation;
             // Svět běží rychlostí hry a při pauze stojí (MonoGame worldDt): mraky
             // a mlha plují jen s hrou, jinak by pauza nevypadala jako pauza.
             float worldDeltaTime = _speed.IsPaused ? 0f : deltaTime * (float)_speed.Multiplier;
-            _world?.Present(simulation, _camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
+            _world?.Present(simulation, camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
 
             // Ve fotorežimu se okraje rozostří: město se změní v model na stole.
@@ -325,7 +328,7 @@ namespace CivDle.App
             if (_interaction != null && _tools != null)
             {
                 bool showGuide = _services?.UiContext != null && !PhotoMode;
-                _interaction.Present(simulation, _camera, _tools, showGuide ? _guide : null,
+                _interaction.Present(simulation, camera, _tools, showGuide ? _guide : null,
                     showPointer: !simulation.IsTutorialFinished,
                     calm: _services?.Settings.Current.ReduceMotion ?? false,
                     time: _time);
@@ -334,30 +337,99 @@ namespace CivDle.App
 
         /// <summary>
         /// Vyrenderuje svět do textury v <b>jejím</b> rozlišení — výřez se počítá
-        /// pro rozměr textury, ne okna (fotky, testy; plné focení ve F7).
-        /// Po vykreslení vrátí kameru oknu.
+        /// pro rozměr textury, ne okna (testy, kontrolní snímky). Po vykreslení
+        /// vrátí kameru oknu.
         /// </summary>
-        public void RenderTo(RenderTexture target)
+        public void RenderTo(RenderTexture target) => RenderTo(target, view: null, fullDetail: false, tiltShift: null);
+
+        /// <summary>
+        /// Vyrenderuje svět do textury vlastní kamerou (sdílecí karta, fotky do
+        /// obchodu, video): stejný záběr jako hráčův, jen v pixelech textury.
+        /// </summary>
+        /// <param name="view">Kamera záběru (viewport = rozměr textury); <c>null</c> = hráčova kamera.</param>
+        /// <param name="fullDetail">Bez LOD — se vším, co je při daném oddálení schované.</param>
+        /// <param name="tiltShift">Rozostření okrajů (město jako model na stole); <c>null</c> = bez.</param>
+        public void RenderTo(RenderTexture target, Camera2D? view, bool fullDetail, TiltShiftOptions? tiltShift)
         {
             if (_runner == null || _unityCamera == null)
             {
                 return;
             }
 
-            _camera.SetViewport(target.width, target.height);
-            CameraRig.Apply(_camera, _unityCamera);
-            PresentWorld(deltaTime: 0f);
+            var camera = view ?? _camera;
+            camera.SetViewport(target.width, target.height);
+            using (fullDetail ? DetailLevel.FullDetail() : null)
+            {
+                CameraRig.Apply(camera, _unityCamera);
+                PresentWorld(camera, deltaTime: 0f);
+                if (view != null)
+                {
+                    TiltShiftFeature.Active = tiltShift; // fotka si rozostření volí sama, ne podle fotorežimu
+                    if (_interaction != null)
+                    {
+                        _interaction.Visible = false; // do fotky nepatří duch budovy ani šipka průvodce
+                    }
+                }
 
-            // Nové SortingGroup Unity registruje až v herní smyčce — ruční render je musí obnovit sám.
-            UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
+                // Nové SortingGroup Unity registruje až v herní smyčce — ruční render je musí obnovit sám.
+                UnityEngine.Rendering.SortingGroup.UpdateAllSortingGroups();
 
-            var previous = _unityCamera.targetTexture;
-            _unityCamera.targetTexture = target;
-            _unityCamera.Render();
-            _unityCamera.targetTexture = previous;
+                var previous = _unityCamera.targetTexture;
+                _unityCamera.targetTexture = target;
+                _unityCamera.Render();
+                _unityCamera.targetTexture = previous;
+            }
 
             _camera.SetViewport(Screen.width, Screen.height);
             CameraRig.Apply(_camera, _unityCamera);
+            TiltShiftFeature.Active = PhotoMode ? TiltShiftOptions.Gentle : null;
+            if (_interaction != null)
+            {
+                _interaction.Visible = true;
+            }
+        }
+
+        /// <summary>
+        /// Sdílecí karta (F12) v rozlišení a s volbami z nastavení; výsledek
+        /// ohlásí zpráva v HUD (bez cesty by obrázek vznikl tam, kde ho nikdo nenajde).
+        /// </summary>
+        public IEnumerator SaveShareCard(bool fullDetail)
+        {
+            if (_services == null || _runner == null)
+            {
+                yield break;
+            }
+
+            var settings = _services.Settings.Current;
+            var options = Logic.Capture.ShareCardOptions.For(
+                settings.CaptureResolution, settings.CaptureStrip, fullDetail, settings.CaptureTiltShift);
+            var loc = _services.Loc;
+            yield return ShareCardWriter.Save(this, _services.Ui, _runner.Simulation, loc, options, _services.Saves.ShareDirectory, (path, error) =>
+            {
+                LastShareCard = path;
+                if (path != null)
+                {
+                    string text = loc.Format(fullDetail ? "share.savedFullDetail" : "share.saved", System.IO.Path.GetFileName(path));
+                    _hud?.Toasts.Add($"{text} ({options.Width}×{options.Height})", UiPalette.TextBright);
+                }
+                else
+                {
+                    _hud?.Toasts.Add(loc.Format("share.failed", error?.Message ?? string.Empty), UiPalette.Bad);
+                }
+            });
+        }
+
+        /// <summary>Cesta k poslední uložené kartě (testy); <c>null</c>, dokud žádná není.</summary>
+        public string? LastShareCard { get; private set; }
+
+        /// <summary>Kamera pro snímek: hráčův záběr přepočtený na rozměr a zoom snímku.</summary>
+        public Camera2D CaptureCamera(Logic.Capture.ShareCardOptions options)
+        {
+            var camera = new Camera2D();
+            camera.SetViewport(options.Width, options.SceneHeight);
+            camera.Position = _camera.Position;
+            camera.SetCaptureZoom(options.ZoomFor(_camera.Zoom, Screen.height));
+            return camera;
         }
 
         private void OnDestroy()

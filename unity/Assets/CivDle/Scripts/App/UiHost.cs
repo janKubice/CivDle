@@ -143,6 +143,13 @@ namespace CivDle.App
             }
         }
 
+        /// <summary>
+        /// Panel UI kreslený do textury (sdílecí karta, titulky videa) — se
+        /// stejným vzhledem jako hra. Měřítko je pevné: rozměry v něm jsou
+        /// pixely snímku děleno <paramref name="scale"/>, ať text roste s obrázkem.
+        /// </summary>
+        public OffscreenPanel CreateOffscreen(RenderTexture target, float scale) => new OffscreenPanel(_panel, target, scale);
+
         /// <summary>Obnoví měřítko, když se změnila výška okna; volat jednou za snímek.</summary>
         public void Update() => Rescale(force: false);
 

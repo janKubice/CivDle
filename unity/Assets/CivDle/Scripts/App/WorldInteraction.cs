@@ -63,6 +63,9 @@ namespace CivDle.App
         /// <summary>Fotorežim (F11): HUD zmizí, okraje se rozostří (tilt-shift), hra běží dál.</summary>
         public bool PhotoMode { get; internal set; }
 
+        /// <summary>Hráč chce sdílecí kartu (F12; <c>true</c> = se Shiftem, bez LOD). Kartu vyrobí scéna.</summary>
+        public Action<bool>? ShareCardRequested { get; set; }
+
         /// <summary>
         /// Klávesy nad hrou. Vrací <c>false</c>, když hráč otevřel obrazovku
         /// (pauzu, panel) — svět ten snímek dál vstup nedostane.
@@ -126,6 +129,13 @@ namespace CivDle.App
             {
                 PhotoMode = !PhotoMode;
                 _tools.Clear(); // s nástrojem v ruce by ve fotce zůstal duch budovy
+            }
+
+            // F12 vyfotí, co je na obrazovce; se Shiftem se scéna překreslí bez
+            // LOD, tedy se vším, co je při daném oddálení schované.
+            if (keys.WasPressed(keyboard, GameAction.ShareCard))
+            {
+                ShareCardRequested?.Invoke(_services.Input.IsShiftDown);
             }
 
             if (keys.WasPressed(keyboard, GameAction.Bottlenecks))

@@ -83,6 +83,16 @@ namespace CivDle.World.Interaction
             }
         }
 
+        /// <summary>
+        /// Duchy nástrojů a průvodce vidět, nebo ne — snímek do karty a videa
+        /// ukazuje svět, ne kurzor s rozestavěnou budovou a šipku průvodce.
+        /// </summary>
+        public bool Visible
+        {
+            get => _root.gameObject.activeSelf;
+            set => _root.gameObject.SetActive(value);
+        }
+
         public void Dispose()
         {
             _ghostLayer.Dispose();
