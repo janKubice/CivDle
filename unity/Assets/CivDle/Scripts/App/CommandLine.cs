@@ -21,12 +21,20 @@ namespace CivDle.App
     /// nafotí sadu snímků do obchodu (druhou sadu s <c>--druha</c>) a skončí.</description></item>
     /// <item><description><c>--capsules složka [--druha]</c> — podklady pro kapsle
     /// obchodu v rozměrech Steamu a skončí.</description></item>
+    /// <item><description><c>--smoke [zpráva]</c> — projede nástroje, odbočky,
+    /// kartu, video a save v hotové hře a skončí s kódem (0 = OK).</description></item>
+    /// <item><description><c>--perf [zpráva]</c> — změří snímek při různém
+    /// oddálení a tik simulace nad velkým městem a skončí.</description></item>
     /// </list>
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, string? capsulesPath)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport)
         {
+            Smoke = smoke;
+            SmokeRunReport = smokeRunReport;
+            Perf = perf;
+            PerfReport = perfReport;
             CapsulesPath = capsulesPath;
             CapturePath = capturePath;
             CaptureSecond = captureSecond;
@@ -63,6 +71,18 @@ namespace CivDle.App
         /// <summary>Kam nafotit snímky do obchodu (<c>--capture</c>); null = běžná hra.</summary>
         public string? CapturePath { get; }
 
+        /// <summary>Průjezd hrou v playeru (<c>--smoke</c>).</summary>
+        public bool Smoke { get; }
+
+        /// <summary>Kam zapsat zprávu průjezdu; null = jen do logu.</summary>
+        public string? SmokeRunReport { get; }
+
+        /// <summary>Měření výkonu v playeru (<c>--perf</c>).</summary>
+        public bool Perf { get; }
+
+        /// <summary>Kam zapsat zprávu o výkonu; null = jen do logu.</summary>
+        public string? PerfReport { get; }
+
         /// <summary>Kam vyrobit podklady kapslí (<c>--capsules</c>); null = běžná hra.</summary>
         public string? CapsulesPath { get; }
 
@@ -70,7 +90,7 @@ namespace CivDle.App
         public bool CaptureSecond { get; }
 
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null;
+        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf;
 
         public static CommandLine Parse(string[] args)
         {
@@ -86,7 +106,9 @@ namespace CivDle.App
                 : 90;
             return new CommandLine(
                 smokeBoot, ValueAfter(args, "--smoke-report"), ValueAfter(args, "--load"), newGame, seed,
-                ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0, ValueAfter(args, "--capsules"));
+                ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0, ValueAfter(args, "--capsules"),
+                Array.IndexOf(args, "--smoke") >= 0, ValueAfter(args, "--smoke"),
+                Array.IndexOf(args, "--perf") >= 0, ValueAfter(args, "--perf"));
         }
 
         private static string? ValueAfter(string[] args, string flag)

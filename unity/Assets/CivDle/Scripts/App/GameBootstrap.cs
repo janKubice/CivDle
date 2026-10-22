@@ -57,6 +57,20 @@ namespace CivDle.App
                 return;
             }
 
+            if (commandLine.Smoke)
+            {
+                RunTool(paths.ForTool("smoke"), commandLine, (services, done) =>
+                    SmokeRun.Run(services, commandLine.SmokeRunReport, done));
+                return;
+            }
+
+            if (commandLine.Perf)
+            {
+                RunTool(paths.ForTool("perf"), commandLine, (services, done) =>
+                    PerfRun.Run(services, commandLine.PerfReport, done));
+                return;
+            }
+
             if (commandLine.CapsulesPath is { } capsules)
             {
                 RunTool(paths.ForTool("capsules"), commandLine, (services, done) =>
@@ -102,7 +116,7 @@ namespace CivDle.App
         }
 
         /// <summary>
-        /// Nástroj pro obchod (<c>--capture</c>, <c>--capsules</c>): služby
+        /// Nástroj (<c>--capture</c>, <c>--capsules</c>, <c>--smoke</c>, <c>--perf</c>): služby
         /// v dočasném profilu, UI bez menu, práce nástroje a konec s návratovým
         /// kódem. Hráčův save ani profil se neotevřou k zápisu; dočasný profil
         /// se po skončení smaže.
