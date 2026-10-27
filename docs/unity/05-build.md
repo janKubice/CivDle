@@ -38,7 +38,8 @@ v `publish.cmd`); `build.ps1` si nastaví UTF-8 výstup.
 ```powershell
 tools\build\build.ps1 [-Edition full|demo] [-Configuration Release|Development]
                       [-Version 0.9.0] [-Out <složka>] [-SkipTests] [-SkipSync]
-                      [-Clean] [-Smoke] [-Zip] [-Sign] [-Capture <složka>]
+                      [-Clean] [-Smoke] [-SmokeRun] [-Perf] [-Zip] [-Sign]
+                      [-Capture <složka>] [-Trailer <složka>]
                       [-Upload <větev>] [-UnityPath <cesta k Unity.exe>]
 ```
 
@@ -54,7 +55,10 @@ tools\build\build.ps1 [-Edition full|demo] [-Configuration Release|Development]
 | `-Smoke` | vypnuto | po buildu spustit exe s `--smoke-boot` a zkontrolovat návratový kód |
 | `-Zip` | vypnuto | `dist/unity/CivDle-<verze>-win64[-demo].zip` |
 | `-Sign` | vypnuto | podepsat `CivDle.exe` (certifikát z proměnných prostředí) |
+| `-SmokeRun` | vypnuto | po buildu projet hotovou hru (`--smoke`: nástroje, odbočky HUD, karta, video, save) |
+| `-Perf` | vypnuto | po buildu změřit výkon (`--perf`), zpráva do `dist/unity/logs/perf-<edice>.txt` |
 | `-Capture` | — | po buildu spustit `--capture <složka>` (snímky do obchodu) |
+| `-Trailer` | — | po buildu natočit záběry traileru (`--trailer <složka>`, sekvence PNG + příkaz pro ffmpeg v logu) |
 | `-Upload` | — | nahrát přes SteamCMD do zadané větve (nikdy ne automaticky) |
 | `-UnityPath` | autodetekce | cesta k editoru, když autodetekce nestačí |
 

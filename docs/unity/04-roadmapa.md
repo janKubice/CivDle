@@ -631,6 +631,23 @@ trailer PNG sekvence s příkazem pro ffmpeg, smoke a perf v playeru projdou.
 >   nad kopií světa (přes save) po snímcích (`VideoTiming`, 60 fps) do
 >   `frame-%06d.png` s příkazem pro ffmpeg; obrazovka průběhu jde přerušit.
 >   F8 přepíná cheaty pro natáčení.
+> * **Stránka kroniky jako obrázek:** půdorys z časosběru a věty kroniky
+>   (`ChroniclePageLayout`, `ChroniclePageView`), uloží ji obrazovka kroniky
+>   přes `PanelImageExporter` (panel UI do textury, posouvá `FramePump`).
+> * **`--trailer` [`--nahled`]:** co je na snímku, kreslí jádro bez enginu
+>   (`TrailerCanvas`, `SpriteParade`, `CityShowcase` v Art, s testy);
+>   engine dodá písmo (nápisy jednou vykreslené panelem UI a zmenšované
+>   plátnem) a svět ukázkových městeček (`ShowcaseTown`, schovaný druhý
+>   svět). Snímky vlastní kamerou (karta, video, trailer) kreslí svět po
+>   jednotlivcích i z výšky (`WorldLod.Individuals`) jako MonoGame
+>   `WorldScene`; fotky do obchodu si mapu hustoty z výšky nechávají.
+> * **`--smoke`, `--perf` v playeru** (a jako PlayMode testy): průjezd
+>   nástroji, odbočkami HUD, kartou, videem a uložením; měření snímku při
+>   devíti přiblíženích a tiku simulace. `build.ps1` umí `-SmokeRun`,
+>   `-Perf`, `-Capture` a `-Trailer` nad hotovým exe.
+> * **Zjištění z měření (pro F8):** svět v ustáleném stavu nealokuje, ale
+>   celá hra s HUD alokuje stovky bajtů až jednotky KB za snímek — k
+>   dohledání ve F8 (výkon a paměť).
 > * **Poznámka:** `WorldPerformanceTests.TheWorldDoesNotAllocateInSteadyState`
 >   měří velikost haldy Mono (ne počítadlo vlákna) a po testu velkého města
 >   občas nahlásí 4 KB stránku; samotný projde — měřidlo je křehké, svět ne

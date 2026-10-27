@@ -17,6 +17,34 @@ public static class WorldLod
     /// </summary>
     public const float AggregateZoom = 0.5f;
 
+    private static int _individualScopes;
+
     /// <summary>Kreslí se při tomhle přiblížení jednotlivé objekty světa?</summary>
-    public static bool ShowsIndividuals(float zoom) => zoom >= AggregateZoom;
+    public static bool ShowsIndividuals(float zoom) => zoom >= AggregateZoom || _individualScopes > 0;
+
+    /// <summary>
+    /// Po dobu rozsahu se svět kreslí vždy po jednotlivcích (sdílecí karta,
+    /// video, trailer — v MonoGame je kreslil svět bez souhrnného pohledu,
+    /// <c>WorldScene</c>; náhled traileru v polovičním rozlišení by jinak
+    /// z městečka udělal čtverečky). Používej s <c>using</c>.
+    /// </summary>
+    public static IDisposable Individuals()
+    {
+        _individualScopes++;
+        return new Scope();
+    }
+
+    private sealed class Scope : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                _individualScopes--;
+            }
+        }
+    }
 }

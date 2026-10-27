@@ -57,6 +57,14 @@ namespace CivDle.App
                 return;
             }
 
+            if (commandLine.TrailerPath is { } trailer)
+            {
+                var preset = commandLine.TrailerPreview ? Art.Capture.TrailerPreset.Preview : Art.Capture.TrailerPreset.Full;
+                RunTool(paths.ForTool("trailer"), commandLine, (services, done) =>
+                    TrailerRun.Run(services, Path.GetFullPath(trailer), preset, done));
+                return;
+            }
+
             if (commandLine.Smoke)
             {
                 RunTool(paths.ForTool("smoke"), commandLine, (services, done) =>
@@ -116,7 +124,7 @@ namespace CivDle.App
         }
 
         /// <summary>
-        /// Nástroj (<c>--capture</c>, <c>--capsules</c>, <c>--smoke</c>, <c>--perf</c>): služby
+        /// Nástroj (<c>--capture</c>, <c>--capsules</c>, <c>--trailer</c>, <c>--smoke</c>, <c>--perf</c>): služby
         /// v dočasném profilu, UI bez menu, práce nástroje a konec s návratovým
         /// kódem. Hráčův save ani profil se neotevřou k zápisu; dočasný profil
         /// se po skončení smaže.

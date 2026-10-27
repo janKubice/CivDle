@@ -25,12 +25,16 @@ namespace CivDle.App
     /// kartu, video a save v hotové hře a skončí s kódem (0 = OK).</description></item>
     /// <item><description><c>--perf [zpráva]</c> — změří snímek při různém
     /// oddálení a tik simulace nad velkým městem a skončí.</description></item>
+    /// <item><description><c>--trailer složka [--nahled]</c> — záběry do traileru
+    /// jako sekvence PNG (náhled v polovičním rozlišení) a skončí.</description></item>
     /// </list>
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport, string? trailerPath, bool trailerPreview)
         {
+            TrailerPath = trailerPath;
+            TrailerPreview = trailerPreview;
             Smoke = smoke;
             SmokeRunReport = smokeRunReport;
             Perf = perf;
@@ -71,6 +75,12 @@ namespace CivDle.App
         /// <summary>Kam nafotit snímky do obchodu (<c>--capture</c>); null = běžná hra.</summary>
         public string? CapturePath { get; }
 
+        /// <summary>Kam natočit záběry traileru (<c>--trailer</c>); null = běžná hra.</summary>
+        public string? TrailerPath { get; }
+
+        /// <summary>Náhled traileru (<c>--nahled</c>): poloviční rozlišení, každý druhý snímek.</summary>
+        public bool TrailerPreview { get; }
+
         /// <summary>Průjezd hrou v playeru (<c>--smoke</c>).</summary>
         public bool Smoke { get; }
 
@@ -90,7 +100,7 @@ namespace CivDle.App
         public bool CaptureSecond { get; }
 
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf;
+        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf || TrailerPath != null;
 
         public static CommandLine Parse(string[] args)
         {
@@ -108,7 +118,8 @@ namespace CivDle.App
                 smokeBoot, ValueAfter(args, "--smoke-report"), ValueAfter(args, "--load"), newGame, seed,
                 ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0, ValueAfter(args, "--capsules"),
                 Array.IndexOf(args, "--smoke") >= 0, ValueAfter(args, "--smoke"),
-                Array.IndexOf(args, "--perf") >= 0, ValueAfter(args, "--perf"));
+                Array.IndexOf(args, "--perf") >= 0, ValueAfter(args, "--perf"),
+                ValueAfter(args, "--trailer"), Array.IndexOf(args, "--nahled") >= 0);
         }
 
         private static string? ValueAfter(string[] args, string flag)

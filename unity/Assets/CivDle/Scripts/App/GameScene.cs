@@ -368,6 +368,10 @@ namespace CivDle.App
 
             var camera = view ?? _camera;
             camera.SetViewport(target.width, target.height);
+
+            // Snímek vlastní kamerou (karta) je svět po jednotlivcích i z výšky,
+            // jako MonoGame WorldScene; hráčova kamera (fotky do obchodu) ne.
+            using (view != null ? WorldLod.Individuals() : null)
             using (fullDetail ? DetailLevel.FullDetail() : null)
             {
                 CameraRig.Apply(camera, _unityCamera);
@@ -519,6 +523,7 @@ namespace CivDle.App
             }
 
             other.Visible = true;
+            using var individuals = WorldLod.Individuals(); // video a trailer: jednotlivé budovy i z výšky
             other.Present(simulation, view, worldDeltaTime, 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
             TiltShiftFeature.Active = tiltShift;

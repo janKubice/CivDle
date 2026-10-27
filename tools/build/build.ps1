@@ -10,7 +10,8 @@
       3. testy jádra (dotnet test) a Unity EditMode testy,
       4. Unity build v batchmode (CivDle.Editor.BuildScript),
       5. kontrola výstupu (exe, data vedle něj),
-      6. volitelně: smoke test hotového exe, zip.
+      6. volitelně: smoke test hotového exe, nástroje v hotové hře (průjezd hrou,
+         měření výkonu, snímky do obchodu, trailer), zip.
 
     Výstup: dist\unity\win64 (plná hra) nebo dist\unity\win64-demo, logy v dist\unity\logs.
     Při chybě skončí kódem 1 a řekne, který log otevřít.
@@ -42,6 +43,18 @@
 .PARAMETER Smoke
     Po buildu spustit hotové exe s --smoke-boot a ověřit návratový kód.
 
+.PARAMETER SmokeRun
+    Po buildu projet hotovou hru (--smoke: nástroje, odbočky, karta, video, save).
+
+.PARAMETER Perf
+    Po buildu změřit výkon hotové hry (--perf) — zpráva do dist\unity\logs.
+
+.PARAMETER Capture
+    Po buildu nafotit sadu snímků do obchodu (--capture) do dané složky.
+
+.PARAMETER Trailer
+    Po buildu natočit záběry traileru (--trailer) do dané složky jako sekvence PNG.
+
 .PARAMETER Zip
     Zabalit výstup do dist\unity\CivDle-<verze>-win64[-demo].zip.
 
@@ -69,10 +82,13 @@ param(
     [switch] $Clean,
     [switch] $Smoke,
     [switch] $Zip,
-
-    # Rozhraní je navržené celé (05-build.md); tyhle kroky přibudou ve fázích F7 a F8.
-    [switch] $Sign,
+    [switch] $SmokeRun,
+    [switch] $Perf,
     [string] $Capture,
+    [string] $Trailer,
+
+    # Rozhraní je navržené celé (05-build.md); tyhle kroky přibudou ve fázi F8.
+    [switch] $Sign,
     [string] $Upload,
 
     [string] $UnityPath
@@ -124,8 +140,8 @@ function Invoke-Unity([string[]] $arguments, [string] $log) {
 }
 
 # --- 0) Volby, které ještě nejsou ---------------------------------------------
-if ($Sign -or $Capture -or $Upload) {
-    Fail 'Volby -Sign, -Capture a -Upload přibudou ve fázích F7/F8 (docs/unity/05-build.md).' $null
+if ($Sign -or $Upload) {
+    Fail 'Volby -Sign a -Upload přibudou ve fázi F8 (docs/unity/05-build.md).' $null
 }
 
 $suffix = if ($Edition -eq 'demo') { '-demo' } else { '' }
@@ -279,6 +295,45 @@ if ($Smoke) {
     if ($process.ExitCode -ne 0) {
         Fail "Smoke test skončil kódem $($process.ExitCode)." $playerLog
     }
+}
+
+# --- 6b) Nástroje v hotové hře -------------------------------------------------
+# Běží v dočasném profilu (hra si ho založí sama), hráčovy savy ani profil
+# nevidí. Bez -nographics: snímky a trailer potřebují grafiku.
+function Invoke-PlayerTool([string] $name, [string] $arguments) {
+    Step "Hotová hra: $name"
+    $playerLog = Join-Path $logs "tool-$name-$Edition.log"
+    $process = Start-Process -FilePath $exe -ArgumentList "-batchmode $arguments -logFile `"$playerLog`"" `
+        -Wait -PassThru -NoNewWindow `
+        -RedirectStandardOutput (Join-Path $logs "tool-$name-stdout.txt") `
+        -RedirectStandardError (Join-Path $logs "tool-$name-stderr.txt")
+    if ($process.ExitCode -ne 0) {
+        Fail "$name skončil kódem $($process.ExitCode)." $playerLog
+    }
+}
+
+if ($SmokeRun) {
+    $tourReport = Join-Path $logs "smoke-run-$Edition.txt"
+    Invoke-PlayerTool 'smoke' "--smoke `"$tourReport`""
+    Get-Content $tourReport -Encoding UTF8 | ForEach-Object { Write-Host "  $_" }
+}
+
+if ($Perf) {
+    $perfReport = Join-Path $logs "perf-$Edition.txt"
+    Invoke-PlayerTool 'perf' "--perf `"$perfReport`""
+    Get-Content $perfReport -Encoding UTF8 | ForEach-Object { Write-Host "  $_" }
+}
+
+if ($Capture) {
+    $captureDir = [IO.Path]::GetFullPath($Capture)
+    Invoke-PlayerTool 'capture' "--capture `"$captureDir`""
+    Write-Host "Snímky do obchodu: $captureDir"
+}
+
+if ($Trailer) {
+    $trailerDir = [IO.Path]::GetFullPath($Trailer)
+    Invoke-PlayerTool 'trailer' "--trailer `"$trailerDir`""
+    Write-Host "Trailer: $trailerDir (příkaz pro ffmpeg je v logu tool-trailer-$Edition.log)"
 }
 
 # --- 7) Zip ---------------------------------------------------------------------
