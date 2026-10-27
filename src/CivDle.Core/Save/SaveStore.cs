@@ -121,6 +121,47 @@ public sealed class SaveStore
         }
     }
 
+    /// <summary>
+    /// Odloží save, který nejde načíst, vedle sebe (<c>save.necitelny-…civdle</c>)
+    /// dřív, než ho přepíše nová hra.
+    ///
+    /// <para>Proč: když se hlavní save nenačte (poškozený, z jiné verze, z verze
+    /// s chybou v zápisu), hra nabídne novou — a její první autosave by starý
+    /// soubor tiše přepsal. Hodiny hraní by zmizely kvůli chybě, kterou může
+    /// opravit příští verze. Kopie se dělá jednou: stejný obsah se podruhé
+    /// neodkládá.</para>
+    /// </summary>
+    /// <returns>Cesta k odložené kopii (i dříve odložené), nebo <c>null</c>, když není co odkládat nebo kopie selhala.</returns>
+    public string? PreserveUnreadable(DateTime nowUtc)
+    {
+        if (!HasSave)
+        {
+            return null;
+        }
+
+        try
+        {
+            string directory = Path.GetDirectoryName(_filePath) ?? ".";
+            string stem = Path.GetFileNameWithoutExtension(_filePath);
+            byte[] content = File.ReadAllBytes(_filePath);
+            foreach (string existing in Directory.GetFiles(directory, $"{stem}.necitelny-*.civdle"))
+            {
+                if (new FileInfo(existing).Length == content.Length && File.ReadAllBytes(existing).AsSpan().SequenceEqual(content))
+                {
+                    return existing;
+                }
+            }
+
+            string copy = Path.Combine(directory, $"{stem}.necitelny-{nowUtc:yyyyMMdd-HHmmss}.civdle");
+            File.Copy(_filePath, copy, overwrite: false);
+            return copy;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Uloží hru; false = zápis selhal (plný disk, práva…).</summary>
     public bool TrySave(Simulation simulation, SaveMetadata metadata) => TrySave(simulation, metadata, null);
 

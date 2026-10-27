@@ -217,7 +217,9 @@ namespace CivDle.App
                     return GameLaunch.FromSave(loaded, services.Paths.MainSavePath, services.Galaxy);
                 }
 
-                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}) — začíná nová hra.");
+                // Nová hra by ho při autosave přepsala — napřed se odloží vedle.
+                string? kept = services.Saves.PreserveUnreadable(DateTime.UtcNow);
+                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}) — odložen jako {kept ?? "(nešlo odložit)"}, začíná nová hra.");
             }
 
             return GameLaunch.NewGame(services.Content, commandLine.Seed, services.Galaxy);

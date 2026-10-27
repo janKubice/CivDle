@@ -58,8 +58,13 @@ namespace CivDle.App
             var loaded = _services.Saves.TryLoad(_services.Galaxy, out string? error);
             if (loaded == null)
             {
-                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}).");
-                return _services.Loc["menu.loadFailed"];
+                // Hráč teď nejspíš začne novou hru a její autosave by nečitelný
+                // soubor přepsal — napřed se odloží vedle (opravit ho může příští verze).
+                string? kept = _services.Saves.PreserveUnreadable(DateTime.UtcNow);
+                Debug.LogWarning($"CivDle: hlavní save nejde načíst ({error}); odložen jako {kept ?? "(nešlo odložit)"}.");
+                return kept != null
+                    ? $"{_services.Loc["menu.loadFailed"]} ({System.IO.Path.GetFileName(kept)})"
+                    : _services.Loc["menu.loadFailed"];
             }
 
             var launch = GameLaunch.FromSave(loaded, _services.Paths.MainSavePath, _services.Galaxy);

@@ -100,6 +100,33 @@ namespace CivDle.Tests.PlayMode
             Assert.AreEqual(changed.ColorCues, reread.Current.ColorCues, "nastavení se uložilo");
         }
 
+        /// <summary>
+        /// Save, který nejde načíst, se odloží vedle dřív, než ho přepíše nová
+        /// hra — hráč o rozehrané město nepřijde kvůli chybě, kterou může
+        /// opravit příští verze.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AnUnreadableSaveIsSetAsideNotLost()
+        {
+            var rig = UiRig.Create("civdle-unreadable");
+            return TestRig.Run(UnreadableBody(rig), rig.Cleanup);
+        }
+
+        private static IEnumerator UnreadableBody(UiRig rig)
+        {
+            var services = rig.Services;
+            Directory.CreateDirectory(Path.GetDirectoryName(rig.Paths.MainSavePath)!);
+            File.WriteAllText(rig.Paths.MainSavePath, "save z verze s chybou v zápisu");
+
+            string? error = services.Flow.Continue();
+            Assert.IsNotNull(error, "nečitelný save se nenačte");
+            var kept = Directory.GetFiles(Path.GetDirectoryName(rig.Paths.MainSavePath)!, "save.necitelny-*.civdle");
+            Assert.AreEqual(1, kept.Length, "save je odložený vedle");
+            StringAssert.Contains(Path.GetFileName(kept[0]), error);
+            Assert.AreEqual("save z verze s chybou v zápisu", File.ReadAllText(kept[0]));
+            yield return null;
+        }
+
         private static GameScene? Scene() => UnityEngine.Object.FindAnyObjectByType<GameScene>();
 
         internal static IEnumerator Frames(int count)

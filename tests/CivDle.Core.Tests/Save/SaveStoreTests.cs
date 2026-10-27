@@ -82,6 +82,30 @@ public class SaveStoreTests : IDisposable
         Assert.NotNull(error);
     }
 
+    [Fact]
+    public void AnUnreadableSaveIsSetAsideOnceBeforeANewGameOverwritesIt()
+    {
+        var content = TestData.LoadRealContent();
+        Directory.CreateDirectory(_tempDir);
+        File.WriteAllText(_filePath, "save z verze s chybou v zápisu");
+        var store = new SaveStore(_filePath);
+        var now = new DateTime(2026, 10, 27, 9, 30, 0, DateTimeKind.Utc);
+
+        string? copy = store.PreserveUnreadable(now);
+        Assert.NotNull(copy);
+        Assert.Equal("save z verze s chybou v zápisu", File.ReadAllText(copy!));
+        Assert.EndsWith("save.necitelny-20261027-093000.civdle", copy, StringComparison.Ordinal);
+
+        // Podruhé (další spuštění) se stejný obsah neodkládá znovu.
+        Assert.Equal(copy, store.PreserveUnreadable(now.AddMinutes(5)));
+        Assert.Single(Directory.GetFiles(_tempDir, "save.necitelny-*.civdle"));
+
+        // Nová hra pak hlavní slot přepíše — kopie zůstane.
+        Assert.True(store.TrySave(new Simulation(content, GrassMap(content)), Meta()));
+        Assert.Equal("save z verze s chybou v zápisu", File.ReadAllText(copy!));
+        Assert.Null(new SaveStore(Path.Combine(_tempDir, "jiny.civdle")).PreserveUnreadable(now));
+    }
+
     private static ITerrain GrassMap(CivDle.Core.Content.GameContent content) =>
         new UniformTerrain(content.Biomes.IndexOf("grassland"));
 
