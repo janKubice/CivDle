@@ -155,6 +155,11 @@ namespace CivDle.App
         public void RenderInto(RenderTexture? target)
         {
             _panel.targetTexture = target;
+
+            // Textura se musí každý snímek vyčistit do průhledna — jinak pod
+            // novým HUD prosvítá panel z minulého záběru (na obrazovce to dělá kamera).
+            _panel.clearColor = target != null;
+            _panel.colorClearValue = Color.clear;
             Rescale(force: true);
         }
 

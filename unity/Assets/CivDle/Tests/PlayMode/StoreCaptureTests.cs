@@ -32,6 +32,7 @@ namespace CivDle.Tests.PlayMode
             {
                 new StoreShot("city", ShotSubject.City, Minutes: 2, Zoom: 3.2f, Seed: 20260728),
                 new StoreShot("tech", ShotSubject.Tech, Minutes: 1, Zoom: 3.0f, Seed: 991),
+                new StoreShot("night", ShotSubject.Night, Minutes: 2, Zoom: 3.2f, Seed: 20260728),
             };
 
             int code = -1;
@@ -57,6 +58,31 @@ namespace CivDle.Tests.PlayMode
                 }
 
                 File.Copy(path, Path.Combine(logs, $"capture-{shot.FileName}.png"), overwrite: true);
+            }
+
+            // Záběr po panelu výzkumu: UI se kreslí do vyčištěné textury, takže
+            // uprostřed je město, ne tmavé pozadí panelu z minulého záběru.
+            var night = new Texture2D(2, 2);
+            try
+            {
+                night.LoadImage(File.ReadAllBytes(Path.Combine(folder, "night.png")));
+                float brightness = 0f;
+                int samples = 0;
+                for (int y = night.height / 3; y < night.height * 2 / 3; y += 7)
+                {
+                    for (int x = night.width / 3; x < night.width * 2 / 3; x += 7)
+                    {
+                        var pixel = night.GetPixel(x, y);
+                        brightness += pixel.r + pixel.g + pixel.b;
+                        samples++;
+                    }
+                }
+
+                Assert.Greater(brightness / samples, 0.35f, "uprostřed nočního záběru je město, ne panel z minula");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(night);
             }
 
             Assert.IsFalse(rig.Services.CaptureMode && rig.Services.Ui == null, "UI zůstala připojená");
