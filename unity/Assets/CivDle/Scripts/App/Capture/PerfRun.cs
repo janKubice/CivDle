@@ -56,9 +56,10 @@ namespace CivDle.App
             var meter = new AllocationMeter();
             var report = new StringBuilder();
             report.AppendLine($"=== výkon vykreslování ({city.Buildings.Length} budov, {Screen.width}×{Screen.height}, měřeno {meter.Source}) ===");
-            report.AppendLine($"{"zoom",6} {"ms/snímek",12} {"FPS",8} {"B/snímek",12}");
+            report.AppendLine($"{"zoom",6} {"ms/snímek",12} {"FPS",8} {"B/snímek",12} {"B/sn. pauza",12}");
             float tile = BuildingGeometry.TileSize;
             var focus = new System.Numerics.Vector2((city.CityCenterX + 0.5f) * tile, (city.CityCenterY + 0.5f) * tile);
+            var window = new Window();
             foreach (float zoom in Zooms)
             {
                 scene.FocusForCapture(focus, zoom);
@@ -67,18 +68,17 @@ namespace CivDle.App
                     yield return null;
                 }
 
-                double seconds = 0;
-                long allocated = 0;
-                for (int i = 0; i < MeasuredFrames; i++)
-                {
-                    long before = meter.Bytes();
-                    yield return null;
-                    seconds += Time.unscaledDeltaTime;
-                    allocated += Math.Max(0L, meter.Bytes() - before);
-                }
+                yield return window.Measure(meter);
+                double ms = window.Seconds * 1000.0 / MeasuredFrames;
+                long running = window.Bytes / MeasuredFrames;
 
-                double ms = seconds * 1000.0 / MeasuredFrames;
-                report.AppendLine($"{zoom,6:0.00} {ms,12:0.00} {1000.0 / Math.Max(0.001, ms),8:0} {allocated / MeasuredFrames,12:N0}");
+                // Totéž v pauze: za běhu padá do okna i tik simulace (stovky
+                // bajtů, měřený zvlášť níž) — v pauze zbude jen kresba a UI.
+                scene.Speed.TogglePause();
+                yield return null;
+                yield return window.Measure(meter);
+                scene.Speed.TogglePause();
+                report.AppendLine($"{zoom,6:0.00} {ms,12:0.00} {1000.0 / Math.Max(0.001, ms),8:0} {running,12:N0} {window.Bytes / MeasuredFrames,12:N0}");
             }
 
             QualitySettings.vSyncCount = vSync;
@@ -126,6 +126,27 @@ namespace CivDle.App
             report.AppendLine($"=== tik simulace ({simulation.Buildings.Length} budov) ===");
             report.AppendLine($"ms/tik:    {watch.Elapsed.TotalMilliseconds / Measured,10:0.000}");
             report.AppendLine($"B/tik:     {allocated / (double)Measured,10:N0}");
+        }
+
+        /// <summary>Jedno měřicí okno: <see cref="MeasuredFrames"/> snímků, čas a alokace.</summary>
+        private sealed class Window
+        {
+            public double Seconds { get; private set; }
+
+            public long Bytes { get; private set; }
+
+            public IEnumerator Measure(AllocationMeter meter)
+            {
+                Seconds = 0;
+                Bytes = 0;
+                for (int i = 0; i < MeasuredFrames; i++)
+                {
+                    long before = meter.Bytes();
+                    yield return null;
+                    Seconds += Time.unscaledDeltaTime;
+                    Bytes += Math.Max(0L, meter.Bytes() - before);
+                }
+            }
         }
 
         /// <summary>Alokace vlákna, kde je runtime počítá; jinak velikost haldy Mono.</summary>

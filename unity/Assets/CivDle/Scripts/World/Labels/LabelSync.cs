@@ -59,11 +59,13 @@ namespace CivDle.World.Labels
         // Cizí města v okolí — seznam mezi snímky (iterátor by alokoval).
         private readonly List<NpcCity> _nearCities = new List<NpcCity>();
         private readonly Dictionary<long, string> _texts = new Dictionary<long, string>();
-        private readonly List<(int DefIndex, System.Numerics.Vector2 World)> _landmarks = new List<(int, System.Numerics.Vector2)>();
+        // Sprite se najde při přestavbě seznamu, ne za snímek („building." + id by alokovalo).
+        private readonly List<(Sprite Sprite, System.Numerics.Vector2 World)> _landmarks = new List<(Sprite, System.Numerics.Vector2)>();
         private readonly Label _population;
         private string _language = string.Empty;
         private double _populationShown = double.NaN;
         private long _landmarksRevision = -1;
+        private int _landmarksAtlasRevision = -1;
         private int _frame;
         private int _landmarksFrame = -LandmarkRefreshFrames;
         private int _used;
@@ -259,9 +261,11 @@ namespace CivDle.World.Labels
         /// <summary>Ikony divů a megastruktur z výšky (MonoGame <c>CityScaleRenderer.DrawLandmarks</c>).</summary>
         private void LandmarkIcons(Simulation simulation, Camera2D camera, float scale)
         {
-            if (simulation.BuildingRevision != _landmarksRevision && _frame - _landmarksFrame >= LandmarkRefreshFrames)
+            if ((simulation.BuildingRevision != _landmarksRevision || _atlas.Revision != _landmarksAtlasRevision)
+                && _frame - _landmarksFrame >= LandmarkRefreshFrames)
             {
                 _landmarksRevision = simulation.BuildingRevision;
+                _landmarksAtlasRevision = _atlas.Revision;
                 _landmarksFrame = _frame;
                 _landmarks.Clear();
                 var buildings = simulation.Buildings;
@@ -273,7 +277,13 @@ namespace CivDle.World.Labels
                         continue;
                     }
 
-                    _landmarks.Add((buildings[i].DefIndex, new System.Numerics.Vector2(
+                    var landmark = _atlas.Get("building." + def.Id);
+                    if (landmark == null)
+                    {
+                        continue;
+                    }
+
+                    _landmarks.Add((landmark, new System.Numerics.Vector2(
                         (buildings[i].X + def.FootprintWidth * 0.5f) * TileSize,
                         (buildings[i].Y + def.FootprintHeight * 0.5f) * TileSize)));
                 }
@@ -281,16 +291,10 @@ namespace CivDle.World.Labels
 
             for (int i = 0; i < _landmarks.Count; i++)
             {
-                var (defIndex, world) = _landmarks[i];
+                var (sprite, world) = _landmarks[i];
                 var screen = camera.WorldToScreen(world);
                 if (screen.X < -LandmarkIconSize || screen.Y < -LandmarkIconSize
                     || screen.X > camera.ViewportWidth + LandmarkIconSize || screen.Y > camera.ViewportHeight + LandmarkIconSize)
-                {
-                    continue;
-                }
-
-                var sprite = _atlas.Get("building." + _content.Buildings[defIndex].Id);
-                if (sprite == null)
                 {
                     continue;
                 }
@@ -316,7 +320,13 @@ namespace CivDle.World.Labels
             _population.style.display = DisplayStyle.Flex;
             _population.style.left = camera.ViewportWidth * 0.5f / scale;
             _population.style.top = (camera.ViewportHeight * 0.16f - 10f) / scale;
-            _population.BringToFront();
+
+            // Nad nově přidanými popisky; přeřazovat každý snímek by hýbalo
+            // hierarchií (a layoutem) i tehdy, když už vpředu je.
+            if (_layer.IndexOf(_population) != _layer.childCount - 1)
+            {
+                _population.BringToFront();
+            }
         }
 
         private string SettlementText(int nameIndex, int rankIndex)
@@ -406,8 +416,10 @@ namespace CivDle.World.Labels
                 return false;
             }
 
-            foreach (var settlement in simulation.Settlements)
+            var settlements = simulation.Settlements;
+            for (int i = 0; i < settlements.Count; i++) // for, ne foreach: výčet přes rozhraní by alokoval
             {
+                var settlement = settlements[i];
                 if (settlement.CenterX >= bounds.MinX && settlement.CenterX <= bounds.MaxX + 1
                     && settlement.CenterY >= bounds.MinY && settlement.CenterY <= bounds.MaxY + 1)
                 {

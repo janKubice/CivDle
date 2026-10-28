@@ -200,10 +200,15 @@ namespace CivDle.World.Audio
         private readonly GameObject _holder;
         private readonly AudioSource _source;
 
+        // Klip zvlášť: při ukončení hry Unity zničí zdroj dřív, než se smyčka
+        // uvolní, a sáhnout na zničený zdroj spadne.
+        private readonly AudioClip _clip;
+
         internal LoopVoice(GameObject holder, AudioSource source)
         {
             _holder = holder;
             _source = source;
+            _clip = source.clip;
         }
 
         /// <summary>Hraje smyčka?</summary>
@@ -236,7 +241,7 @@ namespace CivDle.World.Audio
 
         public void Dispose()
         {
-            UnityObjects.Release(_source.clip);
+            UnityObjects.Release(_clip);
             UnityObjects.Release(_holder);
         }
     }
