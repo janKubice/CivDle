@@ -211,8 +211,7 @@ EditMode testy synchronizátorů a poolů zelené.
 >   jsou v obrazovkových pixelech jako v MonoGame a panel je stejně potřeba
 >   pro HUD. `UiHost` (jeden `UIDocument` přes celou hru, vrstvy popisky →
 >   HUD → obrazovky → vyskakovací), téma a panel zakládá nastavení projektu.
->   Písmo je zatím výchozí písmo tématu Unity — **Noto Sans čeká na tvůj
->   souhlas se stažením** (OFL, do repa). Výběr myší: `BuildingGeometry.TryPick`
+>   Písmo: Noto Sans (OFL, v repu od 28. 10. 2026 — viz průběh F3). Výběr myší: `BuildingGeometry.TryPick`
 >   (fasáda vysoké budovy, pak dlaždice) a `CameraRig.TileUnderScreen`.
 >   V editoru se nastavení a savy zapisují do `dist/unity/editor-profile`,
 >   skutečný profil hráče se jen čte.
@@ -264,8 +263,11 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 >   `LocLabel`/`LocButton`, tooltipy s barevnými řádky, téma z `UiPalette`;
 >   hlavní menu nad živým městem (`MenuTown` v logice), vlastní svět,
 >   načítání s dohnáním offline po dávkách, pauza, nastavení, návod,
->   chybová obrazovka. Písmo zatím výchozí (Noto Sans čeká na souhlas se
->   stažením).
+>   chybová obrazovka. **Písmo (28. 10. 2026):** Noto Sans Regular + Bold
+>   (váha 700) se záložními Noto Sans Symbols 2 a Math pro ★ ✓ ▸ 🔒 → ≥;
+>   TTF a OFL.txt v `UI/Fonts`, FontAssety s dynamickým atlasem zakládá
+>   nastavení projektu. Glyfy dopečené v editoru se po konci hry zahodí
+>   (`FontAtlasReset`), build je nepřibalí — assety v gitu se nemění.
 > * **HUD (bod 5).** Celý převod HUD MonoGame (viz 02-architektura §8):
 >   suroviny s dojížděním a bilancí, stav světa, katalog budov s hledáním,
 >   nástroje s podmenu a proužkem stavu, odbočky s odznaky a písmeny
@@ -596,8 +598,26 @@ a načtou mody z Workshopu; prvních 10 minut jde dohrát jen ovladačem.
 >   potvrzení, plochám jen pro ukazatel — graf výzkumu, planety — krátký
 >   klik). Handheld měřítko UI už počítá jádro (`UiScaleFor`). PlayMode test
 >   s virtuálním gamepadem z Input Systemu.
-> * **Zbývá:** Steamworks.NET (stažení balíčku čeká na souhlas) a ověření
->   „prvních 10 minut jen ovladačem" s ovladačem v ruce.
+> * **Steam (28. 10. 2026):** Steamworks.NET jako Unity balíček (git URL,
+>   tag 2024.8.0 — s nativní `steam_api64.dll`). `SteamPlatformServices`
+>   (App) je obálka nad lokální platformou jako v MonoGame: zapisuje do obou,
+>   čte lokálně, selhání Steamu spolkne. Navíc proti MonoGame: achievementy
+>   čekají ve frontě, než Steam pošle statistiky (SDK 1.60 je dřív nepřijme),
+>   a achievementy odemčené dřív mimo Steam se doženou. Steam se zapíná
+>   před načtením obsahu — **mody odebrané z Workshopu se opravdu načtou**
+>   (`ModCatalog.Discover(mods, workshop)`: napřed Workshop, pak vlastní
+>   složka, stejné ID ze složky `mods/` vyhraje). Cestou opraveno: správce
+>   modů bral složku položky Workshopu jako složku *se* mody. Kamarádi
+>   (`SteamFriendsSource`): jména a obrázky jako sprity knihovny, karavanu
+>   veze kamarád (obličej nad vozem, „Doprovod pro Petra!"). Správce modů
+>   publikuje do Workshopu (`SteamWorkshopUpload` za rozhraním UI
+>   `IWorkshopUpload`, tlačítko jen se Steamem a v plné hře). V dávkovém
+>   režimu a nástrojích se Steam nezapíná; `unity/steam_appid.txt` (editor)
+>   a Development build mají App ID edice.
+> * **Zbývá (na tobě):** ověřit přes Steam klienta — achievement v overlayi,
+>   mod z Workshopu se načte, publikace modu — a „prvních 10 minut jen
+>   ovladačem" s ovladačem v ruce. Bez Steamu ověřeno testy (EditMode
+>   `SteamPlatformTests`, publikace s falešným nahráváním, Core a Art testy).
 
 ## F7 — Nástroje (5–7 dní)
 

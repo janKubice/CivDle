@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Content.Mods;
@@ -37,6 +38,9 @@ namespace CivDle.App
         private CivDle.UI.UiCatalog? _uiCatalog;
 
         private GameServices? _services;
+
+        /// <summary>Steam, když běží (obálka nad lokální platformou); pumpuje se každý snímek.</summary>
+        private Platform.SteamPlatformServices? _steam;
 
         private void Start()
         {
@@ -86,9 +90,17 @@ namespace CivDle.App
                 return;
             }
 
+            // Steam napřed: obsah potřebuje vědět, které mody má hráč odebrané
+            // z Workshopu. V dávkovém režimu (testy, CI) a automatických bězích
+            // se nezapíná — hráčův Steam by ukazoval „hraje CivDle" a overlay by
+            // mohl vyskočit do snímků.
+            _steam = commandLine.IsAutomated || Application.isBatchMode
+                ? null
+                : Platform.SteamPlatformServices.TryCreate(GameServices.CreateLocalPlatform(paths));
+
             try
             {
-                _services = CreateServices(paths, commandLine);
+                _services = CreateServices(paths, commandLine, _steam);
             }
             catch (Exception error)
             {
@@ -98,6 +110,9 @@ namespace CivDle.App
                 WriteCrashLog(paths, error);
                 return;
             }
+
+            // Co hráč odemkl mimo Steam, uvidí i ve Steamu.
+            _steam?.CatchUp(_services.Profile.Current.UnlockedAchievements.Select(Core.Platform.PlatformCatalog.AchievementApiName));
 
             DontDestroyOnLoad(gameObject);
             _services.Settings.ApplyToGame(window: !commandLine.IsAutomated);
@@ -177,12 +192,16 @@ namespace CivDle.App
         /// Složí služby hry: obsah (fail-fast), mody, galaxii, sprity. Veřejné
         /// kvůli PlayMode testům, které skládají hru stejně jako Boot.
         /// </summary>
-        public static GameServices CreateServices(ContentPaths paths, CommandLine commandLine)
+        /// <param name="steam">
+        /// Běžící Steam, nebo <c>null</c> (lokální platforma). Se Steamem se načtou
+        /// i mody odebrané z Workshopu a kamarádi pro karavany.
+        /// </param>
+        public static GameServices CreateServices(ContentPaths paths, CommandLine commandLine, Platform.SteamPlatformServices? steam = null)
         {
             // Demo mody nenačítá: ukázka má ukazovat hru tak, jak ji autor postavil.
             IReadOnlyList<ModPackage> mods = Edition.IsDemo
                 ? Array.Empty<ModPackage>()
-                : ModCatalog.Discover(paths.ModsDirectory);
+                : ModCatalog.Discover(paths.ModsDirectory, steam?.SubscribedModDirectories());
             var content = new ContentLoader().LoadFrom(paths.DataDirectory, mods);
             if (Edition.IsDemo)
             {
@@ -192,8 +211,11 @@ namespace CivDle.App
             var galaxy = new GalaxyContent(paths.DataDirectory, mods, content);
             var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
             sprites.EnsurePlanets(galaxy.Catalog);
-            Debug.Log($"CivDle: obsah {content.Buildings.Count} budov, {content.Resources.Count} surovin, {sprites.Ids.Count} spritů, {mods.Count} modů.");
-            return new GameServices(paths, commandLine, content, galaxy, sprites);
+
+            // Obrázky kamarádů jsou sprity knihovny — musí tam být dřív, než se složí atlas.
+            var friends = steam != null ? Platform.SteamFriendsSource.Load(sprites) : null;
+            Debug.Log($"CivDle: obsah {content.Buildings.Count} budov, {content.Resources.Count} surovin, {sprites.Ids.Count} spritů, {mods.Count} modů{(steam != null ? $", {friends!.Count} kamarádů ze Steamu" : string.Empty)}.");
+            return new GameServices(paths, commandLine, content, galaxy, sprites, steam, friends);
         }
 
         /// <summary><c>--load</c> → hlavní save → nová hra. Save, který nejde načíst, se ohlásí a hraje se nová hra.</summary>
@@ -227,6 +249,8 @@ namespace CivDle.App
 
         private void Update()
         {
+            // Steam dostane slovo každý snímek, jinak nedoručí žádnou odpověď.
+            _steam?.Pump();
             if (_services == null)
             {
                 return;
@@ -243,7 +267,12 @@ namespace CivDle.App
             _services.Ui?.Update();
         }
 
-        private void OnDestroy() => _services?.Dispose();
+        private void OnDestroy()
+        {
+            _services?.Dispose();
+            _steam?.Dispose(); // Steamu se sluší říct, že končíme
+            _steam = null;
+        }
 
         private static void Quit(int exitCode)
         {

@@ -87,8 +87,16 @@ namespace CivDle.UI
         public Capture.IImageExporter? Images { get; set; }
 
         /// <summary>
-        /// Platforma: achievementy, statistiky, žebříčky (bez Steamu lokální
-        /// soubor v profilu hry — v editoru <c>editor-profile</c>).
+        /// Založí nahrávání modu do Workshopu. Nastaví kompoziční kořen, jen když
+        /// běží Steam; <c>null</c> = publikovat se nedá a správce modů tlačítko
+        /// neukáže.
+        /// </summary>
+        public System.Func<IWorkshopUpload>? Workshop { get; set; }
+
+        /// <summary>
+        /// Platforma: achievementy, statistiky, žebříčky, mody z Workshopu —
+        /// Steam, když běží, jinak lokální soubor v profilu hry (v editoru
+        /// <c>editor-profile</c>).
         /// </summary>
         public IPlatformServices Platform { get; }
 

@@ -3,6 +3,7 @@ using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Platform;
 using CivDle.Core.Save;
+using CivDle.Logic.Life;
 using CivDle.UI;
 using CivDle.World;
 using CivDle.World.Audio;
@@ -22,7 +23,11 @@ namespace CivDle.App
     /// </summary>
     public sealed class GameServices : System.IDisposable
     {
-        public GameServices(ContentPaths paths, CommandLine commandLine, GameContent content, GalaxyContent galaxy, SpriteCatalog sprites)
+        /// <param name="platform">Steam, když běží, jinak lokální platforma v profilu (<see cref="CreateLocalPlatform"/>).</param>
+        /// <param name="friends">Kamarádi ze Steamu pro karavany; <c>null</c> = nikdo.</param>
+        public GameServices(
+            ContentPaths paths, CommandLine commandLine, GameContent content, GalaxyContent galaxy, SpriteCatalog sprites,
+            IPlatformServices? platform = null, FriendRoster? friends = null)
         {
             Paths = paths;
             CommandLine = commandLine;
@@ -35,13 +40,21 @@ namespace CivDle.App
             Settings = new SettingsService(paths, content);
             Loc = new Localization(content.Languages, Settings.Current.Language);
             Profile = new ProfileService(paths);
-            Platform = new LocalPlatformServices(System.IO.Path.Combine(paths.ProfileDirectory, "saves", "platform.json"))
-            {
-                PlayerName = System.Environment.UserName,
-            };
+            Platform = platform ?? CreateLocalPlatform(paths);
+            Friends = friends ?? FriendRoster.Empty;
             Audio = new GameAudio();
             Flow = new GameFlow(this);
         }
+
+        /// <summary>
+        /// Platforma bez Steamu: achievementy, statistiky a žebříčky v souboru
+        /// <c>saves/platform.json</c> profilu hry. Steam se k ní přidává jako obálka.
+        /// </summary>
+        public static LocalPlatformServices CreateLocalPlatform(ContentPaths paths) =>
+            new LocalPlatformServices(System.IO.Path.Combine(paths.ProfileDirectory, "saves", "platform.json"))
+            {
+                PlayerName = System.Environment.UserName,
+            };
 
         /// <summary>
         /// Hru řídí nástroj focení (obchod, trailer): bez zpráv, oslav a uvítacích
@@ -90,10 +103,13 @@ namespace CivDle.App
         public ProfileService Profile { get; }
 
         /// <summary>
-        /// Platforma bez Steamu (achievementy, statistiky, žebříčky v souboru
-        /// <c>saves/platform.json</c> profilu hry). Steam přijde jako obálka ve F6.
+        /// Platforma: Steam (obálka nad lokální, <see cref="CivDle.App.Platform.SteamPlatformServices"/>),
+        /// když běží, jinak lokální soubor v profilu.
         /// </summary>
-        public LocalPlatformServices Platform { get; }
+        public IPlatformServices Platform { get; }
+
+        /// <summary>Kamarádi ze Steamu, kteří vozí karavany; bez Steamu nikdo.</summary>
+        public FriendRoster Friends { get; }
 
         /// <summary>Vstup za snímek (klávesnice, myš) — obnovuje ho kompoziční kořen na začátku snímku.</summary>
         public InputService Input { get; } = new InputService();
@@ -119,6 +135,11 @@ namespace CivDle.App
                 ModsDirectory = Paths.ModsDirectory,
                 Sounds = Audio,
                 Images = new PanelImageExporter(ui),
+
+                // Publikovat mody jde jen přes Steam a jen v plné hře (demo mody nemá).
+                Workshop = Platform is CivDle.App.Platform.SteamPlatformServices && !Edition.IsDemo
+                    ? () => new CivDle.App.Platform.SteamWorkshopUpload(Edition.SteamAppId)
+                    : (System.Func<IWorkshopUpload>?)null,
             };
             Flow.Attach(UiContext);
         }

@@ -258,7 +258,7 @@ namespace CivDle.App
             var life = _world.Life;
             if (life.Caravans.TryEscort(world.X, world.Y))
             {
-                _world.Juice?.Effects.OnEscort(life.Caravans.X, life.Caravans.Y);
+                _world.Juice?.Effects.OnEscort(life.Caravans.X, life.Caravans.Y, life.Caravans.Driver?.Name);
                 return;
             }
 

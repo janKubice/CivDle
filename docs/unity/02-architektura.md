@@ -475,13 +475,15 @@ tilt-shiftem přijdou ve F4.
 ### 9.3 Steam
 
 * Steamworks.NET (Unity balíček) — nativní knihovna pro Windows se přibalí sama.
-* `SteamPlatformServices`, `SteamFriendsSource`, `WorkshopUpload` se
-  přenesou téměř beze změny (používají jen Steamworks a jádro); avatary
-  přátel → `Texture2D`.
-* `SteamAPI.RunCallbacks()` každý snímek (`SteamPump` v `App`).
+* `SteamPlatformServices`, `SteamFriendsSource`, `SteamWorkshopUpload`
+  (`App/Platform`) jsou převody z MonoGame; UI zná jen `IPlatformServices`
+  a `IWorkshopUpload`. Avatary přátel jsou sprity knihovny (`friend.<i>`),
+  ne zvláštní `Texture2D` — atlas je složí s ostatními.
+* `SteamAPI.RunCallbacks()` každý snímek (`GameBootstrap.Update`).
+* Steam se zapíná před načtením obsahu, aby se načetly mody z Workshopu.
 * App ID: plná hra **5045220**, demo **5262680** (podle define `DEMO`);
   `steam_appid.txt` jen v editoru a Development buildu.
-* V režimech nástrojů se Steam nezapíná (jako dnes).
+* V režimech nástrojů a v dávkovém režimu (testy) se Steam nezapíná.
 
 ---
 

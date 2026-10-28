@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using CivDle.Core.Config;
 using CivDle.Core.Content;
 using CivDle.Core.Galaxy;
+using CivDle.Core.Platform;
 using CivDle.Core.Sim;
 using CivDle.Logic.Ui;
 using CivDle.Logic.Ui.Hud;
@@ -58,7 +59,12 @@ namespace CivDle.UI.Hud
         /// <summary>Odehraný čas (reálný — hráč se ptá „kolik hodin jsem v tom nechal").</summary>
         public void AddPlayTime(float seconds) => _unsavedPlaySeconds += seconds;
 
-        /// <summary>Nově odemčené achievementy do profilu (platforma — Steam — přijde s F6).</summary>
+        /// <summary>
+        /// Nově odemčené achievementy do profilu a na platformu (Steam si drží
+        /// vlastní stav — bez toho by se achievement odemkl ve hře, ale ve
+        /// Steamu ne). Statistiky a rekordy jdou spolu s nimi: obojí se mění
+        /// zřídka a Steam ukládá dávkově.
+        /// </summary>
         public void SyncAchievements()
         {
             var content = _simulation.Content;
@@ -69,6 +75,7 @@ namespace CivDle.UI.Hud
                 if (_simulation.IsAchievementUnlocked(i) && !Profile.UnlockedAchievements.Contains(id))
                 {
                     Profile.UnlockedAchievements.Add(id);
+                    _ui.Platform.UnlockAchievement(PlatformCatalog.AchievementApiName(id));
                     changed = true;
                 }
             }
@@ -76,6 +83,9 @@ namespace CivDle.UI.Hud
             if (changed)
             {
                 _ui.Profile.Save();
+                PlatformCatalog.PushStats(_ui.Platform, _simulation);
+                PlatformCatalog.PushScores(_ui.Platform, _simulation);
+                _ui.Platform.Flush();
             }
         }
 

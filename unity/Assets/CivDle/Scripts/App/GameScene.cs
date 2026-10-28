@@ -104,6 +104,8 @@ namespace CivDle.App
                 juice.Effects.Sounds = services.Audio;
             }
 
+            _world.Life.Caravans.Friends = services.Friends; // karavany vozí kamarádi ze Steamu
+
             _interaction = new InteractionSync(content, services.Sprites, services.Atlas, services.Materials, transform);
             if (_unityCamera != null)
             {

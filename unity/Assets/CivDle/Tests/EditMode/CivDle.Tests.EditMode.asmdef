@@ -5,6 +5,7 @@
         "CivDle.World",
         "CivDle.App",
         "CivDle.UI",
+        "com.rlabrecque.steamworks.net",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
