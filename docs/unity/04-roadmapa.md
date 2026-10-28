@@ -648,6 +648,18 @@ trailer PNG sekvence s příkazem pro ffmpeg, smoke a perf v playeru projdou.
 > * **Zjištění z měření (pro F8):** svět v ustáleném stavu nealokuje, ale
 >   celá hra s HUD alokuje stovky bajtů až jednotky KB za snímek — k
 >   dohledání ve F8 (výkon a paměť).
+> * **Ověřeno v hotovém exe (27.–28. 10.):** `build.ps1 -Smoke -SmokeRun
+>   -Perf -Capture` prošel — smoke-boot, průjezd 34 kroky, měření (601
+>   budov: 1,2–5,7 ms/snímek, tik 4,4 ms) a 10 snímků do obchodu.
+>   Opraveno cestou: UI kreslené do textury se nečistilo (pod HUD prosvítal
+>   panel z minulého záběru).
+> * **Našel smoke-boot:** hráčův hlavní save z 28. 9. (MonoGame) má
+>   v hlavičce svět `dune`, ale typ terénu `xeno` — zapsala ho tehdejší
+>   verze nekonzistentně a jádro ho nenačte. Hra by pak při nové hře save
+>   přepsala; teď ho napřed odloží vedle (`save.necitelny-…civdle`).
+> * **Pro F8 (vzhled):** „noční" záběry do obchodu (denní doba 0,90–0,98)
+>   jsou podle křivky dne spíš soumrak, v létě skoro den — doladit s tebou
+>   spolu se světlem; jména sídel se při velkém oddálení překrývají.
 > * **Poznámka:** `WorldPerformanceTests.TheWorldDoesNotAllocateInSteadyState`
 >   měří velikost haldy Mono (ne počítadlo vlákna) a po testu velkého města
 >   občas nahlásí 4 KB stránku; samotný projde — měřidlo je křehké, svět ne
