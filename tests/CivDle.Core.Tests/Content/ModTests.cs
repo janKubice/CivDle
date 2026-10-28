@@ -196,6 +196,72 @@ public class ModTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(mod.Version));
     }
 
+    // ----- mody z Workshopu -----
+
+    [Fact]
+    public void ASubscribedWorkshopItemIsItselfAMod()
+    {
+        // Steam dá složku položky (…/workshop/content/<app>/<id>) a v ní rovnou
+        // leží mod.json — nahraná složka modu, ne složka se složkami modů.
+        string item = WriteMod("workshop/3141", """{ "id": "z-workshopu" }""");
+
+        var mod = Assert.Single(ModCatalog.Discover(Path.Combine(_tempDir, "mods"), new[] { item }));
+
+        Assert.Equal("z-workshopu", mod.Id);
+        Assert.Equal(item, mod.Directory);
+    }
+
+    [Fact]
+    public void LocalModsLoadAfterWorkshopModsAndWin()
+    {
+        // Pozdější přebíjí: hráčova vlastní složka mods/ má poslední slovo.
+        string item = WriteMod("workshop/42", """{ "id": "cizi" }""");
+        WriteMod("mods/vlastni", """{ "id": "vlastni" }""");
+
+        var mods = ModCatalog.Discover(Path.Combine(_tempDir, "mods"), new[] { item });
+
+        Assert.Equal(new[] { "cizi", "vlastni" }, mods.Select(m => m.Id).ToArray());
+    }
+
+    [Fact]
+    public void ALocalCopyReplacesTheSameModFromTheWorkshop()
+    {
+        // Autor, který svůj mod publikoval a zároveň ho odebírá, má stejné ID
+        // dvakrát. Hra kvůli tomu nesmí odmítnout start — platí jeho pracovní kopie.
+        string item = WriteMod("workshop/7", """{ "id": "muj-mod", "version": "1.0" }""");
+        WriteMod("mods/muj-mod", """{ "id": "muj-mod", "version": "1.1-dev" }""");
+
+        var mod = Assert.Single(ModCatalog.Discover(Path.Combine(_tempDir, "mods"), new[] { item }));
+
+        Assert.Equal("1.1-dev", mod.Version);
+    }
+
+    [Fact]
+    public void AWorkshopItemStillDownloadingIsSkipped()
+    {
+        // Steam stahuje na pozadí: složka už je, mod.json ještě ne.
+        string item = Path.Combine(_tempDir, "workshop", "99");
+        Directory.CreateDirectory(item);
+
+        Assert.Empty(ModCatalog.Discover(Path.Combine(_tempDir, "mods"), new[] { item }));
+    }
+
+    [Fact]
+    public void TheModManagerListsWorkshopItemsAsModsInLoadOrder()
+    {
+        string item = WriteMod("workshop/42", """{ "id": "cizi" }""");
+        File.WriteAllText(Path.Combine(item, "resources.json"), "{}");
+        string local = WriteMod("mods/vlastni", """{ "id": "vlastni" }""");
+        File.WriteAllText(Path.Combine(local, "resources.json"), "{}");
+
+        var found = ModInspector.Inspect(Path.Combine(_tempDir, "mods"), new[] { item });
+
+        Assert.Equal(new[] { "cizi", "vlastni" }, found.Select(m => m.Id).ToArray());
+        Assert.True(found[0].FromWorkshop);
+        Assert.Equal(ModStatus.Enabled, found[0].Status);
+        Assert.False(found[1].FromWorkshop);
+    }
+
     // ----- mod az do nactenych dat -----
 
     [Fact]
@@ -241,10 +307,11 @@ public class ModTests : IDisposable
         Assert.Empty(plain.Mods);
     }
 
-    private void WriteMod(string folder, string manifest)
+    private string WriteMod(string folder, string manifest)
     {
         string directory = Path.Combine(_tempDir, folder);
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "mod.json"), manifest);
+        return directory;
     }
 }

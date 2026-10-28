@@ -67,33 +67,31 @@ public static class ModInspector
     /// Projde složky a popíše každý mod, který v nich je. Nikdy nevyhodí
     /// výjimku — vadný mod je řádek se závadou, ne pád správce.
     /// </summary>
+    /// <param name="localDirectory">Složka <c>mods/</c>; každá podsložka je mod.</param>
+    /// <param name="workshopDirectories">Složky odebraných položek Workshopu — každá je sama modem.</param>
     public static IReadOnlyList<ModInspection> Inspect(
         string localDirectory, IReadOnlyList<string>? workshopDirectories = null)
     {
+        // Ve stejném pořadí, v jakém se mody načítají (ModCatalog.Discover):
+        // napřed Workshop, pak vlastní složka — ať hráč vidí, kdo koho přebíjí.
         var found = new List<ModInspection>();
-        Scan(localDirectory, fromWorkshop: false, found);
-
-        foreach (string directory in workshopDirectories ?? Array.Empty<string>())
+        foreach (string directory in (workshopDirectories ?? Array.Empty<string>()).OrderBy(d => d, StringComparer.Ordinal))
         {
-            Scan(directory, fromWorkshop: true, found);
+            if (!string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory))
+            {
+                found.Add(InspectOne(directory, fromWorkshop: true));
+            }
         }
 
-        // Pořadí načítání je abecední podle složky — ukazuj ho stejně, ať hráč
-        // vidí, kdo koho přebíjí.
-        return found.OrderBy(m => m.Directory, StringComparer.Ordinal).ToList();
-    }
-
-    private static void Scan(string root, bool fromWorkshop, List<ModInspection> into)
-    {
-        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        if (!string.IsNullOrWhiteSpace(localDirectory) && Directory.Exists(localDirectory))
         {
-            return;
+            foreach (string directory in Directory.GetDirectories(localDirectory).OrderBy(d => d, StringComparer.Ordinal))
+            {
+                found.Add(InspectOne(directory, fromWorkshop: false));
+            }
         }
 
-        foreach (string directory in Directory.GetDirectories(root).OrderBy(d => d, StringComparer.Ordinal))
-        {
-            into.Add(InspectOne(directory, fromWorkshop));
-        }
+        return found;
     }
 
     private static ModInspection InspectOne(string directory, bool fromWorkshop)
