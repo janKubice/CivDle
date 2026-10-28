@@ -761,6 +761,11 @@ public sealed class SaveGameSerializer
             else
             {
                 var preset = FindPreset(content, presetId);
+                if (preset.Id != presetId)
+                {
+                    metadata = metadata with { PresetId = preset.Id }; // příští uložení zapíše správný terén
+                }
+
                 simulation = new Simulation(content, WorldTerrain.Create(content, preset, seed), seed);
             }
 
@@ -1559,6 +1564,13 @@ public sealed class SaveGameSerializer
         throw new SaveLoadException($"Save používá typ světa '{presetId}', který v aktuálních datech neexistuje.");
     }
 
+    /// <summary>
+    /// Preset terénu z hlavičky. Když ve světě není, ale svět si terén volí sám
+    /// (kolonie, <c>world.json</c> → <c>preset</c>), použije se jeho vlastní:
+    /// starší verze zapisovala do savu kolonie typ terénu jiného světa (Duna
+    /// s „xeno") a kolonie se pak nedala načíst, i když se z jejích dat dá
+    /// složit. Domovina, kde terén volí hráč, takovou náhradu nemá.
+    /// </summary>
     private static TerrainPreset FindPreset(GameContent content, string presetId)
     {
         foreach (var preset in content.WorldGen.Presets)
@@ -1567,6 +1579,12 @@ public sealed class SaveGameSerializer
             {
                 return preset;
             }
+        }
+
+        int own = content.World.PresetIndex;
+        if (own >= 0 && own < content.WorldGen.Presets.Count)
+        {
+            return content.WorldGen.Presets[own];
         }
 
         throw new SaveLoadException($"Save používá typ světa '{presetId}', který v aktuálních datech neexistuje.");

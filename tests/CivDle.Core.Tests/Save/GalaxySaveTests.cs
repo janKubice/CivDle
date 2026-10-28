@@ -89,6 +89,35 @@ public class GalaxySaveTests
     }
 
     [Fact]
+    public void AColonySaveWithAnotherWorldsPresetLoadsWithItsOwnTerrain()
+    {
+        // Starší verze zapsala do hlavičky savu kolonie typ terénu jiného světa
+        // (Duna s „xeno"). Duna sama terén volí ve svém world.json, takže se
+        // svět dá složit — a hráč nepřijde o kolonii kvůli chybě v zápisu.
+        var home = TestData.LoadRealContent();
+        var galaxy = new GalaxyContent(TestData.RealDataDirectory, Array.Empty<CivDle.Core.Content.Mods.ModPackage>(), home);
+        var dune = galaxy.For("dune");
+        var ownPreset = dune.WorldGen.Presets[dune.World.PresetIndex];
+        var sim = new Simulation(dune, WorldTerrain.Create(dune, ownPreset, 77), 77);
+        for (int i = 0; i < 20; i++)
+        {
+            sim.Tick();
+        }
+
+        var stream = new MemoryStream();
+        new SaveGameSerializer().Write(stream, sim, new SaveMetadata(77, "medium", "xeno", DateTime.UtcNow));
+        stream.Position = 0;
+
+        var loaded = new SaveGameSerializer().Read(stream, galaxy);
+
+        Assert.Equal("dune", loaded.Simulation.Content.World.Id);
+        Assert.Equal(ownPreset.Id, loaded.Metadata.PresetId); // příští uložení už zapíše správně
+        Assert.Equal(sim.TickCount, loaded.Simulation.TickCount);
+        Assert.Equal(sim.BiomeAt(10, 10), loaded.Simulation.BiomeAt(10, 10));
+        Assert.Equal(sim.BiomeAt(-40, 25), loaded.Simulation.BiomeAt(-40, 25));
+    }
+
+    [Fact]
     public void AColonySaveNeedsItsWorldsContent()
     {
         // Save, jehož aktivní svět je kolonie, se bez dat kolonie nenačte —
