@@ -58,6 +58,27 @@
 .PARAMETER Zip
     Zabalit výstup do dist\unity\CivDle-<verze>-win64[-demo].zip.
 
+.PARAMETER Sign
+    Podepsat CivDle.exe a vlastní knihovny (signtool z Windows SDK). Certifikát
+    jen z proměnných prostředí, nikdy z repozitáře — jedno z:
+      CIVDLE_SIGN_THUMBPRINT  otisk certifikátu v úložišti Windows,
+      CIVDLE_SIGN_CERT        soubor .pfx (+ CIVDLE_SIGN_PASSWORD),
+      CIVDLE_SIGN_DLIB        Azure Trusted Signing (+ CIVDLE_SIGN_METADATA),
+      CIVDLE_SIGN_AUTO=1      nejlepší certifikát, který signtool najde sám (/a).
+    Časové razítko: CIVDLE_SIGN_TIMESTAMP (výchozí http://timestamp.digicert.com).
+    Postup a ceny certifikátů: docs\steam\code-signing.md.
+
+.PARAMETER Upload
+    Nahrát build přes SteamCMD; hodnota je větev, na kterou build patří (do
+    popisu buildu). Na větev se nasazuje ručně ve Steamworks (setlive je prázdné).
+    Jen Release. Přihlašuješ se ty — skript heslo nezná ani neukládá.
+
+.PARAMETER SteamAccount
+    Účet pro SteamCMD (jinak $env:CIVDLE_STEAM_ACCOUNT).
+
+.PARAMETER SteamCmd
+    Cesta k steamcmd.exe (jinak $env:CIVDLE_STEAMCMD nebo PATH).
+
 .PARAMETER UnityPath
     Cesta k Unity.exe, když autodetekce nestačí (jinak $env:CIVDLE_UNITY nebo Unity Hub).
 
@@ -65,6 +86,8 @@
     tools\build\build.ps1
 .EXAMPLE
     tools\build\build.ps1 -Edition demo -Smoke -Zip
+.EXAMPLE
+    tools\build\build.ps1 -Smoke -Sign -Upload beta -SteamAccount muj_build_ucet
 #>
 [CmdletBinding()]
 param(
@@ -87,9 +110,10 @@ param(
     [string] $Capture,
     [string] $Trailer,
 
-    # Rozhraní je navržené celé (05-build.md); tyhle kroky přibudou ve fázi F8.
     [switch] $Sign,
     [string] $Upload,
+    [string] $SteamAccount,
+    [string] $SteamCmd,
 
     [string] $UnityPath
 )
@@ -139,9 +163,73 @@ function Invoke-Unity([string[]] $arguments, [string] $log) {
     return $process.ExitCode
 }
 
-# --- 0) Volby, které ještě nejsou ---------------------------------------------
-if ($Sign -or $Upload) {
-    Fail 'Volby -Sign a -Upload přibudou ve fázi F8 (docs/unity/05-build.md).' $null
+function Find-SignTool {
+    if ($env:CIVDLE_SIGNTOOL) {
+        return $env:CIVDLE_SIGNTOOL
+    }
+
+    $command = Get-Command signtool.exe -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+
+    # Windows SDK: nejnovější verze, 64bitová.
+    $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    if (Test-Path $kits) {
+        $found = Get-ChildItem $kits -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+        if ($found) {
+            return $found.FullName
+        }
+    }
+
+    return $null
+}
+
+function Find-SteamCmd {
+    if ($SteamCmd) {
+        return $SteamCmd
+    }
+
+    if ($env:CIVDLE_STEAMCMD) {
+        return $env:CIVDLE_STEAMCMD
+    }
+
+    $command = Get-Command steamcmd.exe -ErrorAction SilentlyContinue
+    if ($command) {
+        return $command.Source
+    }
+
+    return $null
+}
+
+# --- 0) Volby podpisu a Steamu: chyby nastavení hned, ne po buildu --------------
+if ($Upload) {
+    if ($Configuration -ne 'Release') {
+        Fail 'Do Steamu se nahrává jen Release build (Development má profiler a steam_appid.txt).' $null
+    }
+
+    if (-not (Find-SteamCmd)) {
+        Fail 'Nenašel jsem steamcmd.exe. Stáhni SteamCMD (https://developer.valvesoftware.com/wiki/SteamCMD) a předej -SteamCmd nebo nastav $env:CIVDLE_STEAMCMD.' $null
+    }
+
+    if (-not $SteamAccount) {
+        $SteamAccount = $env:CIVDLE_STEAM_ACCOUNT
+    }
+
+    if (-not $SteamAccount) {
+        Fail 'Chybí účet pro SteamCMD: předej -SteamAccount nebo nastav $env:CIVDLE_STEAM_ACCOUNT. Heslo zadáš do SteamCMD sám.' $null
+    }
+}
+
+if ($Sign) {
+    if (-not (Find-SignTool)) {
+        Fail 'Nenašel jsem signtool.exe. Nainstaluj Windows SDK nebo nastav $env:CIVDLE_SIGNTOOL.' $null
+    }
+
+    if (-not ($env:CIVDLE_SIGN_THUMBPRINT -or $env:CIVDLE_SIGN_CERT -or $env:CIVDLE_SIGN_DLIB -or $env:CIVDLE_SIGN_AUTO)) {
+        Fail 'Chybí certifikát: nastav CIVDLE_SIGN_THUMBPRINT, CIVDLE_SIGN_CERT, CIVDLE_SIGN_DLIB nebo CIVDLE_SIGN_AUTO (viz Get-Help tools\build\build.ps1 -Parameter Sign).' $null
+    }
 }
 
 $suffix = if ($Edition -eq 'demo') { '-demo' } else { '' }
@@ -274,6 +362,48 @@ if ($Edition -eq 'demo' -and (Test-Path (Join-Path $Out 'mods'))) {
     Fail 'Demo nesmí přibalit mody.' $buildLog
 }
 
+if ($Upload -and (Test-Path (Join-Path $Out 'steam_appid.txt'))) {
+    Fail 'Výstup obsahuje steam_appid.txt — do Steamu nepatří (každý hráč by si App ID mohl přepsat).' $null
+}
+
+# --- 5b) Podpis -----------------------------------------------------------------
+# Hned po kontrole: smoke, nástroje i zip pak běží nad tím, co se vydá.
+if ($Sign) {
+    Step 'Podpis (signtool)'
+    $signTool = Find-SignTool
+    $timestamp = if ($env:CIVDLE_SIGN_TIMESTAMP) { $env:CIVDLE_SIGN_TIMESTAMP } else { 'http://timestamp.digicert.com' }
+    $signArguments = @('sign', '/fd', 'sha256', '/td', 'sha256', '/tr', $timestamp)
+    if ($env:CIVDLE_SIGN_THUMBPRINT) {
+        $signArguments += @('/sha1', $env:CIVDLE_SIGN_THUMBPRINT)
+    }
+    elseif ($env:CIVDLE_SIGN_CERT) {
+        $signArguments += @('/f', $env:CIVDLE_SIGN_CERT)
+        if ($env:CIVDLE_SIGN_PASSWORD) {
+            $signArguments += @('/p', $env:CIVDLE_SIGN_PASSWORD)
+        }
+    }
+    elseif ($env:CIVDLE_SIGN_DLIB) {
+        $signArguments += @('/dlib', $env:CIVDLE_SIGN_DLIB, '/dmdf', $env:CIVDLE_SIGN_METADATA)
+    }
+    else {
+        $signArguments += '/a'
+    }
+
+    # CivDle.exe povinně, vlastní knihovny doporučeně (docs/steam/code-signing.md);
+    # knihovny Unity podepisuje Unity.
+    $toSign = @($exe) + @(Get-ChildItem (Join-Path $Out 'CivDle_Data\Managed') -Filter 'CivDle*.dll' | ForEach-Object { $_.FullName })
+    & $signTool @signArguments @toSign
+    if ($LASTEXITCODE -ne 0) {
+        Fail "signtool sign skončil kódem $LASTEXITCODE." $null
+    }
+
+    & $signTool verify /pa $exe
+    if ($LASTEXITCODE -ne 0) {
+        Fail 'Podpis CivDle.exe se neověřil (signtool verify /pa).' $null
+    }
+    Write-Host "Podepsáno: $($toSign.Count) souborů."
+}
+
 # --- 6) Smoke test hotového exe ---------------------------------------------------
 if ($Smoke) {
     Step 'Smoke test hotového exe (--smoke-boot)'
@@ -312,16 +442,30 @@ function Invoke-PlayerTool([string] $name, [string] $arguments) {
     }
 }
 
+# Zpráva nástroje: stará pryč předem a když nová nevznikne, je to chyba, ne
+# tichý výpis staré. (28. 10. hra existující zprávu přepsat nesměla — „Access
+# denied", nejspíš ochrana složek antiviru proti čerstvě sestavenému exe —
+# nový soubor vytvořit smí.)
+function Show-ToolReport([string] $name, [string] $report) {
+    if (-not (Test-Path $report)) {
+        Fail "$name nezapsal zprávu $report." (Join-Path $logs "tool-$name-$Edition.log")
+    }
+
+    Get-Content $report -Encoding UTF8 | ForEach-Object { Write-Host "  $_" }
+}
+
 if ($SmokeRun) {
     $tourReport = Join-Path $logs "smoke-run-$Edition.txt"
+    Remove-Item $tourReport -Force -ErrorAction SilentlyContinue
     Invoke-PlayerTool 'smoke' "--smoke `"$tourReport`""
-    Get-Content $tourReport -Encoding UTF8 | ForEach-Object { Write-Host "  $_" }
+    Show-ToolReport 'smoke' $tourReport
 }
 
 if ($Perf) {
     $perfReport = Join-Path $logs "perf-$Edition.txt"
+    Remove-Item $perfReport -Force -ErrorAction SilentlyContinue
     Invoke-PlayerTool 'perf' "--perf `"$perfReport`""
-    Get-Content $perfReport -Encoding UTF8 | ForEach-Object { Write-Host "  $_" }
+    Show-ToolReport 'perf' $perfReport
 }
 
 if ($Capture) {
@@ -343,6 +487,32 @@ if ($Zip) {
     Remove-Item $zipPath -ErrorAction SilentlyContinue
     Compress-Archive -Path (Join-Path $Out '*') -DestinationPath $zipPath
     Write-Host "Zip: $zipPath"
+}
+
+# --- 8) Steam (SteamCMD) ----------------------------------------------------------
+# Publikace: spouští ji jen člověk a přihlašuje se sám (heslo, Steam Guard).
+if ($Upload) {
+    Step "Steam: nahrání buildu (větev $Upload)"
+    $steamDir = Join-Path $repo 'dist\unity\steam'
+    New-Item -ItemType Directory -Force -Path $steamDir | Out-Null
+    $template = Join-Path $PSScriptRoot "steam\app_build_$Edition.vdf"
+    $vdfPath = Join-Path $steamDir "app_build_$Edition.vdf"
+
+    # VDF chce v řetězcích zdvojená zpětná lomítka.
+    $vdf = Get-Content $template -Raw -Encoding UTF8
+    $vdf = $vdf.Replace('{{DESC}}', "CivDle $Version ($Edition) pro vetev $Upload")
+    $vdf = $vdf.Replace('{{CONTENTROOT}}', $Out.Replace('\', '\\'))
+    $vdf = $vdf.Replace('{{BUILDOUTPUT}}', (Join-Path $steamDir 'output').Replace('\', '\\'))
+    [IO.File]::WriteAllText($vdfPath, $vdf, (New-Object Text.UTF8Encoding($false)))
+    Write-Host "Skript SteamPipe: $vdfPath"
+    Write-Host "SteamCMD se přihlásí jako $SteamAccount — heslo a Steam Guard zadáš sám." -ForegroundColor Yellow
+
+    & (Find-SteamCmd) +login $SteamAccount +run_app_build $vdfPath +quit
+    if ($LASTEXITCODE -ne 0) {
+        Fail "SteamCMD skončil kódem $LASTEXITCODE." (Join-Path $steamDir 'output')
+    }
+
+    Write-Host "Nahráno. Ve Steamworks → SteamPipe → Builds přiřaď build k větvi '$Upload' a publikuj (setlive je záměrně prázdné)." -ForegroundColor Green
 }
 
 $total = [int]((Get-Date) - $started).TotalSeconds

@@ -1,0 +1,26 @@
+// SteamPipe template (demo) - filled in by tools\build\build.ps1 -Upload <branch>
+// (docs/unity/05-build.md section 7). The script replaces {{...}}; App ID and depot are fixed.
+// Depot = App ID + 1 by Steamworks convention - verify in Steamworks > SteamPipe > Depots.
+// ASCII only: the file is read by SteamCMD.
+"appbuild"
+{
+	"appid"	"5262680"
+	"desc"	"{{DESC}}"
+	"buildoutput"	"{{BUILDOUTPUT}}"
+	"contentroot"	"{{CONTENTROOT}}"
+	"setlive"	""	// empty on purpose: the build is set live on a branch by hand in Steamworks
+	"depots"
+	{
+		"5262681"
+		{
+			"FileMapping"
+			{
+				"LocalPath"	"*"
+				"DepotPath"	"."
+				"recursive"	"1"
+			}
+			"FileExclusion"	"*.pdb"
+			"FileExclusion"	"steam_appid.txt"
+		}
+	}
+}
