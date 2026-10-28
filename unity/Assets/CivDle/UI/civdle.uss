@@ -12,7 +12,13 @@
  * v komentáři. Stejný přepočet dělá UiKit.Color pro barvy z kódu.
  */
 
+/*
+ * Písmo hry: Noto Sans (OFL, Fonts/OFL.txt) se záložními Noto Sans Symbols 2
+ * (▸ ★ ✓ ✦ 🔒) a Noto Sans Math (→ ≥); tučný řez přes tabulku vah. FontAsset
+ * zakládá nastavení projektu (CivDle ▸ Nastavit projekt).
+ */
 :root {
+    -unity-font-definition: url("project://database/Assets/CivDle/UI/Fonts/NotoSans-Regular-SDF.asset");
     --civ-accent: rgb(96, 196, 220);
     --civ-accent-dim: rgb(64, 132, 150);
     --civ-text-bright: rgb(236, 238, 242);

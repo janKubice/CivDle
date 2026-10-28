@@ -41,6 +41,7 @@ namespace CivDle.Editor
             ApplyRendering();
             EnsureSortingLayers();
             EnsureAlwaysIncludedShaders();
+            EnsureFonts();
             EnsureUiAssets();
             EnsureScenes();
             AssetDatabase.SaveAssets();
@@ -345,6 +346,119 @@ namespace CivDle.Editor
                 .ToList();
             catalog.SetTrees(trees);
             EditorUtility.SetDirty(catalog);
+        }
+
+        /// <summary>Složka písem (TTF + licence OFL.txt, docs/unity/02-architektura.md §8).</summary>
+        public const string FontsFolder = UiFolder + "/Fonts";
+
+        /// <summary>Hlavní písmo UI; na něj odkazuje civdle.uss (<c>:root</c>).</summary>
+        public const string RegularFontAssetPath = FontsFolder + "/NotoSans-Regular-SDF.asset";
+
+        /// <summary>
+        /// Písmo UI z Noto Sans: FontAsset s dynamickým atlasem (glyfy se
+        /// dopékají za běhu, v repu je jen prázdná textura), tučný řez přes
+        /// tabulku vah (váha 700) a záložní písma pro znaky, které Noto Sans
+        /// nemá — Symbols 2 (▸ ★ ✓ ✦ 🔒) a Math (→ ≥).
+        /// </summary>
+        private static void EnsureFonts()
+        {
+            var regular = EnsureFontAsset("NotoSans-Regular");
+            var bold = EnsureFontAsset("NotoSans-Bold");
+            var symbols = EnsureFontAsset("NotoSansSymbols2-Regular");
+            var math = EnsureFontAsset("NotoSansMath-Regular");
+            if (regular == null || bold == null)
+            {
+                Debug.LogWarning($"CivDle: chybí písma Noto Sans v {FontsFolder} — UI zůstane ve výchozím písmu.");
+                return;
+            }
+
+            var fallbacks = new System.Collections.Generic.List<UnityEngine.TextCore.Text.FontAsset>();
+            if (symbols != null)
+            {
+                fallbacks.Add(symbols);
+            }
+
+            if (math != null)
+            {
+                fallbacks.Add(math);
+            }
+
+            foreach (var asset in new[] { regular, bold })
+            {
+                asset.fallbackFontAssetTable = fallbacks;
+                EditorUtility.SetDirty(asset);
+            }
+
+            foreach (var asset in new[] { regular, bold, symbols, math })
+            {
+                if (asset != null)
+                {
+                    var serialized = new SerializedObject(asset); // vlastnost není veřejná, pole ano
+                    serialized.FindProperty("m_ClearDynamicDataOnBuild").boolValue = true;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            regular.fontWeightTable[7].regularTypeface = bold; // váha 700 = tučně (-unity-font-style: bold)
+            EditorUtility.SetDirty(regular);
+            AssetDatabase.SaveAssets();
+            ClearFontAtlases();
+
+            // Styl odkazuje na písmo cestou; když se importoval dřív, než písmo
+            // vzniklo, zůstal odkaz prázdný — import znovu ho naváže.
+            AssetDatabase.ImportAsset(UiFolder + "/civdle.uss", ImportAssetOptions.ForceUpdate);
+        }
+
+        /// <summary>
+        /// Zahodí glyfy dopečené za běhu. Hra v editoru je do assetu ukládá —
+        /// atlas by narostl na megabajty a měnil se v gitu po každém spuštění;
+        /// build je nepřibalí (<c>m_ClearDynamicDataOnBuild</c>). Volá to
+        /// nastavení projektu a <see cref="FontAtlasReset"/> po konci hry.
+        /// </summary>
+        public static void ClearFontAtlases()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:FontAsset", new[] { FontsFolder }))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                if (asset == null || asset.atlasPopulationMode != UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic)
+                {
+                    continue;
+                }
+
+                asset.ClearFontAssetData(setAtlasSizeToZero: true);
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
+        }
+
+        /// <summary>FontAsset k TTF stejného jména (založí ho jednou, pak jen vrátí).</summary>
+        private static UnityEngine.TextCore.Text.FontAsset? EnsureFontAsset(string name)
+        {
+            string assetPath = $"{FontsFolder}/{name}-SDF.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(assetPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var font = AssetDatabase.LoadAssetAtPath<Font>($"{FontsFolder}/{name}.ttf");
+            if (font == null)
+            {
+                return null;
+            }
+
+            // 512×512 s více atlasy: v repu malá textura, za běhu se přidávají další stránky.
+            var asset = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(
+                font, 64, 6, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 512, 512,
+                UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, enableMultiAtlasSupport: true);
+            asset.name = $"{name}-SDF";
+            AssetDatabase.CreateAsset(asset, assetPath);
+            asset.atlasTextures[0].name = $"{name} atlas";
+            AssetDatabase.AddObjectToAsset(asset.atlasTextures[0], asset);
+            asset.material.name = $"{name} material";
+            AssetDatabase.AddObjectToAsset(asset.material, asset);
+            AssetDatabase.SaveAssets();
+            return asset;
         }
 
         private static long StableId(string name)

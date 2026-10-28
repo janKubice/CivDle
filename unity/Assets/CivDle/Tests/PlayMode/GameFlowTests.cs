@@ -127,6 +127,35 @@ namespace CivDle.Tests.PlayMode
             yield return null;
         }
 
+        /// <summary>
+        /// UI kreslí Noto Sans (docs/unity/02-architektura.md §8) a znaky, které
+        /// Noto Sans nemá (★ ✓ ▸ 🔒 → ≥), najde v záložních písmech.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheUiSpeaksNotoSans()
+        {
+            var rig = UiRig.Create("civdle-font");
+            return TestRig.Run(FontBody(rig), rig.Cleanup);
+        }
+
+        private static IEnumerator FontBody(UiRig rig)
+        {
+            var ui = rig.Services.UiContext!;
+            rig.Services.Flow.ShowMenu(status: null);
+            yield return WaitFor(() => ui.Screens.Top is MainMenuScreen, "hlavní menu");
+            yield return Frames(3);
+
+            var label = ui.Screens.Top!.Root.Q<Label>();
+            Assert.IsNotNull(label, "menu má popisek");
+            var font = label!.resolvedStyle.unityFontDefinition.fontAsset;
+            Assert.IsNotNull(font, "písmo je FontAsset, ne výchozí");
+            Assert.AreEqual("NotoSans-Regular-SDF", font!.name);
+            foreach (char symbol in "★✓▸→≥")
+            {
+                Assert.IsTrue(font.HasCharacter(symbol, searchFallbacks: true, tryAddCharacter: true), $"znak {symbol} se najde");
+            }
+        }
+
         private static GameScene? Scene() => UnityEngine.Object.FindAnyObjectByType<GameScene>();
 
         internal static IEnumerator Frames(int count)
