@@ -799,6 +799,21 @@ public sealed class SpriteCatalog
         Store($"building.{id}", image);
     }
 
+    /// <summary>Předpona spritů s obrázky kamarádů ze Steamu (nad karavanou).</summary>
+    public const string FriendAvatarPrefix = "friend.";
+
+    /// <summary>
+    /// Zaregistruje obrázek profilu kamaráda jako <c>friend.&lt;index&gt;</c> a vrátí
+    /// jeho ID. Jako sprite knihovny ho atlas složí s ostatními a karavana ho
+    /// kreslí stejnou cestou jako vůz — žádná zvláštní textura navíc.
+    /// </summary>
+    public string SetFriendAvatar(int index, SpriteImage image)
+    {
+        string id = FriendAvatarPrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Store(id, image);
+        return id;
+    }
+
     /// <summary>Sběrná bublina: světlý poloprůhledný puchýř s odleskem (nese ikonu suroviny).</summary>
     private static void Bubble(PixelCanvas canvas)
     {

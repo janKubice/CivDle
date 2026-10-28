@@ -351,10 +351,16 @@ public sealed class JuiceEffects
         }
     }
 
-    /// <summary>Klik na karavanu = doprovod: popisek nad vozem a jiskry.</summary>
-    public void OnEscort(float worldX, float worldY)
+    /// <summary>
+    /// Klik na karavanu = doprovod: popisek nad vozem a jiskry. Když ji veze
+    /// kamarád, řekne se to jménem — je to jediné místo, kde se ve hře objeví
+    /// jiný člověk, nemá zapadnout.
+    /// </summary>
+    /// <param name="friendName">Kdo karavanu veze, nebo <c>null</c>.</param>
+    public void OnEscort(float worldX, float worldY, string? friendName = null)
     {
-        Texts.Add(worldX, worldY - TileSize * 0.5f, _loc["hud.escort"], UiPalette.TextBright);
+        string text = friendName is null ? _loc["hud.escort"] : _loc.Format("hud.escortFriend", friendName);
+        Texts.Add(worldX, worldY - TileSize * 0.5f, text, UiPalette.TextBright);
         Bursts.SpawnBurst(worldX, worldY, UiPalette.TextBright, 8, 40f, 130f);
     }
 

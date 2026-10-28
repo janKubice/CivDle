@@ -104,7 +104,29 @@ public sealed class TownEventsPainter
             // Doprovázená karavana zezlátne — hráč vidí, že klikání něco dělá.
             var tint = Rgba.Lerp(Rgba.White, EscortGold, caravans.EscortClicks / (float)Caravans.MaxEscortClicks);
             sink.Sprite(_caravanId, caravans.X - image.Width * 0.5f, caravans.Y - image.Height, image.Width, image.Height, tint, caravans.FacingLeft);
+            if (caravans.Driver is { Avatar: { } avatar })
+            {
+                PaintAvatar(avatar, caravans.X, caravans.Y - image.Height, sink);
+            }
         }
+    }
+
+    /// <summary>Velikost obličeje kamaráda nad vozem (světové pixely).</summary>
+    public const int AvatarSize = 20;
+
+    /// <summary>
+    /// Obličej kamaráda nad vozem (MonoGame <c>CaravanSystem.Draw</c>): obrázek
+    /// profilu se stínem pod ním. Jméno kreslí nápis doprovodu — tady je jen
+    /// obrázek, protože ten patří ke karavaně.
+    /// </summary>
+    /// <param name="centerX">Střed vozu.</param>
+    /// <param name="roofY">Horní hrana vozu.</param>
+    public static void PaintAvatar(string avatarId, float centerX, float roofY, IQuadSink sink)
+    {
+        float x = centerX - AvatarSize * 0.5f;
+        float y = roofY - AvatarSize - 4f;
+        sink.Sprite("fx.shadow", x - 3f, y - 3f, AvatarSize + 6f, AvatarSize + 6f, Rgba.Black * 0.35f);
+        sink.Sprite(avatarId, x, y, AvatarSize, AvatarSize, Rgba.White);
     }
 
     private void Centered(string id, float x, float y, float size, Rgba tint, IQuadSink sink)

@@ -12,7 +12,7 @@ namespace CivDle.Logic.Life;
 ///
 /// <para>Kdo ji posílá, rozhoduje simulace (vztahy jsou její stav); výplatu
 /// zapíše herní scéna přes <c>Simulation.CompleteCaravan</c>. Tady je jen
-/// cesta. Jméno kamaráda za volantem (Steam) přijde s platformou (F6).</para>
+/// cesta a kdo veze (<see cref="Driver"/> — kamarád ze Steamu, když nějaký je).</para>
 /// </summary>
 public sealed class Caravans
 {
@@ -67,6 +67,15 @@ public sealed class Caravans
 
     /// <summary>Jede doleva (kresba se zrcadlí).</summary>
     public bool FacingLeft { get; private set; }
+
+    /// <summary>Kamarádi, kteří karavany vozí; výchozí nikdo (hra bez Steamu).</summary>
+    public FriendRoster Friends { get; set; } = FriendRoster.Empty;
+
+    /// <summary>
+    /// Kdo veze tuhle jízdu, nebo <c>null</c> (obyčejná karavana z cizího
+    /// města). Odvozený z města, které ji poslalo — po celou cestu stejný.
+    /// </summary>
+    public Friend? Driver => IsActive ? Friends.Pick(_cityKey) : null;
 
     /// <summary>Střed vozu ve světových pixelech.</summary>
     public float X => (TileX + 0.5f) * TileSize;

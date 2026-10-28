@@ -112,6 +112,20 @@ public sealed class JuiceTests
     }
 
     [Fact]
+    public void AnEscortNamesTheFriendWhoDrives()
+    {
+        var (content, loc, _) = World();
+        var juice = new JuiceEffects(content, loc);
+
+        juice.OnEscort(10f, 10f);
+        juice.OnEscort(10f, 10f, "Petr");
+
+        Assert.Equal(loc["hud.escort"], juice.Texts[0].Text);
+        Assert.Equal(loc.Format("hud.escortFriend", "Petr"), juice.Texts[1].Text);
+        Assert.Contains("Petr", juice.Texts[1].Text);
+    }
+
+    [Fact]
     public void NewBuildingsKickUpDustButALoadedCityDoesNot()
     {
         var (content, loc, sim) = World();
