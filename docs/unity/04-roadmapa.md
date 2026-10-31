@@ -383,7 +383,7 @@ k prvnímu Vzestupu; uložit a načíst; nastavení přežije restart.
 >   simulace herní scéna, ne render. Viděná zvěř jde do Muzea světů.
 >   Oproti MonoGame: náhoda ze seedu, budovy se hledají indexem ve výřezu,
 >   chodec postává pod půdorysem větší budovy, ne v ní. Kamarád za
->   volantem karavany (Steam) přijde s F6.
+>   volantem karavany (Steam) — hotovo v F6.
 > * **Světy (bod 7).** `FeaturesSync`: stopa sítí na zemi
 >   (`NetworkGroundPainter`), jevy (`HazardPainter` — kopečky, jinovatka,
 >   voda po okna, ztuhlá láva, úponky, klesání, pás bouře s blesky),
