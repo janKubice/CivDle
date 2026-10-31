@@ -2,40 +2,10 @@
   "schemaVersion": 1,
   "achievements": [
     {
-      "id": "woodcutter",
-      "condition": {
-        "metric": "harvested",
-        "resource": "wood",
-        "target": 50
-      }
-    },
-    {
-      "id": "quarryman",
-      "condition": {
-        "metric": "harvested",
-        "resource": "stone",
-        "target": 30
-      }
-    },
-    {
       "id": "settler",
       "condition": {
         "metric": "population",
         "target": 15
-      }
-    },
-    {
-      "id": "townsfolk",
-      "condition": {
-        "metric": "population",
-        "target": 25
-      }
-    },
-    {
-      "id": "builder",
-      "condition": {
-        "metric": "buildings",
-        "target": 10
       }
     },
     {
@@ -51,13 +21,6 @@
       "condition": {
         "metric": "research",
         "tech": "milling"
-      }
-    },
-    {
-      "id": "veteran",
-      "condition": {
-        "metric": "day",
-        "target": 3
       }
     },
     {
@@ -77,6 +40,7 @@
     },
     {
       "id": "prestige_master",
+      "icon": "icon.upgrade",
       "condition": {
         "metric": "ascension",
         "target": 2
@@ -127,6 +91,7 @@
     },
     {
       "id": "forester",
+      "icon": "deco.broadleaf",
       "condition": {
         "metric": "planted",
         "target": 50
@@ -158,6 +123,7 @@
     },
     {
       "id": "city",
+      "icon": "building.brick_house",
       "condition": {
         "metric": "population",
         "target": 250
@@ -165,6 +131,7 @@
     },
     {
       "id": "metropolis",
+      "icon": "building.apartment",
       "condition": {
         "metric": "population",
         "target": 5000
@@ -172,6 +139,7 @@
     },
     {
       "id": "megacity",
+      "icon": "building.high_rise",
       "condition": {
         "metric": "population",
         "target": 100000
@@ -193,6 +161,7 @@
     },
     {
       "id": "week_one",
+      "icon": "fx.campfire",
       "condition": {
         "metric": "day",
         "target": 7
@@ -200,6 +169,7 @@
     },
     {
       "id": "month_in",
+      "icon": "ui.home",
       "condition": {
         "metric": "day",
         "target": 30
@@ -211,14 +181,6 @@
         "metric": "resource",
         "resource": "planks",
         "target": 1000
-      }
-    },
-    {
-      "id": "iron_reserve",
-      "condition": {
-        "metric": "resource",
-        "resource": "iron",
-        "target": 500
       }
     },
     {
@@ -322,6 +284,7 @@
     },
     {
       "id": "governor_hired",
+      "icon": "ui.governor",
       "condition": {
         "metric": "research",
         "tech": "municipal_administration"
@@ -329,6 +292,7 @@
     },
     {
       "id": "navigator",
+      "icon": "agent.boat",
       "condition": {
         "metric": "research",
         "tech": "cartography"
@@ -336,6 +300,7 @@
     },
     {
       "id": "engineer",
+      "icon": "icon.machine_parts",
       "condition": {
         "metric": "research",
         "tech": "assembly_line"
@@ -343,6 +308,7 @@
     },
     {
       "id": "networked",
+      "icon": "icon.computer",
       "condition": {
         "metric": "research",
         "tech": "networks"
@@ -357,6 +323,7 @@
     },
     {
       "id": "immortal",
+      "icon": "icon.nanomaterial",
       "condition": {
         "metric": "research",
         "tech": "longevity"
@@ -373,27 +340,12 @@
     },
     {
       "id": "eternal",
+      "icon": "ui.legacy",
       "condition": {
         "metric": "ascension",
         "target": 6
       },
       "hidden": true
-    },
-    {
-      "id": "hoarder_wood",
-      "condition": {
-        "metric": "resource",
-        "resource": "wood",
-        "target": 500
-      }
-    },
-    {
-      "id": "hoarder_stone",
-      "condition": {
-        "metric": "resource",
-        "resource": "stone",
-        "target": 500
-      }
     },
     {
       "id": "hoarder_food",
@@ -404,15 +356,8 @@
       }
     },
     {
-      "id": "hoarder_tools",
-      "condition": {
-        "metric": "resource",
-        "resource": "tools",
-        "target": 250
-      }
-    },
-    {
       "id": "woodcutter_2",
+      "icon": "deco.jungle_tree",
       "condition": {
         "metric": "harvested",
         "resource": "wood",
@@ -422,6 +367,7 @@
     },
     {
       "id": "quarryman_2",
+      "icon": "icon.stone",
       "condition": {
         "metric": "harvested",
         "resource": "stone",
@@ -431,6 +377,7 @@
     },
     {
       "id": "builder_2",
+      "icon": "building.housing_block",
       "condition": {
         "metric": "buildings",
         "target": 1000
@@ -439,6 +386,7 @@
     },
     {
       "id": "population_2",
+      "icon": "building.arcology",
       "condition": {
         "metric": "population",
         "target": 1000000
@@ -447,6 +395,7 @@
     },
     {
       "id": "gardener_2",
+      "icon": "landmark.bigtree",
       "condition": {
         "metric": "planted",
         "target": 1000
@@ -462,6 +411,7 @@
     },
     {
       "id": "first_harvest",
+      "icon": "icon.wood",
       "condition": {
         "metric": "harvested",
         "resource": "wood",
@@ -484,6 +434,7 @@
     },
     {
       "id": "landscaper_2",
+      "icon": "landmark.waterfall",
       "condition": {
         "metric": "terraformed",
         "target": 50
@@ -491,6 +442,7 @@
     },
     {
       "id": "worldshaper",
+      "icon": "landmark.volcano",
       "condition": {
         "metric": "terraformed",
         "target": 500
@@ -505,14 +457,8 @@
       }
     },
     {
-      "id": "merger",
-      "condition": {
-        "metric": "merged",
-        "target": 10
-      }
-    },
-    {
       "id": "merger_2",
+      "icon": "building.housing_block",
       "condition": {
         "metric": "merged",
         "target": 50
@@ -520,6 +466,7 @@
     },
     {
       "id": "city_shaper",
+      "icon": "building.terrace_row",
       "condition": {
         "metric": "merged",
         "target": 200
@@ -574,6 +521,7 @@
     },
     {
       "id": "wonder_age",
+      "icon": "landmark.stone_circle",
       "condition": {
         "metric": "wonders",
         "target": 5
@@ -588,6 +536,7 @@
     },
     {
       "id": "devout",
+      "icon": "building.shrine",
       "condition": {
         "metric": "prayers",
         "target": 50
@@ -618,6 +567,7 @@
     },
     {
       "id": "empire_of_five",
+      "icon": "vehicle.ox_wagon",
       "condition": {
         "metric": "cities",
         "target": 5
@@ -632,6 +582,7 @@
     },
     {
       "id": "world_walker",
+      "icon": "agent.biplane",
       "condition": {
         "metric": "explored",
         "target": 2000
@@ -670,20 +621,6 @@
       }
     },
     {
-      "id": "scout",
-      "condition": {
-        "metric": "explored",
-        "target": 800
-      }
-    },
-    {
-      "id": "surveyor",
-      "condition": {
-        "metric": "explored",
-        "target": 5000
-      }
-    },
-    {
       "id": "horizon_chaser",
       "condition": {
         "metric": "explored",
@@ -692,34 +629,23 @@
     },
     {
       "id": "atlas_maker",
+      "icon": "agent.airliner",
       "condition": {
         "metric": "explored",
         "target": 40000
       }
     },
     {
-      "id": "good_neighbour",
-      "condition": {
-        "metric": "cities",
-        "target": 2
-      }
-    },
-    {
       "id": "federation",
+      "icon": "vehicle.steam_lorry",
       "condition": {
         "metric": "cities",
         "target": 10
       }
     },
     {
-      "id": "confederacy",
-      "condition": {
-        "metric": "cities",
-        "target": 20
-      }
-    },
-    {
       "id": "all_roads",
+      "icon": "vehicle.city_bus",
       "condition": {
         "metric": "cities",
         "target": 35
@@ -739,6 +665,154 @@
         "metric": "project",
         "building": "constellation",
         "target": 1
+      }
+    },
+    {
+      "id": "billion",
+      "icon": "building.vertical_district",
+      "condition": {
+        "metric": "population",
+        "target": 1000000000
+      },
+      "hidden": true
+    },
+    {
+      "id": "three_metropolises",
+      "condition": {
+        "metric": "settlements",
+        "rank": "metropolis",
+        "target": 3
+      }
+    },
+    {
+      "id": "seven_wonders",
+      "condition": {
+        "metric": "megastructures",
+        "target": 7
+      },
+      "hidden": true
+    },
+    {
+      "id": "deep_work",
+      "condition": {
+        "metric": "grandwork",
+        "target": 25
+      }
+    },
+    {
+      "id": "starry_sky",
+      "condition": {
+        "metric": "satellites",
+        "target": 5
+      }
+    },
+    {
+      "id": "eternal_market",
+      "condition": {
+        "metric": "contracts",
+        "target": 50
+      }
+    },
+    {
+      "id": "steadfast",
+      "condition": {
+        "metric": "waves",
+        "target": 100
+      }
+    },
+    {
+      "id": "lake_drained",
+      "condition": {
+        "metric": "project",
+        "building": "lake_drain",
+        "target": 1
+      }
+    },
+    {
+      "id": "first_colony",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "colonies",
+        "target": 1
+      },
+      "hidden": true
+    },
+    {
+      "id": "six_worlds",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "colonies",
+        "target": 6
+      },
+      "hidden": true
+    },
+    {
+      "id": "star_collector",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "galaxystars",
+        "target": 12
+      },
+      "hidden": true
+    },
+    {
+      "id": "all_stars",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "galaxystars",
+        "target": 24
+      },
+      "hidden": true
+    },
+    {
+      "id": "master_star",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "masterstars",
+        "target": 1
+      },
+      "hidden": true
+    },
+    {
+      "id": "trade_route",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "traderoutes",
+        "target": 1
+      },
+      "hidden": true
+    },
+    {
+      "id": "first_challenge",
+      "worlds": [
+        "*"
+      ],
+      "condition": {
+        "metric": "challengeswon",
+        "target": 1
+      }
+    },
+    {
+      "id": "challenge_master",
+      "worlds": [
+        "*"
+      ],
+      "icon": "fx.golden",
+      "condition": {
+        "metric": "challengeswon",
+        "target": 11
       }
     }
   ]

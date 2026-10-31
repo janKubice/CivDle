@@ -5256,8 +5256,8 @@ public sealed class ContentLoader
                 throw new ContentLoadException(path, $"Achievement '{id}' nemá 'condition'.");
             }
 
-            var condition = ParseCondition(path, $"achievement '{id}'", dto.Condition, resources, buildings, techs);
-            result.Add(new AchievementDef(id, condition, dto.Hidden));
+            var condition = ParseCondition(path, $"achievement '{id}'", dto.Condition, resources, buildings, techs, allowAccount: true);
+            result.Add(new AchievementDef(id, condition, dto.Hidden, string.IsNullOrWhiteSpace(dto.Icon) ? null : dto.Icon.Trim()));
         }
 
         return new DefRegistry<AchievementDef>(result, a => a.Id, "achievement", allowEmpty: true);
@@ -5367,11 +5367,21 @@ public sealed class ContentLoader
     /// Přeloží podmínku (metrika + práh + odkaz) z JSON na typovaný <see cref="GoalCondition"/>.
     /// Sdílené: Vzestup, úkoly, achievementy. Data říkají „co", kód „jak" — žádná logika v JSON.
     /// </summary>
+    /// <param name="allowAccount">
+    /// Smí podmínka sahat na metriky účtu (<see cref="MetricKinds.IsAccount"/>)?
+    /// Jen achievementy — úkol, zakázka nebo Vzestup by jinak závisely na tom,
+    /// kdo hraje, ne na tom, co je ve světě.
+    /// </param>
     private GoalCondition ParseCondition(
         string path, string owner, GoalConditionDto dto,
-        DefRegistry<Resource> resources, DefRegistry<BuildingDef> buildings, DefRegistry<TechDef> techs)
+        DefRegistry<Resource> resources, DefRegistry<BuildingDef> buildings, DefRegistry<TechDef> techs,
+        bool allowAccount = false)
     {
         var (kind, param) = ParseMetric(path, owner, dto.Metric, dto.Resource, dto.Building, dto.Tech, resources, buildings, techs, dto.Rank);
+        if (MetricKinds.IsAccount(kind) && !allowAccount)
+        {
+            throw new ContentLoadException(path, $"{owner}: metrika '{dto.Metric}' patří účtu hráče — smí ji mít jen achievement.");
+        }
 
         // Výzkum je binární (0/1) — bez explicitního prahu se bere 1.
         long target = kind == MetricKind.ResearchedTech && dto.Target <= 0 ? 1 : dto.Target;
@@ -5419,6 +5429,11 @@ public sealed class ContentLoader
             case "calmhazards": return (MetricKind.CalmHazards, -1);
             case "warmwinters": return (MetricKind.WarmWinters, -1);
             case "lavaland": return (MetricKind.LavaLand, -1);
+            case "colonies": return (MetricKind.Colonies, -1);
+            case "galaxystars": return (MetricKind.GalaxyStars, -1);
+            case "masterstars": return (MetricKind.MasterStars, -1);
+            case "traderoutes": return (MetricKind.TradeRoutes, -1);
+            case "challengeswon": return (MetricKind.ChallengesWon, -1);
             case "project":
                 return (MetricKind.ProjectsCompleted,
                     string.IsNullOrWhiteSpace(building) ? -1 : ResolveRef(path, owner, "building", building, buildings));

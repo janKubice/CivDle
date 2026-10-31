@@ -1,3 +1,4 @@
+using CivDle.Core.Content;
 using CivDle.Core.Sim;
 
 namespace CivDle.Core.Platform;
@@ -9,7 +10,13 @@ namespace CivDle.Core.Platform;
 /// <param name="LabelKey">Lokalizační klíč nadpisu.</param>
 /// <param name="Ascending">Je nižší lepší? (Rychlostní žebříčky ano.)</param>
 /// <param name="IsTime">Je hodnota čas v milisekundách? (Formátuje se jinak než počet.)</param>
-public sealed record LeaderboardDef(string Id, string LabelKey, bool Ascending = false, bool IsTime = false);
+/// <param name="Logarithmic">Roste hodnota o řády (×N)? Do Steamu jde jako logaritmus (<see cref="LeaderboardScale"/>).</param>
+public sealed record LeaderboardDef(string Id, string LabelKey, bool Ascending = false, bool IsTime = false, bool Logarithmic = false)
+{
+    /// <summary>Jak se hodnota vejde do 32bitového skóre Steamu.</summary>
+    public LeaderboardScale Scale =>
+        IsTime ? LeaderboardScale.Milliseconds : Logarithmic ? LeaderboardScale.Logarithmic : LeaderboardScale.Count;
+}
 
 /// <summary>
 /// Most mezi simulací a platformou: <b>jediné místo, kde jsou API jména</b>
@@ -41,14 +48,29 @@ public static class PlatformCatalog
     public const string StatCitiesAbsorbed = "STAT_CITIES_ABSORBED";
     public const string StatTilesExplored = "STAT_TILES_EXPLORED";
     public const string StatPlaytimeSeconds = "STAT_PLAYTIME_SECONDS";
+    public const string StatColonies = "STAT_COLONIES";
+    public const string StatGalaxyStars = "STAT_GALAXY_STARS";
+    public const string StatChallengesWon = "STAT_CHALLENGES_WON";
+
+    /// <summary>Všechny statistiky (jméno u platformy, je to desetinné číslo?) — podklad pro Steamworks.</summary>
+    public static IReadOnlyList<(string ApiName, bool IsFloat)> Stats { get; } = new[]
+    {
+        (StatPeakPopulation, false), (StatTotalBuildings, false), (StatAscensions, false), (StatLegacies, false),
+        (StatGrandWorkStage, false), (StatTotalPower, true), (StatTechsResearched, false), (StatCitiesAbsorbed, false),
+        (StatTilesExplored, false), (StatPlaytimeSeconds, false), (StatColonies, false), (StatGalaxyStars, false),
+        (StatChallengesWon, false),
+    };
+
+    public const string BoardFastestAscension = "LB_FASTEST_ASCENSION";
+    public const string BoardGalaxyStars = "LB_GALAXY_STARS";
 
     /// <summary>
-    /// Žebříčky, které hra nabízí. Pořadí je pořadí na obrazovce — nahoře to,
-    /// co hráče zajímá nejvíc.
+    /// Žebříčky, které hra nabízí (bez žebříčků výzev — <see cref="ChallengeBoards"/>).
+    /// Pořadí je pořadí na obrazovce — nahoře to, co hráče zajímá nejvíc.
     /// </summary>
     public static IReadOnlyList<LeaderboardDef> Leaderboards { get; } = new[]
     {
-        new LeaderboardDef("LB_TOTAL_POWER", "board.power"),
+        new LeaderboardDef("LB_TOTAL_POWER", "board.power", Logarithmic: true),
         new LeaderboardDef("LB_PEAK_POPULATION", "board.population"),
         new LeaderboardDef("LB_ASCENSIONS", "board.ascensions"),
         new LeaderboardDef("LB_LEGACIES", "board.legacies"),
@@ -56,8 +78,78 @@ public static class PlatformCatalog
         new LeaderboardDef("LB_BUILDINGS", "board.buildings"),
         new LeaderboardDef("LB_CITIES_ABSORBED", "board.cities"),
         new LeaderboardDef("LB_TILES_EXPLORED", "board.explored"),
-        new LeaderboardDef("LB_FASTEST_ASCENSION", "board.fastestAscension", Ascending: true, IsTime: true),
+        new LeaderboardDef(BoardGalaxyStars, "board.galaxyStars"),
+        new LeaderboardDef(BoardFastestAscension, "board.fastestAscension", Ascending: true, IsTime: true),
     };
+
+    /// <summary>API jméno žebříčku výzvy (nejrychlejší dohrání).</summary>
+    public static string ChallengeBoardId(string scenarioId) => "LB_CHALLENGE_" + scenarioId.ToUpperInvariant();
+
+    /// <summary>
+    /// Žebříček nejrychlejšího dohrání pro každou výzvu. Výzvy mají pevný seed
+    /// a pravidla, takže se v nich poměřuje opravdu jen hra — čas se měří
+    /// v herním čase (tiky), rychlost hry ani výkon počítače na něj nemají vliv.
+    /// </summary>
+    public static IReadOnlyList<LeaderboardDef> ChallengeBoards(ScenarioCatalog scenarios)
+    {
+        var boards = new LeaderboardDef[scenarios.Count];
+        for (int i = 0; i < boards.Length; i++)
+        {
+            string id = scenarios[i].Id;
+            boards[i] = new LeaderboardDef(ChallengeBoardId(id), "scenario." + id, Ascending: true, IsTime: true);
+        }
+
+        return boards;
+    }
+
+    /// <summary>Herní čas běhu v milisekundách (z tiků — nezávislý na rychlosti hry).</summary>
+    public static long GameMilliseconds(Simulation simulation) => TicksToMilliseconds(simulation.TickCount);
+
+    /// <summary>
+    /// Nejrychlejší první Vzestup: volá se těsně <b>před</b> prvním Vzestupem běhu
+    /// (Vzestup tiky nuluje). Jen čistý běh — s Odkazem by start měl náskok,
+    /// takže by se v žebříčku nepotkaly dvě stejné hry.
+    /// </summary>
+    public static void SubmitFirstAscension(IPlatformServices platform, Simulation simulation)
+    {
+        if (simulation.AscensionLevel != 0 || simulation.LegacyDepth != 0 || simulation.Scenario != null
+            || simulation.Sandbox || !platform.LeaderboardsAllowed)
+        {
+            return;
+        }
+
+        platform.SubmitScore(BoardFastestAscension, GameMilliseconds(simulation));
+    }
+
+    /// <summary>
+    /// Dohraná výzva → čas do jejího žebříčku (lepší čas přepíše horší). Čas je
+    /// okamžik výhry (<see cref="Simulation.ScenarioWonTick"/>), ne chvíle
+    /// zápisu; výzva načtená už dohraná se znovu neposílá.
+    /// </summary>
+    public static void SubmitChallengeWin(IPlatformServices platform, Simulation simulation)
+    {
+        if (simulation.Scenario is not { } scenario || simulation.ScenarioResult != ScenarioOutcome.Won
+            || simulation.ScenarioWonTick < 0 || simulation.Sandbox || !platform.LeaderboardsAllowed)
+        {
+            return;
+        }
+
+        platform.SubmitScore(ChallengeBoardId(scenario.Id), TicksToMilliseconds(simulation.ScenarioWonTick));
+    }
+
+    private static long TicksToMilliseconds(long ticks) => (long)Math.Round(ticks * 1000.0 / Simulation.TicksPerSecond);
+
+    /// <summary>Čísla účtu (kolonie, hvězdy, výzvy) do statistik a žebříčku hvězd.</summary>
+    public static void PushAccount(IPlatformServices platform, AccountMetrics account)
+    {
+        platform.SetStat(StatColonies, account.Colonies);
+        platform.SetStat(StatGalaxyStars, account.GalaxyStars);
+        platform.SetStat(StatChallengesWon, account.ChallengesWon);
+        if (platform.LeaderboardsAllowed)
+        {
+            platform.SubmitScore(BoardGalaxyStars, account.GalaxyStars);
+        }
+    }
 
     /// <summary>
     /// Přepíše aktuální stav světa do statistik platformy.

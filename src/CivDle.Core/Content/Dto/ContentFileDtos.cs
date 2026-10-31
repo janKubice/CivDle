@@ -757,7 +757,7 @@ public sealed record EventEffectDto(string? Kind, string? Resource, double Multi
 public sealed record AchievementFileDto(int SchemaVersion, List<AchievementDto>? Achievements);
 
 /// <summary>Jeden achievement tak, jak leží v JSON.</summary>
-public sealed record AchievementDto(string? Id, GoalConditionDto? Condition, bool Hidden);
+public sealed record AchievementDto(string? Id, GoalConditionDto? Condition, bool Hidden, string? Icon);
 
 /// <summary>Obsah souboru <c>data/devlog.json</c>.</summary>
 public sealed record DevlogFileDto(int SchemaVersion, List<DevlogEntryDto>? Entries);

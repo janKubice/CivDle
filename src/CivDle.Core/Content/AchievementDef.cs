@@ -11,7 +11,12 @@ namespace CivDle.Core.Content;
 /// <param name="Id">Stabilní ID (profil + budoucí Steam mapping).</param>
 /// <param name="Condition">Podmínka odemčení (metrika ≥ práh).</param>
 /// <param name="Hidden">Skrytý (dokud není odemčený, ukáže se jen „???").</param>
-public sealed record AchievementDef(string Id, GoalCondition Condition, bool Hidden)
+/// <param name="Icon">
+/// ID spritu do ikony achievementu (odznak pro Steam), nebo <c>null</c> = podle
+/// metriky. Data říkají jen „co" nakreslit; sprite ověří test ikon (sprity se
+/// kreslí v kódu, jádro je nezná).
+/// </param>
+public sealed record AchievementDef(string Id, GoalCondition Condition, bool Hidden, string? Icon = null)
 {
     /// <summary>Lokalizační klíč jména achievementu.</summary>
     public string NameKey => $"achievement.{Id}";

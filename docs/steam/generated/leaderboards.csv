@@ -1,10 +1,22 @@
-api_name,sort,display,desc_cs,desc_en
-LB_PEAK_POPULATION,Descending,Numeric,Nejlidnatější město,Peak population
-LB_TOTAL_POWER,Descending,Numeric,Nejvyšší ×N,Highest might
-LB_ASCENSIONS,Descending,Numeric,Nejvíc Vzestupů,Most ascensions
-LB_LEGACIES,Descending,Numeric,Nejvíc Odkazů,Most legacies
-LB_GRAND_WORK,Descending,Numeric,Nejdál ve Velkém díle,Furthest Grand Work
-LB_BUILDINGS,Descending,Numeric,Nejvíc budov,Most buildings
-LB_CITIES_ABSORBED,Descending,Numeric,Nejvíc pohlcených měst,Most cities absorbed
-LB_FASTEST_ASCENSION,Ascending,Milliseconds,Nejrychlejší první Vzestup,Fastest first ascension
-LB_TILES_EXPLORED,Descending,Numeric,Nejvíc prozkoumané mapy,Most map explored
+api_name,sort,display,scale,name_en,name_cs
+LB_TOTAL_POWER,Descending,Numeric,Logarithmic,Civilisation might (×N),Síla civilizace (×N)
+LB_PEAK_POPULATION,Descending,Numeric,Count,Peak population,Nejlidnatější město
+LB_ASCENSIONS,Descending,Numeric,Count,Ascensions,Počet Vzestupů
+LB_LEGACIES,Descending,Numeric,Count,Legacies left,Zanechaných Odkazů
+LB_GRAND_WORK,Descending,Numeric,Count,Grand Work stage,Stupeň Velkého díla
+LB_BUILDINGS,Descending,Numeric,Count,Buildings built,Postavených budov
+LB_CITIES_ABSORBED,Descending,Numeric,Count,Cities absorbed,Pohlcených měst
+LB_TILES_EXPLORED,Descending,Numeric,Count,Map explored,Prozkoumáno mapy
+LB_GALAXY_STARS,Descending,Numeric,Count,Galaxy stars,Hvězdy galaxie
+LB_FASTEST_ASCENSION,Ascending,TimeMilliseconds,Milliseconds,Fastest ascension,Nejrychlejší Vzestup
+LB_CHALLENGE_FIRST_THOUSAND,Ascending,TimeMilliseconds,Milliseconds,The First Thousand,První tisícovka
+LB_CHALLENGE_HARD_WINTER,Ascending,TimeMilliseconds,Milliseconds,Hard Winter,Tvrdá zima
+LB_CHALLENGE_BY_HAND,Ascending,TimeMilliseconds,Milliseconds,By Hand,Vlastníma rukama
+LB_CHALLENGE_NO_ROADS,Ascending,TimeMilliseconds,Milliseconds,City Without Roads,Město bez cest
+LB_CHALLENGE_GREAT_FLOOD,Ascending,TimeMilliseconds,Milliseconds,The Flood,Potopa
+LB_CHALLENGE_ONLY_SAND,Ascending,TimeMilliseconds,Milliseconds,Only Sand,Jen písek
+LB_CHALLENGE_ON_THE_WALLS,Ascending,TimeMilliseconds,Milliseconds,On the Walls,Na hradbách
+LB_CHALLENGE_NO_BOOKS,Ascending,TimeMilliseconds,Milliseconds,No Books,Bez knih
+LB_CHALLENGE_COSTLY_UPKEEP,Ascending,TimeMilliseconds,Milliseconds,Costly Upkeep,Drahý provoz
+LB_CHALLENGE_ETERNAL_NIGHT,Ascending,TimeMilliseconds,Milliseconds,Eternal Night,Věčná noc
+LB_CHALLENGE_SPRINT,Ascending,TimeMilliseconds,Milliseconds,Sprint,Sprint

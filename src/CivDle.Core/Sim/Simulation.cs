@@ -1283,6 +1283,12 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>
+    /// Tik, ve kterém byla výzva dohraná (čas do žebříčku), nebo −1. Neukládá
+    /// se: výzva vyhraná v minulém sezení se do žebříčku poslala tehdy.
+    /// </summary>
+    public long ScenarioWonTick { get; private set; } = -1;
+
     /// <summary>Obnoví scénář ze savu — bez startovních zásob, ty už hráč dostal.</summary>
     internal void RestoreScenario(int index, ScenarioOutcome outcome)
     {
@@ -1321,6 +1327,7 @@ public sealed partial class Simulation
         if (EvaluateMetric(scenario.Goal.Kind, scenario.Goal.Param) >= scenario.Goal.Target)
         {
             ScenarioResult = ScenarioOutcome.Won;
+            ScenarioWonTick = TickCount;
             EnqueueNotification(new GameNotification(
                 NotificationKind.Milestone, "toast.scenarioWon", scenario.NameKey));
             return;
@@ -7485,8 +7492,17 @@ public sealed partial class Simulation
         MetricKind.LavaLand => LavaLandTiles,
         MetricKind.WarmWinters => WarmWinters,
         MetricKind.ProjectsCompleted => CompletedProjects(param),
+        _ when MetricKinds.IsAccount(kind) => _account.Of(kind),
         _ => 0,
     };
+
+    private AccountMetrics _account;
+
+    /// <summary>
+    /// Čísla účtu hráče pro achievementy (<see cref="AccountMetrics"/>) — předá
+    /// je hra z profilu a galaxie, kdykoli se změní. Neukládají se.
+    /// </summary>
+    public void SetAccountMetrics(AccountMetrics metrics) => _account = metrics;
 
     private long SettlementsOfRankAtLeast(int rankIndex)
     {

@@ -99,6 +99,32 @@ public enum MetricKind
 
     /// <summary>Kolik dlaždic láva proměnila v novou zem (✦ Výhně).</summary>
     LavaLand,
+
+    // ----- metriky účtu: nečtou se ze světa, ale z profilu hráče a galaxie -----
+    // Simulace je dostane hotové (Simulation.SetAccountMetrics) a smí je mít
+    // jen achievementy — úkol nebo zakázka by na nich závisely na tom, kdo hraje.
+
+    /// <summary>Kolik světů galaxie hráč osídlil (mimo Domovinu).</summary>
+    Colonies,
+
+    /// <summary>Kolik hvězd světů hráč získal celkem (hvězdy i mistrovské).</summary>
+    GalaxyStars,
+
+    /// <summary>Kolik mistrovských hvězd (✦) hráč získal.</summary>
+    MasterStars,
+
+    /// <summary>Kolik obchodních tras mezi světy právě vede.</summary>
+    TradeRoutes,
+
+    /// <summary>Kolik různých výzev (scénářů) hráč dohrál.</summary>
+    ChallengesWon,
+}
+
+/// <summary>Rozlišení metrik (kde se čtou, kdo je smí používat).</summary>
+public static class MetricKinds
+{
+    /// <summary>Je to metrika účtu (profil, galaxie), ne světa? Smí ji mít jen achievement.</summary>
+    public static bool IsAccount(MetricKind kind) => kind >= MetricKind.Colonies;
 }
 
 /// <summary>
