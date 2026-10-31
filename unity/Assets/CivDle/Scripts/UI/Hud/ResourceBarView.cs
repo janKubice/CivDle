@@ -142,9 +142,14 @@ namespace CivDle.UI.Hud
 
                 double cap = sim.GetStorageCap(i);
                 double shown = _rolling.Shown(i);
-                if (Math.Abs(shown - chip.ShownAmount) >= 0.5 || cap != chip.ShownCap)
+
+                // Porovnávají se zaokrouhlená čísla: dřív stačil rozdíl ≥ 0,5,
+                // a zásoba stojící přesně na půlce (12,5 → zaokrouhleno 12)
+                // přepisovala text — a alokovala řetězec — každý snímek.
+                double rounded = Math.Round(shown);
+                if (rounded != chip.ShownAmount || cap != chip.ShownCap)
                 {
-                    chip.ShownAmount = Math.Round(shown);
+                    chip.ShownAmount = rounded;
                     chip.ShownCap = cap;
                     chip.Amount.text = Numbers.FormatRatio(shown, cap);
                 }

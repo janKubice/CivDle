@@ -693,11 +693,21 @@ namespace CivDle.App
             }
 
             _gateFlight = null;
-            var simulation = _launch.Simulation;
-            ui.Screens.Push(_galaxyEnding
-                ? new EndingScreen(ui, simulation, replay: false, newGamePlus: null, galaxy: _launch.Session)
-                : new EndingScreen(ui, simulation, replay: false, newGamePlus: () => ui.Screens.Push(new NewGamePlusScreen(ui, simulation))));
+            OpenEnding(ui, _launch);
             return true;
+        }
+
+        /// <summary>
+        /// Závěrečná sekvence po doletu. Zvlášť kvůli lambdě: zachycené proměnné
+        /// v <see cref="UpdateGateFlight"/> by překladač zakládal při každém
+        /// volání (každý snímek), i když průlet neběží.
+        /// </summary>
+        private void OpenEnding(UiContext ui, GameLaunch launch)
+        {
+            var simulation = launch.Simulation;
+            ui.Screens.Push(_galaxyEnding
+                ? new EndingScreen(ui, simulation, replay: false, newGamePlus: null, galaxy: launch.Session)
+                : new EndingScreen(ui, simulation, replay: false, newGamePlus: () => ui.Screens.Push(new NewGamePlusScreen(ui, simulation))));
         }
 
         /// <summary>Střed dokončeného projektu s daným efektem (brána, Souhvězdí); <c>null</c> = nestojí.</summary>

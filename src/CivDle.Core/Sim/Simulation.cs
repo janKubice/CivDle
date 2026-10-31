@@ -6652,10 +6652,13 @@ public sealed partial class Simulation
     {
         get
         {
+            // for, ne foreach: HUD se ptá každý snímek a výčet přes IReadOnlyList se boxuje.
             int count = 0;
-            foreach (var feature in _content.Features.All)
+            var features = _content.Features.All;
+            for (int i = 0; i < features.Count; i++)
             {
-                if (EvaluateMetric(feature.Unlock.Kind, feature.Unlock.Param) >= feature.Unlock.Target)
+                var unlock = features[i].Unlock;
+                if (EvaluateMetric(unlock.Kind, unlock.Param) >= unlock.Target)
                 {
                     count++;
                 }
@@ -9209,9 +9212,11 @@ public sealed partial class Simulation
             return PlacementResult.Occupied; // už hotová
         }
 
-        foreach (int prereq in tech.PrerequisiteIndices)
+        // for, ne foreach: HUD se ptá každý snímek a výčet přes IReadOnlyList se boxuje.
+        var prerequisites = tech.PrerequisiteIndices;
+        for (int i = 0; i < prerequisites.Count; i++)
         {
-            if (_techLevel[prereq] == 0)
+            if (_techLevel[prerequisites[i]] == 0)
             {
                 return PlacementResult.NotUnlocked;
             }
@@ -9220,12 +9225,29 @@ public sealed partial class Simulation
         // Cena roste s každou hotovou technologií — a dřív nebo později přeroste
         // sklad. Pak „nemáš na to" lže: na to se nedá našetřit nikdy. Hráč viděl
         // červenou cenu navždy a nevěděl, že chybí sklad, ne čas.
-        if (!Sandbox && ResourceBeyondStorage(ScaledResearchCost(techIndex)) >= 0)
+        if (!Sandbox && ResearchExceedsStorage(tech, level))
         {
             return PlacementResult.ExceedsStorage;
         }
 
         return CanPayResearch(tech, level) ? PlacementResult.Ok : PlacementResult.NotEnoughResources;
+    }
+
+    /// <summary>
+    /// Totéž co <see cref="ResourceBeyondStorage"/> nad <see cref="ScaledResearchCost"/>,
+    /// jen bez skládání ceny do nového pole (volá se z HUD každý snímek).
+    /// </summary>
+    private bool ResearchExceedsStorage(TechDef tech, int level)
+    {
+        for (int i = 0; i < tech.Cost.Count; i++)
+        {
+            if (ResearchCost(tech.Cost[i].Amount, level) > _storageCaps[tech.Cost[i].ResourceIndex] + 1e-9)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
