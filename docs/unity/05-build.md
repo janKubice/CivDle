@@ -1,7 +1,7 @@
 # 05 — Build skript
 
-**Stav:** návrh rozhraní a chování; skripty vzniknou ve F0 (kostra) a F8
-(finální podoba). Cíl: **Windows x64** (rozhodnuto 4. 10. 2026). Nahradí
+**Stav:** implementováno (F0 kostra, F7 nástroje, F8 podpis a SteamCMD).
+Podpis a nahrání do Steamu nejsou ověřené naostro (certifikát, publikace). Cíl: **Windows x64** (rozhodnuto 4. 10. 2026). Nahradí
 `publish.cmd`, `publish.sh` a `publish-*.bat`.
 
 ## 1. Co má umět
@@ -98,7 +98,8 @@ dnešní `publish.cmd` u edice).
                   • smazat *_BurstDebugInformation_DoNotShip, pokud vznikne
 7. Ověření        (build.ps1) CivDle.exe existuje, data/buildings.json existuje;
                   s -Smoke: CivDle.exe --smoke-boot -logFile … → návratový kód 0
-8. Volitelně      zip → podpis → capture → SteamCMD upload
+8. Volitelně      podpis → smoke a nástroje v hotové hře → zip → SteamCMD upload
+                  (podpis hned po kontrole: smoke i zip běží nad tím, co se vydá)
 ```
 
 Každý krok vypíše, co dělá a jak dlouho trval; při chybě skript skončí
@@ -134,16 +135,24 @@ nesmažeme — obě distribuce jdou spustit a porovnat.
 ## 7. Podpis a Steam
 
 * **Podpis** (`-Sign`): `signtool sign /fd sha256 /tr <timestamp URL> /td sha256`
-  na `CivDle.exe`. Certifikát z proměnných prostředí (`CIVDLE_SIGN_CERT`
-  + heslo, nebo otisk v úložišti certifikátů) — nikdy z repozitáře.
-  Postup a ceny certifikátů: `docs/steam/code-signing.md`. Knihovny Unity
-  jsou podepsané Unity.
+  na `CivDle.exe` a vlastní knihovny (`CivDle_Data/Managed/CivDle*.dll`),
+  pak `signtool verify /pa`. Certifikát jen z proměnných prostředí, nikdy
+  z repozitáře: `CIVDLE_SIGN_THUMBPRINT` (otisk v úložišti Windows),
+  `CIVDLE_SIGN_CERT` + `CIVDLE_SIGN_PASSWORD` (`.pfx`), `CIVDLE_SIGN_DLIB`
+  + `CIVDLE_SIGN_METADATA` (Azure Trusted Signing) nebo `CIVDLE_SIGN_AUTO=1`
+  (`/a`). Razítko `CIVDLE_SIGN_TIMESTAMP` (výchozí DigiCert), signtool
+  `CIVDLE_SIGNTOOL` nebo Windows SDK. Chybějící nastavení skript ohlásí
+  před buildem. Postup a ceny certifikátů: `docs/steam/code-signing.md`.
+  Knihovny Unity jsou podepsané Unity.
 * **Steam** (`-Upload <větev>`): vyplní šablony `tools/build/steam/*.vdf`
   a spustí `steamcmd +login <účet> +run_app_build …`. App ID: **plná hra
   5045220**, **demo 5262680** — `-Edition` určí, kam se nahrává (depot
   Windows = App ID + 1 podle zvyklosti Steamworks; skutečná čísla depotů se
   doplní do šablon). Přihlášení do SteamCMD dělá člověk — skript hesla nezná
   ani neukládá. `setlive` je prázdné: na větev nasazuješ ručně ve Steamworks.
+  Účet `-SteamAccount` nebo `CIVDLE_STEAM_ACCOUNT`, SteamCMD `-SteamCmd`,
+  `CIVDLE_STEAMCMD` nebo PATH. Jen Release a bez `steam_appid.txt`; vyplněný
+  skript leží v `dist/unity/steam/`.
 
 ## 8. Předpoklady na stroji
 

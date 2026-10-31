@@ -725,9 +725,22 @@ jde nahrát do Steamu (nahráváš ty — je to publikace).
 >   jádra 2 KB). Cestou: pád `LoopVoice.Dispose` při ukončení hry.
 > * **Dokumentace (bod 4):** `README.md`, `tech-stack.md` a `CLAUDE.md`
 >   (dodatek níže) popisují Unity verzi; menu **CivDle ▸ Přeložit jádro**.
+> * **Popisky (z bodu 3 to, co je vada, ne vkus):** jména se kladou bez
+>   překryvu (`LabelPlacer` v Logic — populace, sídla od nejvyšší hodnosti,
+>   čtvrti, cizí města; co by zakrylo dřív položené, ustoupí) a nejdou pod
+>   panely HUD (`HudController.CollectPanels`) — dřív prosvítala
+>   poloprůhledným panelem surovin mezi čísly.
+> * **Návrh smazání MonoGame (bod 6 — jen návrh, smaže se na tvůj pokyn
+>   samostatným commitem):** `src/CivDle` (244 souborů .cs),
+>   `tests/CivDle.Ui.Tests` (94), `publish.cmd`, `publish.sh`,
+>   `publish-plna-hra.bat`, `publish-demo.bat`, `trailer.cmd`, `trailer.sh`
+>   a oba projekty v `CivDle.sln`. Zůstává jádro, Logic, Art, jejich testy
+>   a `tools/CivDle.Balance` (odkazuje jen na jádro). Kód, který MonoGame
+>   sdílí jen kopií (převody do Logic), tím přestane mít dvojče.
 > * **Zbývá:** ladění vzhledu s tebou (bod 3 — noc v záběrech do obchodu
->   je spíš soumrak, jména sídel se z výšky překrývají), kontrolní seznam
->   parity spolu (bod 5), smazání MonoGame jen na tvůj pokyn (bod 6).
+>   je spíš soumrak; na snímcích do obchodu zabírá lišta surovin pět řádků
+>   a vidět je úvodní úkol „Zasaď strom"), kontrolní seznam parity spolu
+>   (bod 5), smazání MonoGame jen na tvůj pokyn (bod 6).
 
 ---
 
