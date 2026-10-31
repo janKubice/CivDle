@@ -331,6 +331,12 @@ namespace CivDle.App
             // Svět běží rychlostí hry a při pauze stojí (MonoGame worldDt): mraky
             // a mlha plují jen s hrou, jinak by pauza nevypadala jako pauza.
             float worldDeltaTime = _speed.IsPaused ? 0f : deltaTime * (float)_speed.Multiplier;
+            if (_world?.Labels is { } labels)
+            {
+                labels.Blocked.Clear();
+                _hud?.CollectPanels(labels.Blocked); // jména nepůjdou pod panely HUD
+            }
+
             _world?.Present(simulation, camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
 

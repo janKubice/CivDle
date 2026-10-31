@@ -62,6 +62,9 @@ namespace CivDle.World.Labels
         // Sprite se najde při přestavbě seznamu, ne za snímek („building." + id by alokovalo).
         private readonly List<(Sprite Sprite, System.Numerics.Vector2 World)> _landmarks = new List<(Sprite, System.Numerics.Vector2)>();
         private readonly Label _population;
+
+        // Popisky se kladou od nejdůležitějšího; co by zakrylo už položený, se nekreslí.
+        private readonly CivDle.Logic.Scene.LabelPlacer _placer = new CivDle.Logic.Scene.LabelPlacer();
         private string _language = string.Empty;
         private double _populationShown = double.NaN;
         private long _landmarksRevision = -1;
@@ -95,6 +98,13 @@ namespace CivDle.World.Labels
         /// <summary>Kolik popisků je právě vidět (testy, diagnostika).</summary>
         public int VisibleLabels => _used;
 
+        /// <summary>
+        /// Místa zakrytá panely HUD (souřadnice panelu UI). Plní je kompoziční
+        /// kořen každý snímek; popisek, který by šel pod panel, se nekreslí —
+        /// poloprůhledným pozadím by prosvítal mezi čísly.
+        /// </summary>
+        public List<Rect> Blocked { get; } = new List<Rect>();
+
         /// <summary>Text popisku podle pořadí (testy).</summary>
         public string TextAt(int index) => _labels[index].text;
 
@@ -113,30 +123,39 @@ namespace CivDle.World.Labels
 
             _used = 0;
             _iconsUsed = 0;
+            _placer.Clear();
+            for (int i = 0; i < Blocked.Count; i++)
+            {
+                var blocked = Blocked[i];
+                _placer.TryPlace(blocked.xMin, blocked.yMin, blocked.width, blocked.height);
+            }
+
             float scale = Mathf.Max(0.01f, uiScale);
             var (min, max) = camera.VisibleWorldBounds();
 
-            if (simulation.NpcCitiesEnabled && camera.Zoom >= NpcLabelZoom)
+            // Pořadí je priorita: velké číslo populace, sídla od nejvyšší
+            // hodnosti, čtvrti, cizí města — co se nevejde, ustoupí.
+            bool aggregate = !WorldLod.ShowsIndividuals(camera.Zoom);
+            if (aggregate)
             {
-                NpcLabels(simulation, camera, scale, min, max);
+                Population(simulation, camera, scale);
+                LandmarkIcons(simulation, camera, scale);
             }
+            else
+            {
+                _population.style.display = DisplayStyle.None;
+            }
+
+            SettlementLabels(simulation, camera, scale);
 
             if (simulation.Districts.Count > 0 && camera.Zoom >= DetailLevel.Scale(DistrictPainter.MinLabelZoom))
             {
                 DistrictLabels(simulation, camera, scale, min, max);
             }
 
-            SettlementLabels(simulation, camera, scale);
-
-            bool aggregate = !WorldLod.ShowsIndividuals(camera.Zoom);
-            if (aggregate)
+            if (simulation.NpcCitiesEnabled && camera.Zoom >= NpcLabelZoom)
             {
-                LandmarkIcons(simulation, camera, scale);
-                Population(simulation, camera, scale);
-            }
-            else
-            {
-                _population.style.display = DisplayStyle.None;
+                NpcLabels(simulation, camera, scale, min, max);
             }
 
             for (int i = _used; i < _labels.Count; i++)
@@ -168,21 +187,36 @@ namespace CivDle.World.Labels
         private void SettlementLabels(Simulation simulation, Camera2D camera, float scale)
         {
             var settlements = simulation.Settlements;
+            int topRank = 0;
             for (int i = 0; i < settlements.Count; i++)
             {
-                var settlement = settlements[i];
-                int rankIndex = Math.Max(0, settlement.RankIndex);
+                topRank = Math.Max(topRank, settlements[i].RankIndex);
+            }
 
-                // Z oběžné dráhy by byla malá sídla jen šum.
-                if (camera.Zoom < WorldLod.AggregateZoom * 0.6f && rankIndex < 2 && settlements.Count > 12)
+            // Od nejvyšší hodnosti: jméno metropole má přednost před vesnicí,
+            // která by ho z výšky zakryla. Bez řazení (alokace) — hodností je pár.
+            for (int rank = topRank; rank >= 0; rank--)
+            {
+                for (int i = 0; i < settlements.Count; i++)
                 {
-                    continue;
-                }
+                    var settlement = settlements[i];
+                    int rankIndex = Math.Max(0, settlement.RankIndex);
+                    if (rankIndex != rank)
+                    {
+                        continue;
+                    }
 
-                string text = SettlementText(settlement.NameIndex, settlement.RankIndex);
-                float size = BaseFontSize * Mathf.Clamp(0.85f + 0.15f * rankIndex, 0.85f, 1.6f);
-                var screen = camera.WorldToScreen(new System.Numerics.Vector2(settlement.CenterX * TileSize, settlement.CenterY * TileSize));
-                Place(text, screen.X / scale, screen.Y / scale, size, SettlementColor, centerVertically: true);
+                    // Z oběžné dráhy by byla malá sídla jen šum.
+                    if (camera.Zoom < WorldLod.AggregateZoom * 0.6f && rankIndex < 2 && settlements.Count > 12)
+                    {
+                        continue;
+                    }
+
+                    string text = SettlementText(settlement.NameIndex, settlement.RankIndex);
+                    float size = BaseFontSize * Mathf.Clamp(0.85f + 0.15f * rankIndex, 0.85f, 1.6f);
+                    var screen = camera.WorldToScreen(new System.Numerics.Vector2(settlement.CenterX * TileSize, settlement.CenterY * TileSize));
+                    Place(text, screen.X / scale, screen.Y / scale, size, SettlementColor, centerVertically: true);
+                }
             }
         }
 
@@ -349,6 +383,15 @@ namespace CivDle.World.Labels
 
         private void Place(string text, float x, float y, float fontSize, Color color, bool centerVertically)
         {
+            // Odhad rozměru stačí na „vejde se, nebo ne"; skutečný layout by
+            // byl o snímek pozadu.
+            float width = CivDle.Logic.Scene.LabelPlacer.EstimateWidth(text, fontSize);
+            float height = CivDle.Logic.Scene.LabelPlacer.EstimateHeight(fontSize);
+            if (!_placer.TryPlace(x - width * 0.5f, centerVertically ? y - height * 0.5f : y - height, width, height))
+            {
+                return;
+            }
+
             Label label;
             if (_used < _labels.Count)
             {

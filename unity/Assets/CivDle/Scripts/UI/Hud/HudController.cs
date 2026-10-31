@@ -64,6 +64,9 @@ namespace CivDle.UI.Hud
         /// <summary>Galaxie otevřená a kolik světů v ní je — při změně se přestaví odbočky a přepínač.</summary>
         private (bool Open, int Worlds) _galaxyShape;
 
+        /// <summary>Panely HUD, pod které nepůjdou popisky světa (<see cref="CollectPanels"/>).</summary>
+        private readonly List<VisualElement> _panels = new List<VisualElement>();
+
         public HudController(HudContext hud, HudScreens screens)
         {
             _hud = hud;
@@ -117,6 +120,38 @@ namespace CivDle.UI.Hud
             _galaxyShape = GalaxyShape();
             RebuildLayout();
             RefreshSlow();
+
+            // Panely, pod které se nemají kreslit popisky světa (prosvítaly by
+            // poloprůhledným pozadím). Hledá se jednou; panely HUD nevznikají za běhu.
+            _root.Query(className: "civ-dark-panel").ForEach(_panels.Add);
+            _panels.Add(_root.Q<VisualElement>("minimap"));
+        }
+
+        /// <summary>
+        /// Přidá obdélníky viditelných panelů HUD (souřadnice panelu UI) — popisky
+        /// světa pod ně nepůjdou. Bez alokací; volá se každý snímek.
+        /// </summary>
+        public void CollectPanels(List<UnityEngine.Rect> into)
+        {
+            if (!_visible)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _panels.Count; i++)
+            {
+                var panel = _panels[i];
+                if (panel.resolvedStyle.display == DisplayStyle.None || panel.resolvedStyle.visibility == Visibility.Hidden)
+                {
+                    continue;
+                }
+
+                var bounds = panel.worldBound;
+                if (bounds.width > 0f && bounds.height > 0f && !float.IsNaN(bounds.width))
+                {
+                    into.Add(bounds);
+                }
+            }
         }
 
         /// <summary>Zprávy u pravého okraje.</summary>

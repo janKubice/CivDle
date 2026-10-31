@@ -81,6 +81,54 @@ namespace CivDle.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// Pod panel HUD se jméno nekreslí (F8): poloprůhledným pozadím by
+        /// prosvítalo mezi čísly surovin. Mimo panel zůstane.
+        /// </summary>
+        [Test]
+        public void ANameDoesNotGoUnderAHudPanel()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sim = Town(content);
+            var atlas = new RuntimeSpriteAtlas(new SpriteCatalog(content.Fauna, content.Buildings.All));
+            var layer = new VisualElement();
+            var labels = new LabelSync(content, new Localization(content.Languages, "cs"), atlas, layer);
+            try
+            {
+                var camera = Camera(sim, zoom: 1.6f);
+                var settlement = sim.Settlements[0];
+                string name = content.SettlementNames[settlement.NameIndex];
+                var at = camera.WorldToScreen(new System.Numerics.Vector2(settlement.CenterX * 16f, settlement.CenterY * 16f));
+
+                labels.Blocked.Add(new Rect(at.X - 40f, at.Y - 40f, 80f, 80f));
+                labels.Present(sim, camera, uiScale: 1f);
+                Assert.IsFalse(Shows(labels, name), "jméno pod panelem se nekreslí");
+
+                labels.Blocked.Clear();
+                labels.Blocked.Add(new Rect(0f, 0f, 60f, 60f)); // panel v rohu, daleko od města
+                labels.Present(sim, camera, uiScale: 1f);
+                Assert.IsTrue(Shows(labels, name), "mimo panel zůstane");
+            }
+            finally
+            {
+                labels.Dispose();
+                atlas.Dispose();
+            }
+        }
+
+        private static bool Shows(LabelSync labels, string name)
+        {
+            for (int i = 0; i < labels.VisibleLabels; i++)
+            {
+                if (labels.TextAt(i).StartsWith(name))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Blok domů — po odtikání najde systém sídlo i čtvrť.</summary>
         private static Simulation Town(GameContent content)
         {
