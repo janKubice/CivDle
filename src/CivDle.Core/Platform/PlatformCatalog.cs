@@ -106,19 +106,20 @@ public static class PlatformCatalog
     public static long GameMilliseconds(Simulation simulation) => TicksToMilliseconds(simulation.TickCount);
 
     /// <summary>
-    /// Nejrychlejší první Vzestup: volá se těsně <b>před</b> prvním Vzestupem běhu
-    /// (Vzestup tiky nuluje). Jen čistý běh — s Odkazem by start měl náskok,
-    /// takže by se v žebříčku nepotkaly dvě stejné hry.
+    /// Nejrychlejší první Vzestup: volá se hned <b>po</b> úspěšném Vzestupu
+    /// s herním časem změřeným těsně <b>před</b> ním (<see cref="GameMilliseconds"/>
+    /// — Vzestup tiky nuluje). Jen první Vzestup čistého běhu: s Odkazem by start
+    /// měl náskok a v žebříčku by se nepotkaly dvě stejné hry.
     /// </summary>
-    public static void SubmitFirstAscension(IPlatformServices platform, Simulation simulation)
+    public static void SubmitFirstAscension(IPlatformServices platform, Simulation simulation, long runMilliseconds)
     {
-        if (simulation.AscensionLevel != 0 || simulation.LegacyDepth != 0 || simulation.Scenario != null
-            || simulation.Sandbox || !platform.LeaderboardsAllowed)
+        if (simulation.AscensionLevel != 1 || simulation.LegacyDepth != 0 || simulation.Scenario != null
+            || simulation.Sandbox || !platform.LeaderboardsAllowed || runMilliseconds <= 0)
         {
             return;
         }
 
-        platform.SubmitScore(BoardFastestAscension, GameMilliseconds(simulation));
+        platform.SubmitScore(BoardFastestAscension, runMilliseconds);
     }
 
     /// <summary>

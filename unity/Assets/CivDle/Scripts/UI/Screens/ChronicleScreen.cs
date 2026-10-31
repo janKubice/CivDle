@@ -39,7 +39,7 @@ namespace CivDle.UI.Screens
             KeyValue(list, loc["chronicle.challengesDone"], profile.ChallengesCompleted.ToString());
             KeyValue(list, loc["chronicle.bestContracts"], Numbers.Format(profile.BestContracts));
             KeyValue(list, loc["chronicle.bestWonders"], Numbers.Format(profile.BestWonders));
-            KeyValue(list, loc["chronicle.achievements"], $"{profile.UnlockedAchievements.Count} / {Ui.Content.Achievements.Count}");
+            KeyValue(list, loc["chronicle.achievements"], $"{UnlockedAchievements(profile)} / {Ui.HomeContent.Achievements.Count}");
             KeyValue(list, loc["chronicle.playtime"], profile.TotalPlaySeconds > 0 ? DurationFormat.Human(profile.TotalPlaySeconds) : "—");
 
             int land = 0;
@@ -80,6 +80,24 @@ namespace CivDle.UI.Screens
             return string.IsNullOrEmpty(id) || !Ui.Content.Eras.TryIndexOf(id, out int index)
                 ? "—"
                 : Ui.Loc[Ui.Content.Eras[index].NameKey];
+        }
+
+        /// <summary>
+        /// Odemčené achievementy, které hra pořád má — profil může nést ID
+        /// vyřazená z dat (sada se vešla do limitu Steamu), ta se nepočítají.
+        /// </summary>
+        private int UnlockedAchievements(Core.Config.PlayerProfile profile)
+        {
+            int count = 0;
+            foreach (string id in profile.UnlockedAchievements)
+            {
+                if (Ui.HomeContent.Achievements.TryIndexOf(id, out _))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
     }
 }

@@ -671,8 +671,120 @@ namespace CivDle.Tests.EditMode
             return sim;
         }
 
+        /// <summary>
+        /// Žebříčky (F6/Steam): sekce výzev, klik na kategorii ukáže špičku,
+        /// hráčovo pořadí i mimo první desítku a obrazovka se překreslí, až
+        /// data ze sítě dorazí.
+        /// </summary>
+        [Test]
+        public void TheLeaderboardsShowTheStandingsAndThePlayersRank()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sim = Town(content);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var platform = new OnlineBoards();
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow(), platform: platform);
+                var screen = new LeaderboardScreen(ui, sim);
+                ui.Screens.ReplaceAll(screen);
+                Assert.That(platform.Refreshed, Does.Contain(screen.Selected.Id), "otevření si řekne o čerstvou špičku");
+                StringAssert.Contains(ui.Loc["board.challenges"], Texts(screen));
+                StringAssert.Contains(ui.Loc["scenario.first_thousand"], Texts(screen));
+                StringAssert.Contains(ui.Loc["board.loading"], Texts(screen), "dokud data nedorazí");
+
+                var board = Core.Platform.PlatformCatalog.ChallengeBoards(content.Scenarios)[0];
+                screen.Select(board);
+                Assert.That(platform.Refreshed, Does.Contain(board.Id));
+
+                platform.Arrive(board.Id, new[]
+                {
+                    new Core.Platform.LeaderboardEntry(1, "Petra", 600_000, false),
+                    new Core.Platform.LeaderboardEntry(2, "Ota", 900_000, false),
+                }, player: new Core.Platform.LeaderboardEntry(57, "Já", 1_500_000, true));
+                screen.Update(0.1f);
+
+                string texts = Texts(screen);
+                StringAssert.Contains("Petra", texts);
+                StringAssert.Contains("#57", texts, "hráč mimo desítku vidí své pořadí");
+                StringAssert.Contains(ui.Loc.Format("board.you", "Já"), texts);
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
+        /// <summary>Platforma se sdílenými žebříčky, kterým data „dorazí" na pokyn testu.</summary>
+        private sealed class OnlineBoards : Core.Platform.IPlatformServices, Core.Platform.ILeaderboardFeed
+        {
+            private readonly Dictionary<string, IReadOnlyList<Core.Platform.LeaderboardEntry>> _top = new Dictionary<string, IReadOnlyList<Core.Platform.LeaderboardEntry>>();
+            private readonly Dictionary<string, Core.Platform.LeaderboardEntry> _player = new Dictionary<string, Core.Platform.LeaderboardEntry>();
+
+            public List<string> Refreshed { get; } = new List<string>();
+
+            public int Revision { get; private set; }
+
+            public void Arrive(string id, IReadOnlyList<Core.Platform.LeaderboardEntry> top, Core.Platform.LeaderboardEntry player)
+            {
+                _top[id] = top;
+                _player[id] = player;
+                Revision++;
+            }
+
+            public Core.Platform.LeaderboardEntry? PlayerEntry(string leaderboardId) =>
+                _player.TryGetValue(leaderboardId, out var entry) ? entry : (Core.Platform.LeaderboardEntry?)null;
+
+            public void Refresh(string leaderboardId) => Refreshed.Add(leaderboardId);
+
+            public bool IsAvailable => true;
+
+            public bool HasOnlineLeaderboards => true;
+
+            public string PlayerName => "Já";
+
+            public bool LeaderboardsAllowed => true;
+
+            public void UnlockAchievement(string apiName)
+            {
+            }
+
+            public bool IsAchievementUnlocked(string apiName) => false;
+
+            public void SetStat(string apiName, long value)
+            {
+            }
+
+            public void SetStat(string apiName, double value)
+            {
+            }
+
+            public double GetStat(string apiName) => 0;
+
+            public void SubmitScore(string leaderboardId, long score)
+            {
+            }
+
+            public IReadOnlyList<Core.Platform.LeaderboardEntry> TopScores(string leaderboardId, int count) =>
+                _top.TryGetValue(leaderboardId, out var top) ? top : Array.Empty<Core.Platform.LeaderboardEntry>();
+
+            public long? PersonalBest(string leaderboardId) => null;
+
+            public IReadOnlyList<Core.Platform.WorkshopItem> WorkshopItems() => Array.Empty<Core.Platform.WorkshopItem>();
+
+            public IReadOnlyList<string> SubscribedModDirectories() => Array.Empty<string>();
+
+            public void Flush()
+            {
+            }
+        }
+
         private static UiContext Context(
-            GameContent content, SpriteCatalog sprites, RuntimeSpriteAtlas atlas, string savePath, IGameFlow flow, IKeyboardInput? keyboard = null)
+            GameContent content, SpriteCatalog sprites, RuntimeSpriteAtlas atlas, string savePath, IGameFlow flow,
+            IKeyboardInput? keyboard = null, Core.Platform.IPlatformServices? platform = null)
         {
             var galaxy = new GalaxyContent(DataDirectory, Array.Empty<ModPackage>(), content);
             var root = new VisualElement();
@@ -686,7 +798,7 @@ namespace CivDle.Tests.EditMode
             return new UiContext(
                 LoadCatalog(), content, galaxy, new Localization(content.Languages, "cs"),
                 new FixedSettings(), new FixedProfile(profile), new SaveStore(savePath), sprites, atlas,
-                keyboard ?? new ScriptedKeyboard(), flow, hud, screens, popups, isDemo: false);
+                keyboard ?? new ScriptedKeyboard(), flow, hud, screens, popups, isDemo: false, platform);
         }
 
         private static void Check(GameContent content, string template, string key, List<string> missing)

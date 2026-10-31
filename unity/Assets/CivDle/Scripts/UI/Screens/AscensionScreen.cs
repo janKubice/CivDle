@@ -1,5 +1,6 @@
 #nullable enable
 using CivDle.Core;
+using CivDle.Core.Platform;
 using CivDle.Core.Sim;
 using CivDle.Logic.Primitives;
 using CivDle.Logic.Ui;
@@ -132,11 +133,14 @@ namespace CivDle.UI.Screens
 
             _confirming = false;
             _saveTimelapse?.Invoke();
+            long runMilliseconds = PlatformCatalog.GameMilliseconds(_simulation); // Vzestup tiky nuluje
             if (_simulation.TryAscend() != PlacementResult.Ok)
             {
                 Rebuild();
                 return;
             }
+
+            PlatformCatalog.SubmitFirstAscension(Ui.Platform, _simulation, runMilliseconds);
 
             // Panel hned znovu: hráč právě dostal body a chce je utratit.
             Rebuild();

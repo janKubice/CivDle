@@ -54,6 +54,27 @@ namespace CivDle.UI.Hud
             _simulation.SeedUnlockedAchievements(Profile.UnlockedAchievements);
             RecordChallengeWin(announce: null);
             _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_simulation.Content.Scenarios, Profile.WonChallenges));
+            RefreshAccount();
+        }
+
+        private AccountMetrics? _account;
+        private bool _challengeTimeSent;
+
+        /// <summary>
+        /// Čísla účtu (kolonie, hvězdy galaxie, obchodní trasy, dohrané výzvy)
+        /// → simulaci (achievementy účtu se pak odemknou obvyklou cestou)
+        /// a do statistik a žebříčku platformy. Posílá se jen změna.
+        /// </summary>
+        public void RefreshAccount()
+        {
+            var account = AccountProgress.Measure(Profile, _ui.Galaxy, _session()?.State, _ui.HomeContent.Scenarios);
+            _simulation.SetAccountMetrics(account);
+            if (_account != account && !_simulation.Sandbox)
+            {
+                _account = account;
+                PlatformCatalog.PushAccount(_ui.Platform, account);
+                _ui.Platform.Flush();
+            }
         }
 
         /// <summary>Odehraný čas (reálný — hráč se ptá „kolik hodin jsem v tom nechal").</summary>
@@ -107,6 +128,14 @@ namespace CivDle.UI.Hud
                 return string.Empty;
             }
 
+            // Čas do žebříčku výzvy i při opakované výhře — lepší čas přepíše horší.
+            if (!_challengeTimeSent)
+            {
+                _challengeTimeSent = true;
+                PlatformCatalog.SubmitChallengeWin(_ui.Platform, _simulation);
+                _ui.Platform.Flush();
+            }
+
             if (!Profile.MarkChallengeWon(scenario.Id))
             {
                 return string.Empty;
@@ -114,6 +143,7 @@ namespace CivDle.UI.Hud
 
             _ui.Profile.Save();
             _simulation.SetProfileUnlocks(ChallengeRewards.UnlockKeys(_simulation.Content.Scenarios, Profile.WonChallenges));
+            RefreshAccount();
             announce?.Invoke();
             return ChallengeRewardNames.Of(_simulation.Content, _ui.Loc, scenario.Id, Profile.WonChallenges);
         }
@@ -179,6 +209,8 @@ namespace CivDle.UI.Hud
             {
                 _ui.Profile.Save();
             }
+
+            RefreshAccount(); // nové hvězdy, kolonie a trasy → achievementy účtu
         }
 
         /// <summary>
@@ -268,6 +300,13 @@ namespace CivDle.UI.Hud
                 {
                     _hudController.Objectives.MarkDirty();
                     _hudController.RefreshBuildMenu();
+                }
+
+                // Hvězda světa je úkol: zapsat do sbírky hned, ať achievement za
+                // hvězdy galaxie nečeká na autosave.
+                if (note.Kind == NotificationKind.QuestCompleted)
+                {
+                    _profile.SyncChronicle();
                 }
 
                 if (note.Kind == NotificationKind.AchievementUnlocked)

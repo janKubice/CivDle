@@ -111,8 +111,16 @@ namespace CivDle.App
                 return;
             }
 
-            // Co hráč odemkl mimo Steam, uvidí i ve Steamu.
-            _steam?.CatchUp(_services.Profile.Current.UnlockedAchievements.Select(Core.Platform.PlatformCatalog.AchievementApiName));
+            if (_steam != null)
+            {
+                // Co hráč odemkl mimo Steam, uvidí i ve Steamu.
+                _steam.CatchUp(_services.Profile.Current.UnlockedAchievements.Select(Core.Platform.PlatformCatalog.AchievementApiName));
+
+                // Žebříčky zakládá hra sama (řazení a zobrazení z definic); s modem se do nich neposílá.
+                _steam.ModsActive = _services.Content.Mods.Count > 0;
+                _steam.DefineLeaderboards(Core.Platform.PlatformCatalog.Leaderboards
+                    .Concat(Core.Platform.PlatformCatalog.ChallengeBoards(_services.Content.Scenarios)));
+            }
 
             DontDestroyOnLoad(gameObject);
             _services.Settings.ApplyToGame(window: !commandLine.IsAutomated);

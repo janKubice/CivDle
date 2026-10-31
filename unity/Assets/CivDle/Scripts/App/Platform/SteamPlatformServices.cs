@@ -20,16 +20,36 @@ namespace CivDle.App.Platform
     /// vrátí <c>null</c> a volající zůstane u lokální implementace. Chybí-li
     /// nativní knihovna (jiná platforma), je to jen „Steam tu není".</para>
     ///
-    /// <para><b>Sdílené žebříčky zatím ne</b> — Steam je umí jen asynchronně
-    /// přes callbacky a odladit se dají jen proti živému klientu s vydaným
-    /// App ID; <see cref="HasOnlineLeaderboards"/> zůstává <c>false</c>, ať UI
-    /// netvrdí připojení, které nemá.</para>
+    /// <para><b>Sdílené žebříčky</b> jdou přes <see cref="SteamLeaderboards"/>
+    /// (asynchronně, mezipaměť); osobní rekord se dál drží i lokálně. S modem se
+    /// do sdílených žebříčků neposílá (<see cref="ModsActive"/>) — čísla
+    /// z upravených dat by je znehodnotila a zpětně se to vzít nedá.</para>
     ///
-    /// <para>Vrstva: aplikace. Jádro a UI znají jen <see cref="IPlatformServices"/>.</para>
+    /// <para>Vrstva: aplikace. Jádro a UI znají jen <see cref="IPlatformServices"/>
+    /// a <see cref="ILeaderboardFeed"/>.</para>
     /// </summary>
-    public sealed class SteamPlatformServices : IPlatformServices, IDisposable
+    public sealed class SteamPlatformServices : IPlatformServices, ILeaderboardFeed, IDisposable
     {
         private readonly IPlatformServices _local;
+        private readonly SteamLeaderboards _boards = new SteamLeaderboards();
+
+        /// <summary>Běží mody? Pak se do sdílených žebříčků neposílá. Nastaví kořen po načtení obsahu.</summary>
+        public bool ModsActive { get; set; }
+
+        /// <summary>Žebříčky hry (statické i výzev) — kořen je předá po načtení obsahu.</summary>
+        public void DefineLeaderboards(IEnumerable<LeaderboardDef> definitions) => _boards.Define(definitions);
+
+        public int Revision => _boards.Revision;
+
+        public LeaderboardEntry? PlayerEntry(string leaderboardId) => _boards.Player(leaderboardId);
+
+        public void Refresh(string leaderboardId)
+        {
+            if (!_disposed)
+            {
+                Guarded(() => _boards.Refresh(leaderboardId));
+            }
+        }
 
         /// <summary>
         /// Achievementy, které čekají, až Steam pošle statistiky hráče — dřív je
@@ -101,10 +121,11 @@ namespace CivDle.App.Platform
 
         public bool IsAvailable => !_disposed;
 
-        /// <summary>Sdílené žebříčky zatím ne — viz poznámka u třídy.</summary>
-        public bool HasOnlineLeaderboards => false;
+        /// <summary>Sdílené žebříčky Steamu — viz poznámka u třídy.</summary>
+        public bool HasOnlineLeaderboards => !_disposed;
 
-        public bool LeaderboardsAllowed => _local.LeaderboardsAllowed;
+        /// <summary>S modem ne: čísla z upravených dat by sdílené žebříčky znehodnotila.</summary>
+        public bool LeaderboardsAllowed => !ModsActive && _local.LeaderboardsAllowed;
 
         /// <summary>Jméno ze Steamu; když se nepovede, zůstane lokální.</summary>
         public string PlayerName
@@ -200,10 +221,31 @@ namespace CivDle.App.Platform
 
         public double GetStat(string apiName) => _local.GetStat(apiName);
 
-        public void SubmitScore(string leaderboardId, long score) => _local.SubmitScore(leaderboardId, score);
+        /// <summary>Do osobního rekordu (lokálně) a do sdíleného žebříčku Steamu.</summary>
+        public void SubmitScore(string leaderboardId, long score)
+        {
+            _local.SubmitScore(leaderboardId, score);
+            if (LeaderboardsAllowed)
+            {
+                Guarded(() => _boards.Submit(leaderboardId, score));
+            }
+        }
 
-        public IReadOnlyList<LeaderboardEntry> TopScores(string leaderboardId, int count) =>
-            _local.TopScores(leaderboardId, count);
+        /// <summary>
+        /// Špička ze Steamu (mezipaměť, obnoví se sama); dokud nedorazí, osobní
+        /// rekord — obrazovka nemá ukazovat prázdno.
+        /// </summary>
+        public IReadOnlyList<LeaderboardEntry> TopScores(string leaderboardId, int count)
+        {
+            IReadOnlyList<LeaderboardEntry> online = Array.Empty<LeaderboardEntry>();
+            Guarded(() => online = _boards.Top(leaderboardId));
+            if (!_boards.HasData(leaderboardId))
+            {
+                return _local.TopScores(leaderboardId, count);
+            }
+
+            return online.Count <= count ? online : new List<LeaderboardEntry>(online).GetRange(0, count);
+        }
 
         public long? PersonalBest(string leaderboardId) => _local.PersonalBest(leaderboardId);
 
@@ -257,6 +299,7 @@ namespace CivDle.App.Platform
             _disposed = true;
             _statsReceived?.Dispose();
             _statsReceived = null;
+            _boards.Dispose();
             try
             {
                 SteamAPI.Shutdown();

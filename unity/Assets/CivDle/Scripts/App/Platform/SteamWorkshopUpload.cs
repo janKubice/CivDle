@@ -74,8 +74,11 @@ namespace CivDle.App.Platform
 
             try
             {
+                // Napřed volání (bez Steamu vyhodí), teprve pak registrace
+                // odpovědi — bez Steamu se tak k nativní knihovně nic nepřihlásí.
+                var call = SteamUGC.CreateItem(new AppId_t(_appId), EWorkshopFileType.k_EWorkshopFileTypeCommunity);
                 _createResult ??= CallResult<CreateItemResult_t>.Create(OnCreated);
-                _createResult.Set(SteamUGC.CreateItem(new AppId_t(_appId), EWorkshopFileType.k_EWorkshopFileTypeCommunity));
+                _createResult.Set(call);
                 Stage = UploadStage.Creating;
                 return true;
             }

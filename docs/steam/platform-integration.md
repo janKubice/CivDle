@@ -1,5 +1,10 @@
 # Jak do hry zapojit skutečný Steam
 
+> **Stav (31. 10. 2026): hotovo v Unity verzi** — `unity/Assets/CivDle/Scripts/App/Platform`
+> (`SteamPlatformServices`, `SteamLeaderboards`, `SteamWorkshopUpload`,
+> `SteamFriendsSource`). Co zadat ve Steamworks: `setup-guide.md`. Dokument níž je
+> původní plán z doby MonoGame verze.
+
 Hra je postavená tak, že Steam **nepotřebuje**. Achievementy, statistiky
 i rekordy fungují bez něj přes `LocalPlatformServices`. Tenhle dokument je
 o tom, co udělat, až budeš mít App ID.

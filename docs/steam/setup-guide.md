@@ -45,144 +45,125 @@ Steam vyžaduje **minimálně 2 týdny** mezi zveřejněním stránky a vydání
 
 **Depot** = balík souborů pro jednu platformu. Minimum je jeden.
 
-1. *SteamPipe → Depots* → přidej depot (dostane ID `<AppID>+1`).
-2. Stáhni **SteamCMD** a *Steamworks SDK*.
-3. Vytvoř skript `app_build_<AppID>.vdf`:
-
-```vdf
-"appbuild"
-{
-    "appid"     "2345670"
-    "desc"      "CivDle 0.1.0"
-    "buildoutput" "..\\output\\"
-    "contentroot" "..\\publish\\"
-    "setlive"   ""              // prázdné = nenasadit rovnou, nastavíš ručně
-    "depots"
-    {
-        "2345671"
-        {
-            "FileMapping"
-            {
-                "LocalPath" "*"
-                "DepotPath" "."
-                "recursive" "1"
-            }
-        }
-    }
-}
-```
-
-4. Publikuj hru a nahraj:
+1. *SteamPipe → Depots* → přidej depot (dostane ID `<AppID>+1`: plná hra
+   **5045221**, demo **5262681** — kdyby dostal jiné, oprav ho
+   v `tools/build/steam/app_build_*.vdf`).
+2. Stáhni **SteamCMD** (stačí rozbalit) a přidej ho do PATH, nebo nastav
+   `CIVDLE_STEAMCMD`.
+3. Sestav a nahraj jedním příkazem — skript vyplní šablonu SteamPipe, ověří, že
+   ve výstupu není `steam_appid.txt`, a spustí SteamCMD. Heslo a Steam Guard
+   zadáváš ty, skript je nezná:
 
 ```powershell
-dotnet publish src/CivDle/CivDle.csproj -c Release -r win-x64 --self-contained true -o publish
-steamcmd +login <účet> +run_app_build ..\scripts\app_build_2345670.vdf +quit
+tools\build\build.ps1 -Smoke -Upload beta -SteamAccount <účet>
+tools\build\build.ps1 -Edition demo -Smoke -Upload beta -SteamAccount <účet>
 ```
 
-5. Ve Steamworks → *Builds* přiřaď build na větev `default` a **Publikuj změny**.
+4. Ve Steamworks → *SteamPipe → Builds* přiřaď build k větvi a **publikuj
+   změny** (`setlive` je v šablonách schválně prázdné — na `default` jde build
+   jen tvým rozhodnutím).
 
-> `--self-contained true` je tu schválně: hráč nemá mít povinnost instalovat
-> .NET 8 runtime. Build je pak o ~70 MB větší a stojí to za to.
+Podrobnosti (podpis exe, verze, demo): `docs/unity/05-build.md`.
 
 ---
 
 ## 3. Achievementy
 
-Steamworks → *Application → Achievements → Edit Achievements*.
+Steamworks → *Application → Achievements*. Hra jich má **100** — přesně
+limit, který Steam povolí hře, než projde prověřením (víc až po splnění
+„Profile Features"; test `TheGameStaysWithinSteamsAchievementLimit` hlídá, že
+se nepřekročí). Všechno je připravené pro **hromadný import**:
 
-Hra jich má **96** a všechny jsou vypsané v
-`docs/steam/generated/achievements.csv` — sloupce `api_name`, `name_<jazyk>`,
-`desc_<jazyk>`.
+| Soubor (`docs/steam/generated/`) | Co v něm je |
+|---|---|
+| `achievements-definitions.csv` | API jména, `spoiler` (= skryté ve hře), oprávnění `Client` |
+| `achievements-localization.csv` | jméno a popis v angličtině, češtině, němčině, polštině a španělštině |
+| `achievement-icons/ACH_*_ACHIEVED.png` | ikona 256×256 (odemčená) |
+| `achievement-icons/ACH_*_UNACHIEVED.png` | ikona 256×256 (zamčená, odbarvená) |
+| `achievement-icons-overview.png` | přehled všech ikon na jednom archu (ke kontrole) |
 
 Postup:
 
-1. Pro každý achievement klikni *New Achievement*.
-2. **API Name** = hodnota ze sloupce `api_name` (např. `ACH_WOODCUTTER`).
-   Musí sedět přesně — podle něj ho hra odemyká.
-3. **Display Name / Description** — vlož z CSV. Steam podporuje překlady:
-   přepni jazyk nahoře a vlož další sloupec.
-4. **Icon (achieved)** = `docs/steam/generated/achievement-icons/<id>.png`
-   **Icon (locked)** = `.../<id>-locked.png`
-5. *Hidden* nech vypnuté u všech kromě těch, které prozrazují pozdní obsah
-   (v CSV označené sloupcem `hidden`).
+1. Nejdřív v *Application → General* zapni jazyky **English, Czech, German,
+   Polish, Spanish** — lokalizační CSV má sloupce `english`, `czech`,
+   `german`, `polish`, `spanish` a Steam bere jen zapnuté jazyky.
+2. Na stránce achievementů přetáhni do pole pro nahrávání
+   `achievements-definitions.csv` a všech 200 ikon z `achievement-icons/`
+   (jmenují se `API_ACHIEVED.png` / `API_UNACHIEVED.png`, Steam je přiřadí
+   sám).
+3. Pak přetáhni `achievements-localization.csv`.
+4. Klikni **Publish** v sekci *Stats & Achievements*. Bez publikace se
+   achievementy ze hry neodemknou ani v testu.
 
-> Zadávat 96 achievementů ručně je asi hodina práce. Steamworks hromadný import
-> **nemá** — CSV je tu proto, abys kopíroval, ne přepisoval.
+> **Podklady se negenerují ručně.** Když se změní achievementy, statistiky
+> nebo žebříčky, obnoví se z dat: `STEAM_EXPORT=1 dotnet
+> test --filter SteamworksExport` (CSV) a `STEAM_ICONS=1 dotnet test
+> --filter AchievementIcon` (ikony). Testy bez proměnných hlídají, že
+> commitnuté soubory sedí s daty.
 
-**Po zadání** klikni *Publish* v sekci *Stats & Achievements*. Bez publikace se
-achievementy z hry neodemknou ani v testu.
+16 achievementů je **účetních** (galaxie a výzvy): odemykají se z profilu
+hráče (kolonie, hvězdy světů, obchodní trasy, dohrané výzvy) a fungují na
+Domovině i na koloniích.
 
 ---
 
 ## 4. Statistiky
 
-Statistiky jsou čísla za hráčem (Steam je synchronizuje mezi stroji) a jsou
-**podmínkou pro žebříčky, které mají smysl**. Seznam je
-v `docs/steam/generated/stats.csv`.
+Statistiky jsou čísla za hráčem (Steam je synchronizuje mezi stroji).
+Hromadný import nemají — zadej je ručně podle `docs/steam/generated/stats.csv`
+(13 řádků: jméno, typ, výchozí hodnota).
 
-Steamworks → *Application → Stats*:
+Steamworks → *Application → Stats*: pro každou *New Stat*, **API Name** přesně
+z CSV, *Set By* = **Client**, *Increment Only* nezaškrtávej.
 
-| API Name | Typ | Výchozí | Co znamená |
-|---|---|---|---|
-| `STAT_PEAK_POPULATION` | INT | 0 | Nejlidnatější město |
-| `STAT_TOTAL_BUILDINGS` | INT | 0 | Postavených budov celkem |
-| `STAT_ASCENSIONS` | INT | 0 | Počet Vzestupů |
-| `STAT_LEGACIES` | INT | 0 | Počet zanechaných Odkazů |
-| `STAT_GRAND_WORK_STAGE` | INT | 0 | Stupeň Velkého díla |
-| `STAT_TOTAL_POWER` | FLOAT | 1 | Celkový násobič síly (×N) |
-| `STAT_TECHS_RESEARCHED` | INT | 0 | Vyzkoumaných technologií |
-| `STAT_CITIES_ABSORBED` | INT | 0 | Pohlcených cizích měst |
-| `STAT_TILES_EXPLORED` | INT | 0 | Odkrytých dlaždic mapy |
-| `STAT_PLAYTIME_SECONDS` | INT | 0 | Odehraný čas |
-
-**Pozor na `INT` vs `FLOAT`:** ×N přeroste `int` velmi rychle, proto je FLOAT.
-Steam u FLOAT statistik doporučuje `Max Change` nechat prázdné, jinak ti velké
-skoky zahodí jako podezřelé.
+**Pozor na `INT` vs `FLOAT`:** síla ×N (`STAT_TOTAL_POWER`) přeroste `int`
+velmi rychle, proto je FLOAT. U FLOAT nech `Max Change` prázdné, jinak ti Steam
+velké skoky zahodí jako podezřelé.
 
 ---
 
 ## 5. Žebříčky
 
-Steamworks → *Application → Leaderboards*. Vytvoř ručně, jeden po druhém.
+**Ručně nic nezakládej.** Hra si každý žebříček najde, a když neexistuje,
+založí ho sama (`FindOrCreateLeaderboard`) se správným řazením a zobrazením.
+Přehled je v `docs/steam/generated/leaderboards.csv`:
 
-| Název (API) | Sort | Display | Co měří |
+| Žebříček | Řazení | Zobrazení | Co měří |
 |---|---|---|---|
-| `LB_PEAK_POPULATION` | Descending | Numeric | Nejlidnatější město |
-| `LB_TOTAL_POWER` | Descending | Numeric | Nejvyšší ×N |
-| `LB_ASCENSIONS` | Descending | Numeric | Nejvíc Vzestupů |
-| `LB_LEGACIES` | Descending | Numeric | Nejvíc Odkazů |
-| `LB_GRAND_WORK` | Descending | Numeric | Nejdál ve Velkém díle |
-| `LB_BUILDINGS` | Descending | Numeric | Nejvíc budov |
-| `LB_CITIES_ABSORBED` | Descending | Numeric | Nejvíc pohlcených měst |
-| `LB_FASTEST_ASCENSION` | Ascending | Time (ms) | Nejrychlejší první Vzestup |
-| `LB_TILES_EXPLORED` | Descending | Numeric | Nejvíc prozkoumané mapy |
-| `LB_DAILY_<YYYYMMDD>` | Descending | Numeric | Denní výzva (zakládá hra sama) |
+| `LB_TOTAL_POWER` | Descending | Numeric | síla civilizace ×N (posílá se jako 1000 × log₁₀, hra ukáže přesně) |
+| `LB_PEAK_POPULATION` | Descending | Numeric | nejlidnatější město (strop int32 ≈ 2,1 miliardy) |
+| `LB_ASCENSIONS`, `LB_LEGACIES`, `LB_GRAND_WORK`, `LB_BUILDINGS`, `LB_CITIES_ABSORBED`, `LB_TILES_EXPLORED` | Descending | Numeric | jak se jmenují |
+| `LB_GALAXY_STARS` | Descending | Numeric | hvězdy světů galaxie (max. 24) |
+| `LB_FASTEST_ASCENSION` | Ascending | Time (ms) | nejrychlejší první Vzestup čistého běhu (herní čas) |
+| `LB_CHALLENGE_<VÝZVA>` (11×) | Ascending | Time (ms) | nejrychlejší dohrání výzvy (herní čas) |
 
-**Denní žebříčky nezakládej ručně.** Steam umí `FindOrCreateLeaderboard` —
-hra si žebříček pro dnešní výzvu vytvoří sama při prvním odeslání. Ruční zakládání
-365 žebříčků ročně nedává smysl.
-
-`LB_FASTEST_ASCENSION` je jediný **Ascending** (nižší = lepší). Uložený je
-v milisekundách, protože Steam žebříčky berou jen `int32` — sekundy by byly moc
-hrubé a minuty nečitelné.
+Časy se měří v **herním čase** (tiky simulace), ne reálném — rychlost hry ani
+výkon počítače výsledek nemění, a výzvy mají pevný seed, takže se v nich
+poměřuje opravdu jen hra. Přesná hodnota jede v detailech zápisu, takže hra
+ukáže přesné číslo i tam, kde Steam ukazuje převedené skóre. S modem se do
+sdílených žebříčků neposílá nic.
 
 ---
 
 ## 6. Steam Cloud
 
-Steamworks → *Application → Cloud*.
+Steamworks → *Application → Steam Cloud* → **Auto-Cloud** (bez kódu — Steam
+synchronizuje soubory ve složce profilu sám).
 
 | Položka | Hodnota |
 |---|---|
-| Byte quota | 100 000 000 (100 MB) |
-| Number of files | 200 |
-| Root | `WinAppDataLocal` |
+| Byte quota | 200 000 000 (200 MB — save galaxie nese snímky všech světů) |
+| Number of files | 500 |
+| Root (všechny řádky) | `WinAppDataRoaming` (`%APPDATA%`) |
 | Subdirectory | `CivDle` |
-| Pattern | `*.sav` a `*.json` |
+| Pattern | `profile.json`, `settings.json` |
+| Pattern (Subdirectory `CivDle/saves`) | `*.civdle`, `platform.json` |
+| Pattern (Subdirectory `CivDle/saves/archiv`) | `*.civdle` |
 
-Save hry je sekce po sekcích a tolerantní k neznámým sekcím, takže cloud sync
-mezi verzemi nerozbije rozehranou hru. Časosběry (`timelapses/`) do cloudu
-**nedávej** — jsou velké a nejsou to postup.
+Do cloudu **nedávej** `saves/obrazky` (fotky, videa) a odložené nečitelné
+savy (`save.necitelny-*`) — jsou velké a nejsou to postup. Save je sekce po
+sekcích a čte ho jádro tolerantně, takže sync mezi verzemi rozehranou hru
+nerozbije. Otestuj na dvou strojích: uložit na jednom, spustit na druhém.
 
 ---
 
@@ -216,10 +197,10 @@ zamítnutí, na které narazíš:
 [ ] 5+ screenshotů z --capture, žádný s tutoriálem nebo chybovou hláškou
 [ ] Trailer nahraný
 [ ] Všechny kapsle ve správných rozměrech
-[ ] 96 achievementů zadaných a PUBLIKOVANÝCH
-[ ] 10 statistik zadaných
-[ ] 9 žebříčků založených
-[ ] Cloud nastavený a otestovaný na dvou strojích
+[ ] 100 achievementů naimportovaných (CSV + ikony) a PUBLIKOVANÝCH
+[ ] 13 statistik zadaných podle stats.csv
+[ ] žebříčky: hra je založí sama — po prvním hraní je zkontroluj ve Steamworks
+[ ] Auto-Cloud nastavený a otestovaný na dvou strojích
 [ ] Workshop zapnutý, testovací mod nahraný a stažený zpět
 [ ] Build na větvi default, spuštěný z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách

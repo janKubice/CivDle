@@ -150,23 +150,29 @@ public class PlatformCatalogTests
     }
 
     [Fact]
-    public void OnlyAPlainRunSubmitsTheFastestAscension()
+    public void OnlyTheFirstAscensionOfAPlainRunIsTimed()
     {
         var content = TestData.LoadRealContent();
         var sim = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
+        sim.SkipTutorial();
         for (int i = 0; i < 30; i++)
         {
             sim.Tick();
         }
 
         var platform = new RecordingPlatform();
-        PlatformCatalog.SubmitFirstAscension(platform, sim);
-        var (id, score) = Assert.Single(platform.Scores);
-        Assert.Equal(PlatformCatalog.BoardFastestAscension, id);
-        Assert.Equal(3000, score);
+        long runMs = PlatformCatalog.GameMilliseconds(sim);
+        Assert.Equal(3000, runMs);
+        PlatformCatalog.SubmitFirstAscension(platform, sim, runMs);
+        Assert.Empty(platform.Scores); // ještě nevzestoupil
+
+        sim.SetPopulationForTest(sim.AscensionRequirement());
+        Assert.Equal(PlacementResult.Ok, sim.TryAscend());
+        PlatformCatalog.SubmitFirstAscension(platform, sim, runMs);
+        Assert.Equal((PlatformCatalog.BoardFastestAscension, 3000L), Assert.Single(platform.Scores));
 
         var blocked = new BlockedPlatform();
-        PlatformCatalog.SubmitFirstAscension(blocked, sim);
+        PlatformCatalog.SubmitFirstAscension(blocked, sim, runMs);
         Assert.Empty(blocked.Submitted);
     }
 
