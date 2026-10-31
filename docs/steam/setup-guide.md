@@ -212,11 +212,12 @@ zamítnutí, na které narazíš:
 [ ] 5+ screenshotů z --capture, žádný s tutoriálem nebo chybovou hláškou
 [ ] Trailer nahraný
 [ ] Všechny kapsle ve správných rozměrech
-[ ] 100 achievementů naimportovaných (CSV + ikony) a PUBLIKOVANÝCH
-[ ] 13 statistik zadaných podle stats.csv
-[ ] žebříčky: hra je založí sama — po prvním hraní je zkontroluj ve Steamworks
-[ ] Auto-Cloud nastavený a otestovaný na dvou strojích
-[ ] Rich Presence nahraná (rich-presence.vdf) a vidět u kamaráda
+[x] 100 achievementů naimportovaných (CSV + ikony, 5 jazyků) a PUBLIKOVANÝCH (31. 10. 2026)
+[x] 13 statistik zadaných podle stats.csv (publikováno 31. 10. 2026)
+[x] 21 žebříčků založených předem s anglickými názvy (hra je jinak založí sama)
+[~] Auto-Cloud nastavený (5 cest, 200 MB / 500 souborů) — zatím jen pro vývojáře;
+    otestovat na dvou strojích a pak zrušit „Povolit cloud pouze pro vývojáře"
+[~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
 [ ] Workshop zapnutý, testovací mod nahraný a stažený zpět
 [ ] Build na větvi default, spuštěný z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
