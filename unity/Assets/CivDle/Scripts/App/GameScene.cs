@@ -76,6 +76,11 @@ namespace CivDle.App
         /// <summary>Konec, který průlet uvede: false = brána, true = epilog galaxie.</summary>
         private bool _galaxyEnding;
         private float _autosaveTimer = AutosaveIntervalSeconds;
+
+        /// <summary>Jak často se přátelům na Steamu posílá, co hráč dělá (Rich Presence).</summary>
+        private const float PresenceIntervalSeconds = 10f;
+
+        private float _presenceTimer;
         private float _dayTimer;
         private float _time;
         private int _guideSelectedBuilding = -1;
@@ -123,6 +128,7 @@ namespace CivDle.App
             }
 
             services.Flow.Saving += OnSaving;
+            services.OverlayChanged += OnOverlay;
             Debug.Log($"CivDle: hraje se {launch.Description} — {simulation.Buildings.Length} budov, {simulation.Population:0} obyvatel.");
 
             if (services.CommandLine.ShotPath != null)
@@ -250,6 +256,15 @@ namespace CivDle.App
             {
                 _autosaveTimer = AutosaveIntervalSeconds;
                 _services.Flow.SaveNow();
+            }
+
+            // Co hráč dělá, pro přátele na Steamu — stačí jednou za pár sekund
+            // (posílá se jen změna).
+            _presenceTimer -= dt;
+            if (_presenceTimer <= 0f)
+            {
+                _presenceTimer = PresenceIntervalSeconds;
+                _services.ShowPresence(Core.Platform.RichPresence.Of(simulation));
             }
 
             // Uvítací okna (offline, denní odměna) po jednom na první snímky.
@@ -618,6 +633,7 @@ namespace CivDle.App
             if (_services != null)
             {
                 _services.Flow.Saving -= OnSaving;
+                _services.OverlayChanged -= OnOverlay;
             }
 
             TiltShiftFeature.Active = null;
@@ -630,6 +646,19 @@ namespace CivDle.App
 
         /// <summary>Uložení (autosave, ruční, zavření okna): napřed kronika do profilu.</summary>
         private void OnSaving() => _profileSync?.SyncChronicle();
+
+        /// <summary>
+        /// Steam overlay se otevřel: pauza, jako by hráč stiskl Escape — overlay
+        /// je přes celou obrazovku a idle hra nemá běžet bez dozoru. Zavření
+        /// overlaye pauzu nechá; hráč pokračuje sám, až se podívá na město.
+        /// </summary>
+        private void OnOverlay(bool active)
+        {
+            if (active && _services?.UiContext is { } ui && !ui.Screens.IsBlocking && _services.Flow.Current != null)
+            {
+                ui.Screens.Push(new PauseScreen(ui));
+            }
+        }
 
         /// <summary>
         /// Návrat z obrazovky nad hrou (výzkum, detail budovy, Vzestup): mohlo se

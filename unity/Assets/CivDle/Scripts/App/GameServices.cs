@@ -111,6 +111,18 @@ namespace CivDle.App
         /// <summary>Kamarádi ze Steamu, kteří vozí karavany; bez Steamu nikdo.</summary>
         public FriendRoster Friends { get; }
 
+        /// <summary>
+        /// Steam overlay se otevřel (true) nebo zavřel — herní scéna hru
+        /// pozastaví. Bez Steamu nepřijde nikdy.
+        /// </summary>
+        public event System.Action<bool>? OverlayChanged;
+
+        /// <summary>Ohlásí změnu overlaye (volá kořen z události Steamu).</summary>
+        public void NotifyOverlay(bool active) => OverlayChanged?.Invoke(active);
+
+        /// <summary>Co hráč dělá, pro přátele na Steamu (bez Steamu nic).</summary>
+        public void ShowPresence(PresenceState state) => (Platform as IRichPresence)?.SetPresence(state);
+
         /// <summary>Vstup za snímek (klávesnice, myš) — obnovuje ho kompoziční kořen na začátku snímku.</summary>
         public InputService Input { get; } = new InputService();
 

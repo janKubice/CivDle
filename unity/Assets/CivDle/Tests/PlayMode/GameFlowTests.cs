@@ -156,6 +156,37 @@ namespace CivDle.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// Steam overlay (Shift+Tab) hru pozastaví — idle hra nemá běžet bez
+        /// dozoru, zatímco hráč píše kamarádovi. Událost přijde od Steamu;
+        /// tady ji pošle test.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheSteamOverlayPausesTheGame()
+        {
+            var rig = UiRig.Create("civdle-overlay");
+            return TestRig.Run(OverlayBody(rig), rig.Cleanup);
+        }
+
+        private static IEnumerator OverlayBody(UiRig rig)
+        {
+            var services = rig.Services;
+            var ui = services.UiContext!;
+            services.Flow.ShowMenu(status: null); // jako hráč: z menu do hry (jinak menu přebije načítání)
+            yield return WaitFor(() => ui.Screens.Top is MainMenuScreen, "hlavní menu");
+            services.Flow.StartCustom(777, services.Content.WorldGen.DefaultPresetIndex, sandbox: false, frontier: false);
+            yield return WaitFor(() => Scene()?.Hud != null, "herní scéna s HUD");
+            yield return Frames(3);
+            ui.Screens.Clear(); // uvítací okna pryč
+
+            services.NotifyOverlay(true);
+            Assert.IsInstanceOf<PauseScreen>(ui.Screens.Top, "overlay otevře pauzu");
+
+            services.NotifyOverlay(true); // druhé otevření pauzu nezdvojí
+            ui.Screens.Pop();
+            Assert.IsNull(ui.Screens.Top);
+        }
+
         private static GameScene? Scene() => UnityEngine.Object.FindAnyObjectByType<GameScene>();
 
         internal static IEnumerator Frames(int count)

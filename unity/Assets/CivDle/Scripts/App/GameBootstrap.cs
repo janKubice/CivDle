@@ -118,6 +118,7 @@ namespace CivDle.App
 
                 // Žebříčky zakládá hra sama (řazení a zobrazení z definic); s modem se do nich neposílá.
                 _steam.ModsActive = _services.Content.Mods.Count > 0;
+                _steam.OverlayChanged += _services.NotifyOverlay;
                 _steam.DefineLeaderboards(Core.Platform.PlatformCatalog.Leaderboards
                     .Concat(Core.Platform.PlatformCatalog.ChallengeBoards(_services.Content.Scenarios)));
             }

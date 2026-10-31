@@ -167,6 +167,21 @@ nerozbije. Otestuj na dvou strojích: uložit na jednom, spustit na druhém.
 
 ---
 
+## 6b. Rich Presence (co hráč dělá, vidí přátelé)
+
+Steamworks → *Community → Rich Presence* → nahraj
+`docs/steam/generated/rich-presence.vdf` (všech pět jazyků v jednom
+souboru; generuje se s ostatními podklady, `STEAM_EXPORT=1`).
+
+Hra posílá stav jednou za pár sekund (jen změnu): *V hlavním menu*,
+*Zakládá vesnici*, *Staví Trondheim · 1,2M obyvatel*, *Kolonie na Duně ·
+…*, *Výzva: Tvrdá zima*. Jména světů a výzev překládá Steam vnořenými
+tokeny (`#World_<id>`, `#Challenge_<id>`). Texty jsou v
+`data/lang/*.json` pod `presence.*` — překládají se s ostatními.
+
+Hra také **pozastaví hru, když hráč otevře Steam overlay** (Shift+Tab).
+
+---
 ## 7. Workshop
 
 Viz samostatný `workshop.md` — má vlastní nastavení, typy položek a pravidla
@@ -201,6 +216,7 @@ zamítnutí, na které narazíš:
 [ ] 13 statistik zadaných podle stats.csv
 [ ] žebříčky: hra je založí sama — po prvním hraní je zkontroluj ve Steamworks
 [ ] Auto-Cloud nastavený a otestovaný na dvou strojích
+[ ] Rich Presence nahraná (rich-presence.vdf) a vidět u kamaráda
 [ ] Workshop zapnutý, testovací mod nahraný a stažený zpět
 [ ] Build na větvi default, spuštěný z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách

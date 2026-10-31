@@ -57,6 +57,23 @@ public sealed class AchievementIconTests
     }
 
     [Fact]
+    public void ASmallBadgeForTheGameFitsEveryAchievement()
+    {
+        // Obrazovka ve hře kreslí 64 px rovnou (bez zmenšování 256 px): i velký
+        // sprite megastruktury se musí vejít do kruhu, ne přetéct přes okraj.
+        var content = new ContentLoader().LoadFrom(Path.Combine(AppContext.BaseDirectory, "data"));
+        var badge = new AchievementBadge(content, new SpriteCatalog(content.Fauna, content.Buildings.All), size: 64);
+        foreach (var achievement in content.Achievements.All)
+        {
+            var pixels = badge.Paint(achievement, locked: false);
+            Assert.Equal(64 * 64, pixels.Length);
+            Assert.Equal(0, pixels[0].A); // roh zůstal průhledný — nic nepřeteklo
+            Assert.Equal(0, pixels[63].A);
+            Assert.Equal(255, pixels[32 * 64 + 32].A);
+        }
+    }
+
+    [Fact]
     public void DifferentAchievementsLookDifferent()
     {
         // Sto stejných domečků s jiným prstencem by se na Steamu nedalo rozeznat.

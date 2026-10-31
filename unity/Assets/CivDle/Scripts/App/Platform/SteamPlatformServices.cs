@@ -28,10 +28,37 @@ namespace CivDle.App.Platform
     /// <para>Vrstva: aplikace. Jádro a UI znají jen <see cref="IPlatformServices"/>
     /// a <see cref="ILeaderboardFeed"/>.</para>
     /// </summary>
-    public sealed class SteamPlatformServices : IPlatformServices, ILeaderboardFeed, IDisposable
+    public sealed class SteamPlatformServices : IPlatformServices, ILeaderboardFeed, IRichPresence, IDisposable
     {
         private readonly IPlatformServices _local;
         private readonly SteamLeaderboards _boards = new SteamLeaderboards();
+        private Callback<GameOverlayActivated_t>? _overlay;
+        private PresenceState _presence;
+
+        /// <summary>
+        /// Hráč otevřel (true) nebo zavřel Steam overlay (Shift+Tab). Hra se má
+        /// zastavit — overlay je přes celou obrazovku a idle hra nesmí utíkat,
+        /// zatímco hráč píše kamarádovi.
+        /// </summary>
+        public event Action<bool>? OverlayChanged;
+
+        /// <summary>Stav pro přátele (Rich Presence); posílá se jen změna.</summary>
+        public void SetPresence(PresenceState state)
+        {
+            if (_disposed || state == _presence)
+            {
+                return;
+            }
+
+            _presence = state;
+            Guarded(() =>
+            {
+                foreach (var (key, value) in state.Keys())
+                {
+                    SteamFriends.SetRichPresence(key, value);
+                }
+            });
+        }
 
         /// <summary>Běží mody? Pak se do sdílených žebříčků neposílá. Nastaví kořen po načtení obsahu.</summary>
         public bool ModsActive { get; set; }
@@ -65,6 +92,7 @@ namespace CivDle.App.Platform
         {
             _local = local;
             _statsReceived = Callback<UserStatsReceived_t>.Create(OnStatsReceived);
+            _overlay = Callback<GameOverlayActivated_t>.Create(result => OverlayChanged?.Invoke(result.m_bActive != 0));
         }
 
         /// <summary>
@@ -299,7 +327,18 @@ namespace CivDle.App.Platform
             _disposed = true;
             _statsReceived?.Dispose();
             _statsReceived = null;
+            _overlay?.Dispose();
+            _overlay = null;
             _boards.Dispose();
+            try
+            {
+                SteamFriends.ClearRichPresence(); // hra končí — přátelé nemají vidět starý stav
+            }
+            catch (Exception error) when (error is InvalidOperationException || error is DllNotFoundException)
+            {
+                Debug.Log($"CivDle: Rich Presence se nesmazala ({error.Message}).");
+            }
+
             try
             {
                 SteamAPI.Shutdown();

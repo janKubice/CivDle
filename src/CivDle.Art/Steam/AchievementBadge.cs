@@ -41,55 +41,64 @@ public sealed class AchievementBadge
     /// <summary>Symbol mistrovské hvězdy.</summary>
     public const string MasterStarSymbol = "*master_star";
 
-    private const float Radius = 122f;
-    private const float RingWidth = 11f;
-    private const int SymbolBox = 150;
-
     private readonly GameContent _content;
     private readonly SpriteCatalog _sprites;
+    private readonly int _size;
+    private readonly float _radius;
+    private readonly float _ring;
+    private readonly int _symbolBox;
 
-    public AchievementBadge(GameContent content, SpriteCatalog sprites)
+    /// <param name="size">Strana ikony: 256 pro Steam, menší pro obrazovku ve hře (kreslí se rovnou v ní, bez zmenšování).</param>
+    public AchievementBadge(GameContent content, SpriteCatalog sprites, int size = Size)
     {
         _content = content;
         _sprites = sprites;
+        _size = size;
+        _radius = size * 122f / Size;
+        _ring = Math.Max(2f, size * 11f / Size);
+        _symbolBox = size * 150 / Size;
     }
+
+    /// <summary>Strana ikony v pixelech.</summary>
+    public int PixelSize => _size;
 
     /// <summary>Nakreslí ikonu (řádky shora, RGBA, průhledné okolí kruhu).</summary>
     public Rgba[] Paint(AchievementDef achievement, bool locked)
     {
-        var pixels = new Rgba[Size * Size];
+        int size = _size;
+        var pixels = new Rgba[size * size];
         var baseColor = ColorOf(achievement.Condition.Kind);
         var ring = TierColor(TierOf(achievement));
-        float center = (Size - 1) * 0.5f;
+        float center = (size - 1) * 0.5f;
 
         // Kruh s jemným svislým přechodem — plochá barva vypadá mrtvě.
         var top = Mix(baseColor, Rgba.White, 0.22f);
         var bottom = Mix(baseColor, Rgba.Black, 0.32f);
-        for (int y = 0; y < Size; y++)
+        for (int y = 0; y < size; y++)
         {
-            var row = Mix(top, bottom, y / (float)(Size - 1));
-            for (int x = 0; x < Size; x++)
+            var row = Mix(top, bottom, y / (float)(size - 1));
+            for (int x = 0; x < size; x++)
             {
                 float d = MathF.Sqrt((x - center) * (x - center) + (y - center) * (y - center));
-                float cover = Math.Clamp(Radius - d + 0.5f, 0f, 1f);
+                float cover = Math.Clamp(_radius - d + 0.5f, 0f, 1f);
                 if (cover <= 0f)
                 {
                     continue;
                 }
 
                 var color = row;
-                if (d > Radius - RingWidth)
+                if (d > _radius - _ring)
                 {
                     // Prstenec: světlejší horní hrana, tmavší vnější lem.
-                    float t = (d - (Radius - RingWidth)) / RingWidth;
-                    color = Mix(Mix(ring, Rgba.White, 0.25f * (1f - y / (float)Size)), Mix(ring, Rgba.Black, 0.35f), t * t);
+                    float t = (d - (_radius - _ring)) / _ring;
+                    color = Mix(Mix(ring, Rgba.White, 0.25f * (1f - y / (float)size)), Mix(ring, Rgba.Black, 0.35f), t * t);
                 }
-                else if (d > Radius - RingWidth - 6f)
+                else if (d > _radius - _ring - _ring * 0.55f)
                 {
                     color = Mix(row, Rgba.Black, 0.25f); // stín pod prstencem
                 }
 
-                pixels[y * Size + x] = new Rgba(color.R, color.G, color.B, (byte)(255 * cover));
+                pixels[y * size + x] = new Rgba(color.R, color.G, color.B, (byte)(255 * cover));
             }
         }
 
@@ -194,7 +203,7 @@ public sealed class AchievementBadge
     {
         if (symbol == StarSymbol || symbol == MasterStarSymbol)
         {
-            PaintStar(pixels, symbol == MasterStarSymbol);
+            PaintStar(pixels, _size, symbol == MasterStarSymbol);
             return;
         }
 
@@ -203,65 +212,70 @@ public sealed class AchievementBadge
             throw new InvalidOperationException($"Ikona achievementu chce sprite '{symbol}', který knihovna nemá.");
         }
 
-        int scale = Math.Max(1, SymbolBox / Math.Max(image.Width, image.Height));
-        int width = image.Width * scale;
-        int height = image.Height * scale;
-        int left = (Size - width) / 2;
-        int top = (Size - height) / 2 + 4;
+        // Zvětšuje se celým násobkem (ostrý pixel art); do malé ikony se velký
+        // sprite zmenší nejbližším pixelem.
+        int longest = Math.Max(image.Width, image.Height);
+        float scale = longest <= _symbolBox ? _symbolBox / longest : _symbolBox / (float)longest;
+        int width = Math.Max(1, (int)(image.Width * scale));
+        int height = Math.Max(1, (int)(image.Height * scale));
+        int left = (_size - width) / 2;
+        int top = (_size - height) / 2 + _size / 64;
 
         // Stín pod spritem (posunutý dolů a doprava) — sprite se oddělí od kruhu.
-        int shadow = Math.Max(3, scale);
-        Blit(pixels, image, left + shadow, top + shadow, scale, tint: new Rgba(0, 0, 0, 110), silhouette: true);
-        Blit(pixels, image, left, top, scale, tint: Rgba.White, silhouette: false);
+        int shadow = Math.Max(Math.Max(1, _size / 85), (int)scale);
+        Blit(pixels, _size, image, left + shadow, top + shadow, width, height, tint: new Rgba(0, 0, 0, 110), silhouette: true);
+        Blit(pixels, _size, image, left, top, width, height, tint: Rgba.White, silhouette: false);
     }
 
-    private static void Blit(Rgba[] pixels, SpriteImage image, int left, int top, int scale, Rgba tint, bool silhouette)
+    private static void Blit(Rgba[] pixels, int size, SpriteImage image, int left, int top, int width, int height, Rgba tint, bool silhouette)
     {
-        for (int y = 0; y < image.Height * scale; y++)
+        for (int y = 0; y < height; y++)
         {
             int py = top + y;
-            if (py < 0 || py >= Size)
+            if (py < 0 || py >= size)
             {
                 continue;
             }
 
-            for (int x = 0; x < image.Width * scale; x++)
+            for (int x = 0; x < width; x++)
             {
                 int px = left + x;
-                if (px < 0 || px >= Size)
+                if (px < 0 || px >= size)
                 {
                     continue;
                 }
 
-                var src = image.At(x / scale, y / scale);
+                var src = image.At(x * image.Width / width, y * image.Height / height);
                 if (src.A == 0)
                 {
                     continue;
                 }
 
                 var color = silhouette ? new Rgba(tint.R, tint.G, tint.B, (byte)(tint.A * src.A / 255)) : src;
-                int at = py * Size + px;
+                int at = py * size + px;
                 pixels[at] = Over(pixels[at], color);
             }
         }
     }
 
     /// <summary>Pěticípá hvězda (zlatá, mistrovská bílá se zlatým lemem a malou hvězdičkou).</summary>
-    private static void PaintStar(Rgba[] pixels, bool master)
+    private static void PaintStar(Rgba[] pixels, int size, bool master)
     {
+        float k = size / (float)Size; // rozměry jsou navržené pro 256 px
         var fill = master ? new Rgba(255, 250, 235) : new Rgba(255, 214, 92);
         var edge = new Rgba(196, 140, 40);
-        Star(pixels, 128f, 132f, 70f, 29f, new Rgba(0, 0, 0, 90), dx: 5, dy: 6);
-        Star(pixels, 128f, 132f, 70f, 29f, edge, 0, 0);
-        Star(pixels, 128f, 132f, 60f, 24f, fill, 0, 0);
+        int offset = Math.Max(1, (int)(5 * k));
+        Star(pixels, size, 128f * k, 132f * k, 70f * k, 29f * k, new Rgba(0, 0, 0, 90), offset, offset);
+        Star(pixels, size, 128f * k, 132f * k, 70f * k, 29f * k, edge, 0, 0);
+        Star(pixels, size, 128f * k, 132f * k, 60f * k, 24f * k, fill, 0, 0);
         if (master)
         {
-            Star(pixels, 186f, 78f, 22f, 9f, edge, 0, 0);
-            Star(pixels, 186f, 78f, 17f, 7f, new Rgba(255, 214, 92), 0, 0);
+            Star(pixels, size, 186f * k, 78f * k, 22f * k, 9f * k, edge, 0, 0);
+            Star(pixels, size, 186f * k, 78f * k, 17f * k, 7f * k, new Rgba(255, 214, 92), 0, 0);
         }
     }
 
-    private static void Star(Rgba[] pixels, float cx, float cy, float outer, float inner, Rgba color, int dx, int dy)
+    private static void Star(Rgba[] pixels, int size, float cx, float cy, float outer, float inner, Rgba color, int dx, int dy)
     {
         var points = new (float X, float Y)[10];
         for (int i = 0; i < 10; i++)
@@ -275,9 +289,9 @@ public sealed class AchievementBadge
         {
             for (int x = (int)(cx + dx - outer); x <= (int)(cx + dx + outer); x++)
             {
-                if (x >= 0 && x < Size && y >= 0 && y < Size && Inside(points, x + 0.5f, y + 0.5f))
+                if (x >= 0 && x < size && y >= 0 && y < size && Inside(points, x + 0.5f, y + 0.5f))
                 {
-                    pixels[y * Size + x] = Over(pixels[y * Size + x], color);
+                    pixels[y * size + x] = Over(pixels[y * size + x], color);
                 }
             }
         }

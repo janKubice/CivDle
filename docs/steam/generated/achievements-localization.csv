@@ -1,201 +1,201 @@
-api_name,field,english,czech,german,polish,spanish
-ACH_SETTLER,name,Settler,Osadník,Siedler,Osadnik,Colono
-ACH_SETTLER,description,Reach 15 population.,Dosáhni 15 obyvatel.,Erreiche 15 Bevölkerung.,Osiągnij 15 ludności.,Alcanza 15 de población.
-ACH_SAWYER,name,Sawyer,Pilař,Säger,Tracz,Serrador
-ACH_SAWYER,description,Build a sawmill.,Postav pilu.,Bau ein Sägewerk.,Zbuduj tartak.,Construye un aserradero.
-ACH_SCHOLAR,name,Scholar,Učenec,Gelehrter,Uczony,Erudito
-ACH_SCHOLAR,description,Research milling.,Vyzkoumej mlynářství.,Erforsche das Mahlen.,Zbadaj mielenie.,Investiga la molienda.
-ACH_CHRONICLER,name,Chronicler,Kronikář,Chronist,Kronikarz,Cronista
-ACH_CHRONICLER,description,Reach day 100.,Doveď civilizaci do 100. dne.,Erreiche Tag 100.,Dojdź do 100. dnia.,Llega al día 100.
-ACH_ASCENDANT,name,Ascendant,Vzestoupivší,Aufgestiegen,Wzniesiony,Ascendido
-ACH_ASCENDANT,description,Perform your first Ascension.,Proveď první Vzestup.,Vollzieh deinen ersten Aufstieg.,Wykonaj pierwsze Wzniesienie.,Realiza tu primera Ascensión.
-ACH_PRESTIGE_MASTER,name,Prestige Master,Mistr Vzestupu,Meister des Aufstiegs,Mistrz prestiżu,Maestro del prestigio
-ACH_PRESTIGE_MASTER,description,Ascend a second time.,Vzestup podruhé.,Steig ein zweites Mal auf.,Wznieś się po raz drugi.,Asciende por segunda vez.
-ACH_BRONZE_AGE,name,Bronze Age,Doba bronzová,Bronzezeit,Epoka brązu,Edad del Bronce
-ACH_BRONZE_AGE,description,Research bronze working.,Vyzkoumej zpracování bronzu.,Erforsche die Bronzeverarbeitung.,Zbadaj obróbkę brązu.,Investiga el trabajo del bronce.
-ACH_IRON_AGE,name,Iron Age,Doba železná,Eisenzeit,Epoka żelaza,Edad del Hierro
-ACH_IRON_AGE,description,Research iron working.,Vyzkoumej zpracování železa.,Erforsche die Eisenverarbeitung.,Zbadaj obróbkę żelaza.,Investiga el trabajo del hierro.
-ACH_INDUSTRIAL_AGE,name,Industrial Revolution,Průmyslová revoluce,Industrielle Revolution,Rewolucja przemysłowa,Revolución industrial
-ACH_INDUSTRIAL_AGE,description,Research steam power.,Vyzkoumej parní stroj.,Erforsche die Dampfkraft.,Zbadaj energię pary.,Investiga la energía de vapor.
-ACH_INFORMATION_AGE,name,Information Age,Informační věk,Informationszeitalter,Epoka informacji,Era de la información
-ACH_INFORMATION_AGE,description,Research electronics.,Vyzkoumej elektroniku.,Erforsche die Elektronik.,Zbadaj elektronikę.,Investiga la electrónica.
-ACH_FUTURE_AGE,name,The Future,Věk budoucnosti,Die Zukunft,Przyszłość,El futuro
-ACH_FUTURE_AGE,description,Research nuclear fusion.,Vyzkoumej jadernou fúzi.,Erforsche die Kernfusion.,Zbadaj fuzję jądrową.,Investiga la fusión nuclear.
-ACH_GARDENER,name,Gardener,Zahradník,Gärtner,Ogrodnik,Jardinero
-ACH_GARDENER,description,Plant five trees.,Zasaď pět stromů.,Pflanze fünf Bäume.,Zasadź pięć drzew.,Planta cinco árboles.
-ACH_FORESTER,name,Forester,Lesník,Förster,Leśnik,Guardabosques
-ACH_FORESTER,description,Plant fifty trees.,Zasaď padesát stromů.,Pflanze fünfzig Bäume.,Zasadź pięćdziesiąt drzew.,Planta cincuenta árboles.
-ACH_ARBORIST,name,Arborist,Arborista,Baumpfleger,Arborysta,Arboricultor
-ACH_ARBORIST,description,Plant two hundred and fifty trees.,Zasaď dvě stě padesát stromů.,Pflanze zweihundertfünfzig Bäume.,Zasadź dwieście pięćdziesiąt drzew.,Planta doscientos cincuenta árboles.
-ACH_LUMBERJACK,name,Lumberjack,Dřevorubec,Holzfäller,Drwal,Leñador
-ACH_LUMBERJACK,description,"Harvest 1,000 wood by hand.",Nasbírej 1000 dřeva vlastníma rukama.,Ernte 1 000 Holz von Hand.,Zbierz ręcznie 1000 drewna.,Recoge 1000 de madera a mano.
-ACH_STONECUTTER,name,Stonecutter,Kameník,Steinmetz,Kamieniarz z zawodu,Picapedrero
-ACH_STONECUTTER,description,Harvest 500 stone by hand.,Nasbírej 500 kamene vlastníma rukama.,Ernte 500 Stein von Hand.,Zbierz ręcznie 500 kamienia.,Recoge 500 de piedra a mano.
-ACH_CITY,name,City,Město,Stadt,Miasto,Ciudad
-ACH_CITY,description,Reach 250 residents.,Dosáhni 250 obyvatel.,Erreiche 250 Bewohner.,Osiągnij 250 mieszkańców.,Alcanza 250 habitantes.
-ACH_METROPOLIS,name,Metropolis,Velkoměsto,Metropole,Metropolia,Metrópolis
-ACH_METROPOLIS,description,"Reach 5,000 residents.",Dosáhni 5 000 obyvatel.,Erreiche 5 000 Bewohner.,Osiągnij 5000 mieszkańców.,Alcanza 5000 habitantes.
-ACH_MEGACITY,name,Megacity,Megapole,Megastadt,Megamiasto,Megaciudad
-ACH_MEGACITY,description,"Reach 100,000 residents.",Dosáhni 100 000 obyvatel.,Erreiche 100 000 Bewohner.,Osiągnij 100 000 mieszkańców.,Alcanza 100 000 habitantes.
-ACH_DISTRICT,name,District,Čtvrť,Viertel,Dzielnica,Barrio
-ACH_DISTRICT,description,Build 50 buildings.,Postav 50 budov.,Bau 50 Gebäude.,Postaw 50 budynków.,Levanta 50 edificios.
-ACH_SPRAWL,name,Sprawl,Aglomerace,Ausufernd,Rozlewisko,Extensión
-ACH_SPRAWL,description,Build 250 buildings.,Postav 250 budov.,Bau 250 Gebäude.,Postaw 250 budynków.,Levanta 250 edificios.
-ACH_WEEK_ONE,name,Week one,První týden,Erste Woche,Pierwszy tydzień,Primera semana
-ACH_WEEK_ONE,description,Reach day 7.,Doveď civilizaci do 7. dne.,Erreiche Tag 7.,Dojdź do 7. dnia.,Llega al día 7.
-ACH_MONTH_IN,name,Settled in,Zabydleno,Eingelebt,Zadomowiony,Ya instalado
-ACH_MONTH_IN,description,Reach day 30.,Doveď civilizaci do 30. dne.,Erreiche Tag 30.,Dojdź do 30. dnia.,Llega al día 30.
-ACH_WELL_STOCKED,name,Well stocked,Plné sklady,Gut bevorratet,Dobrze zaopatrzony,Bien surtido
-ACH_WELL_STOCKED,description,"Hold 1,000 planks in storage.",Měj v zásobě 1000 prken.,Halte 1 000 Bretter im Lager.,Miej 1000 desek w magazynie.,Ten 1000 tablones en el almacén.
-ACH_SILICON_VALLEY,name,Silicon valley,Křemíkové údolí,Silicon Valley,Dolina krzemowa,Valle del silicio
-ACH_SILICON_VALLEY,description,Build three electronics fabs.,Postav tři továrny na elektroniku.,Bau drei Elektronikfabriken.,Zbuduj trzy fabryki elektroniki.,Construye tres fábricas de electrónica.
-ACH_POWER_GRID,name,Power grid,Rozvodná síť,Stromnetz,Sieć energetyczna,Red eléctrica
-ACH_POWER_GRID,description,Build two coal power plants.,Postav dvě uhelné elektrárny.,Bau zwei Kohlekraftwerke.,Zbuduj dwie elektrownie węglowe.,Construye dos centrales de carbón.
-ACH_GREEN_POWER,name,Clean energy,Čistá energie,Saubere Energie,Czysta energia,Energía limpia
-ACH_GREEN_POWER,description,Build five solar arrays.,Postav pět solárních polí.,Bau fünf Solarfelder.,Zbuduj pięć farm słonecznych.,Construye cinco campos solares.
-ACH_SEAFARER,name,Seafarer,Mořeplavec,Seefahrer,Żeglarz,Marino
-ACH_SEAFARER,description,Build a harbor.,Postav přístav.,Bau einen Hafen.,Zbuduj port.,Construye un puerto.
-ACH_DEEP_SEA,name,Blue water,Dálná plavba,Blaues Wasser,Błękitna woda,Aguas azules
-ACH_DEEP_SEA,description,Build a deep-sea port.,Postav hlubokomořský přístav.,Bau einen Tiefseehafen.,Zbuduj port głębokowodny.,Construye un puerto de aguas profundas.
-ACH_AVIATOR,name,Aviator,Letec,Flieger,Lotnik,Aviador
-ACH_AVIATOR,description,Build an airfield.,Postav letiště.,Bau ein Flugfeld.,Zbuduj lotnisko polowe.,Construye un aeródromo.
-ACH_SPACEFARER,name,Spacefarer,Kosmonaut,Raumfahrer,Kosmonauta,Viajero espacial
-ACH_SPACEFARER,description,Build a spaceport.,Postav kosmodrom.,Bau einen Raumhafen.,Zbuduj kosmodrom.,Construye un puerto espacial.
-ACH_SKYLINE,name,Skyline,Panorama,Skyline,Panorama,Perfil urbano
-ACH_SKYLINE,description,Build ten high-rises.,Postav deset výškových budov.,Bau zehn Hochhäuser.,Zbuduj dziesięć wieżowców.,Construye diez rascacielos.
-ACH_ARCOLOGIST,name,Arcologist,Arkolog,Arkologe,Arkolog,Arcólogo
-ACH_ARCOLOGIST,description,Build an arcology.,Postav arkologii.,Bau eine Arkologie.,Zbuduj arkologię.,Construye una arcología.
-ACH_MEGASTRUCTURE,name,Megastructure,Megastavba,Megabau,Megastruktura,Megaestructura
-ACH_MEGASTRUCTURE,description,Build the Megacity Spire.,Postav Věž megapole.,Bau den Megastadt-Turm.,Zbuduj iglicę megamiasta.,Construye la aguja de la megaciudad.
-ACH_WORLD_BUILDER,name,World builder,Stavitel světů,Weltenbauer,Budowniczy świata,Constructor de mundos
-ACH_WORLD_BUILDER,description,Build the World Forge.,Postav Světovou výheň.,Bau die Weltenschmiede.,Zbuduj kuźnię świata.,Construye la forja del mundo.
-ACH_ORBITAL,name,Orbital,Orbitální,Orbital,Orbitalny,Orbital
-ACH_ORBITAL,description,Build the Orbital Ring.,Postav Orbitální prstenec.,Bau den Orbitalring.,Zbuduj pierścień orbitalny.,Construye el anillo orbital.
-ACH_GOVERNOR_HIRED,name,Governor hired,Najatý guvernér,Statthalter eingesetzt,Zarządca zatrudniony,Gobernador contratado
-ACH_GOVERNOR_HIRED,description,Research municipal administration.,Vyzkoumej městskou správu.,Erforsche die Stadtverwaltung.,Zbadaj administrację miejską.,Investiga la administración municipal.
-ACH_NAVIGATOR,name,Navigator,Navigátor,Navigator,Nawigator,Navegante
-ACH_NAVIGATOR,description,Research cartography.,Vyzkoumej kartografii.,Erforsche die Kartografie.,Zbadaj kartografię.,Investiga la cartografía.
-ACH_ENGINEER,name,Engineer,Inženýr,Ingenieur,Inżynier,Ingeniero
-ACH_ENGINEER,description,Research the assembly line.,Vyzkoumej výrobní linku.,Erforsche das Fließband.,Zbadaj linię montażową.,Investiga la cadena de montaje.
-ACH_NETWORKED,name,Networked,Propojeno,Vernetzt,Podłączony,Conectado
-ACH_NETWORKED,description,Research networks.,Vyzkoumej sítě.,Erforsche die Netzwerke.,Zbadaj sieci.,Investiga las redes.
-ACH_ROBOTICIST,name,Roboticist,Robotik,Robotiker,Robotyk,Especialista en robótica
-ACH_ROBOTICIST,description,Research robotics.,Vyzkoumej robotiku.,Erforsche die Robotik.,Zbadaj robotykę.,Investiga la robótica.
-ACH_IMMORTAL,name,Immortal,Nesmrtelnost,Unsterblich,Nieśmiertelny,Inmortal
-ACH_IMMORTAL,description,Research longevity.,Vyzkoumej dlouhověkost.,Erforsche die Langlebigkeit.,Zbadaj długowieczność.,Investiga la longevidad.
-ACH_PLANETARY,name,Planetary,Planetární,Planetar,Planetarny,Planetario
-ACH_PLANETARY,description,Ascend a fourth time.,Vzestup po čtvrté.,Steig ein viertes Mal auf.,Wznieś się po raz czwarty.,Asciende por cuarta vez.
-ACH_ETERNAL,name,Eternal civilization,Věčná civilizace,Ewige Zivilisation,Wieczna cywilizacja,Civilización eterna
-ACH_ETERNAL,description,Ascend a sixth time.,Vzestup po šesté.,Steig ein sechstes Mal auf.,Wznieś się po raz szósty.,Asciende por sexta vez.
-ACH_HOARDER_FOOD,name,Full granaries,Sýpky plné,Volle Speicher,Pełne spichlerze,Graneros llenos
-ACH_HOARDER_FOOD,description,Hold 500 food in storage.,Měj v zásobě 500 jídla.,Halte 500 Nahrung im Lager.,Miej 500 jedzenia w magazynie.,Ten 500 de comida en el almacén.
-ACH_WOODCUTTER_2,name,Lord of the forest,Pán lesů,Herr des Waldes,Władca lasu,Señor del bosque
-ACH_WOODCUTTER_2,description,"Harvest 10,000 wood by hand.",Nasbírej 10 000 dřeva vlastníma rukama.,Ernte 10 000 Holz von Hand.,Zbierz ręcznie 10 000 drewna.,Recoge 10 000 de madera a mano.
-ACH_QUARRYMAN_2,name,Lord of the rock,Pán skal,Herr des Gesteins,Władca skały,Señor de la roca
-ACH_QUARRYMAN_2,description,"Harvest 5,000 stone by hand.",Nasbírej 5 000 kamene vlastníma rukama.,Ernte 5 000 Stein von Hand.,Zbierz ręcznie 5000 kamienia.,Recoge 5000 de piedra a mano.
-ACH_BUILDER_2,name,Thousand builder,Stavitel tisíce,Erbauer von tausend,Budowniczy tysiąca,Constructor de mil
-ACH_BUILDER_2,description,"Build 1,000 buildings.",Postav 1 000 budov.,Bau 1 000 Gebäude.,Postaw 1000 budynków.,Levanta 1000 edificios.
-ACH_POPULATION_2,name,One million,Milion,Eine Million,Milion,Un millón
-ACH_POPULATION_2,description,Reach a million residents.,Dosáhni milionu obyvatel.,Erreiche eine Million Bewohner.,Osiągnij milion mieszkańców.,Alcanza un millón de habitantes.
-ACH_GARDENER_2,name,Old growth,Prales,Urwald,Puszcza,Bosque viejo
-ACH_GARDENER_2,description,Plant a thousand trees.,Zasaď tisíc stromů.,Pflanze tausend Bäume.,Zasadź tysiąc drzew.,Planta mil árboles.
-ACH_FIRST_STEPS,name,First steps,První krok,Erste Schritte,Pierwsze kroki,Primeros pasos
-ACH_FIRST_STEPS,description,Place your first building.,Postav svou první budovu.,Setz dein erstes Gebäude.,Postaw pierwszy budynek.,Coloca tu primer edificio.
-ACH_FIRST_HARVEST,name,First harvest,První úlovek,Erste Ernte,Pierwszy zbiór,Primera cosecha
-ACH_FIRST_HARVEST,description,Gather your first wood.,Nasbírej první dřevo.,Sammle dein erstes Holz.,Zbierz pierwsze drewno.,Recoge tu primera madera.
-ACH_FIRST_RESEARCH,name,First discovery,První objev,Erste Entdeckung,Pierwsze odkrycie,Primer descubrimiento
-ACH_FIRST_RESEARCH,description,Research your first technology.,Vyzkoumej svou první technologii.,Erforsche deine erste Technologie.,Zbadaj pierwszą technologię.,Investiga tu primera tecnología.
-ACH_LANDSCAPER,name,Landscaper,Zahradní architekt,Landschaftsgärtner,Kształtujący teren,Paisajista
-ACH_LANDSCAPER,description,Reshape your first tile of land.,Přetvoř svou první dlaždici krajiny.,Form dein erstes Stück Land um.,Przekształć pierwsze pole terenu.,Remodela tu primera casilla de terreno.
-ACH_LANDSCAPER_2,name,Land shaper,Krajinář,Landformer,Rzeźbiarz krajobrazu,Escultor del terreno
-ACH_LANDSCAPER_2,description,Reshape 50 tiles of land.,Přetvoř 50 dlaždic krajiny.,Form 50 Felder Land um.,Przekształć 50 pól terenu.,Remodela 50 casillas de terreno.
-ACH_WORLDSHAPER,name,Worldshaper,Tvůrce světa,Weltenformer,Kształtujący świat,Modelador del mundo
-ACH_WORLDSHAPER,description,Reshape 500 tiles of land.,Přetvoř 500 dlaždic krajiny.,Form 500 Felder Land um.,Przekształć 500 pól terenu.,Remodela 500 casillas de terreno.
-ACH_FIRST_MERGE,name,Two Into One,Ze dvou jedno,Zwei werden eins,Dwa w jedno,Dos en uno
-ACH_FIRST_MERGE,description,Merge a 2x2 block into a single larger building.,Sluč blok 2×2 v jednu větší budovu.,Verschmilz einen 2x2-Block zu einem größeren Gebäude.,Scal blok 2x2 w jeden większy budynek.,Fusiona un bloque de 2x2 en un edificio mayor.
-ACH_MERGER_2,name,Redeveloper,Přestavba,Stadterneuerer,Przebudowujący,Remodelador
-ACH_MERGER_2,description,Merge fifty blocks.,Sluč padesát bloků.,Verschmilz fünfzig Blöcke.,Scal pięćdziesiąt bloków.,Fusiona cincuenta bloques.
-ACH_CITY_SHAPER,name,City Shaper,Tvůrce města,Stadtformer,Twórca miasta,Modelador de ciudades
-ACH_CITY_SHAPER,description,Merge two hundred blocks.,Sluč dvě stě bloků.,Verschmilz zweihundert Blöcke.,Scal dwieście bloków.,Fusiona doscientos bloques.
-ACH_MONUMENTAL,name,Cast in Bronze,Odlito v bronzu,In Bronze gegossen,Odlany w brązie,Fundido en bronce
-ACH_MONUMENTAL,description,Raise a great statue.,Vztyč velkou sochu.,Errichte eine große Statue.,Postaw wielki posąg.,Levanta una gran estatua.
-ACH_CATHEDRAL_BUILT,name,Generations of Work,Práce na generace,Arbeit von Generationen,Praca pokoleń,Trabajo de generaciones
-ACH_CATHEDRAL_BUILT,description,Finish a cathedral.,Dostav katedrálu.,Stell eine Kathedrale fertig.,Ukończ katedrę.,Termina una catedral.
-ACH_STARGAZER,name,Stargazer,Pozorovatel hvězd,Sterngucker,Gwiaździarz,Observador de estrellas
-ACH_STARGAZER,description,Build an observatory.,Postav hvězdárnu.,Bau eine Sternwarte.,Zbuduj obserwatorium.,Construye un observatorio.
-ACH_GREEN_CITY,name,Room to Breathe,Prostor k nadechnutí,Platz zum Atmen,"Miejsce, żeby odetchnąć",Sitio para respirar
-ACH_GREEN_CITY,description,Have ten parks.,Měj deset parků.,Halte zehn Parks.,Miej dziesięć parków.,Ten diez parques.
-ACH_GARDENER_CITY,name,Under Glass,Pod sklem,Unter Glas,Pod szkłem,Bajo cristal
-ACH_GARDENER_CITY,description,Have three botanical gardens.,Měj tři botanické zahrady.,Halte drei botanische Gärten.,Miej trzy ogrody botaniczne.,Ten tres jardines botánicos.
-ACH_FIRST_WONDER,name,Cornerstone,Základní kámen,Grundstein,Kamień węgielny,Piedra angular
-ACH_FIRST_WONDER,description,Complete your first wonder,Dostav svůj první div světa,Vollende dein erstes Wunder,Ukończ pierwszy cud,Completa tu primera maravilla
-ACH_WONDER_AGE,name,Age of Wonders,Věk divů,Zeitalter der Wunder,Epoka cudów,Era de las maravillas
-ACH_WONDER_AGE,description,Complete five wonders,Dostav pět divů světa,Vollende fünf Wunder,Ukończ pięć cudów,Completa cinco maravillas
-ACH_FIRST_PRAYER,name,First Plea,První prosba,Erste Bitte,Pierwsza prośba,Primera súplica
-ACH_FIRST_PRAYER,description,Say a prayer.,Prones modlitbu.,Sprich ein Gebet.,Wypowiedz modlitwę.,Reza una plegaria.
-ACH_DEVOUT,name,Devout,Zbožný,Fromm,Pobożny,Devoto
-ACH_DEVOUT,description,Say fifty prayers.,Prones padesát modliteb.,Sprich fünfzig Gebete.,Wypowiedz pięćdziesiąt modlitw.,Reza cincuenta plegarias.
-ACH_SHRINE_BUILDER,name,Shrine Builder,Stavitel svatyní,Schreinbauer,Budowniczy kapliczek,Constructor de santuarios
-ACH_SHRINE_BUILDER,description,Build five shrines.,Postav pět svatyní.,Bau fünf Schreine.,Zbuduj pięć kapliczek.,Construye cinco santuarios.
-ACH_CATHEDRAL_OF_FAITH,name,Three Monasteries,Tři kláštery,Drei Klöster,Trzy klasztory,Tres monasterios
-ACH_CATHEDRAL_OF_FAITH,description,Build three monasteries.,Postav tři kláštery.,Bau drei Klöster.,Zbuduj trzy klasztory.,Construye tres monasterios.
-ACH_FIRST_NEIGHBOUR,name,One Realm,Jedna říše,Ein Reich,Jedno państwo,Un reino
-ACH_FIRST_NEIGHBOUR,description,Bring a foreign city into your realm.,Přiveď cizí město do své říše.,Hol eine fremde Stadt in dein Reich.,Wprowadź obce miasto do swojego państwa.,Trae una ciudad extranjera a tu reino.
-ACH_EMPIRE_OF_FIVE,name,Five Cities,Pět měst,Fünf Städte,Pięć miast,Cinco ciudades
-ACH_EMPIRE_OF_FIVE,description,Have five foreign cities in your realm.,Měj v říši pět cizích měst.,Hab fünf fremde Städte in deinem Reich.,Miej w państwie pięć obcych miast.,Ten cinco ciudades extranjeras en tu reino.
-ACH_CARTOGRAPHER_FOG,name,Mapmaker,Kreslíř map,Kartenzeichner,Rysownik map,Trazador de mapas
-ACH_CARTOGRAPHER_FOG,description,Uncover two hundred stretches of the world.,Odhal dvě stě kusů světa.,Hol zweihundert Stücke Welt aus dem Nebel.,Odsłoń dwieście kawałków świata.,Descubre doscientos trozos de mundo.
-ACH_WORLD_WALKER,name,World Walker,Poutník,Weltenwanderer,Wędrowiec,Caminante del mundo
-ACH_WORLD_WALKER,description,Uncover two thousand stretches of the world.,Odhal dva tisíce kusů světa.,Hol zweitausend Stücke Welt aus dem Nebel.,Odsłoń dwa tysiące kawałków świata.,Descubre dos mil trozos de mundo.
-ACH_FIRST_SCHOLAR,name,First Scholar,První učenec,Erster Gelehrter,Pierwszy uczony,Primer erudito
-ACH_FIRST_SCHOLAR,description,Build a library.,Postav knihovnu.,Bau eine Bibliothek.,Zbuduj bibliotekę.,Construye una biblioteca.
-ACH_UNIVERSITY_TOWN,name,University Town,Univerzitní město,Universitätsstadt,Miasto uniwersyteckie,Ciudad universitaria
-ACH_UNIVERSITY_TOWN,description,Build three universities.,Postav tři univerzity.,Bau drei Universitäten.,Zbuduj trzy uniwersytety.,Construye tres universidades.
-ACH_SCIENCE_HOARD,name,A Thousand Findings,Tisíc poznatků,Tausend Erkenntnisse,Tysiąc odkryć,Mil hallazgos
-ACH_SCIENCE_HOARD,description,"Hold 1,000 science in storage.",Měj ve skladu 1 000 vědy.,Halte 1 000 Wissenschaft im Lager.,Miej 1000 nauki w magazynie.,Ten 1000 de ciencia en el almacén.
-ACH_FAITH_HOARD,name,A Full Treasury of Faith,Plná pokladnice víry,Volle Schatzkammer des Glaubens,Pełny skarbiec wiary,Un tesoro de fe
-ACH_FAITH_HOARD,description,Hold 500 faith in storage.,Měj ve skladu 500 víry.,Halte 500 Glauben im Lager.,Miej 500 wiary w magazynie.,Ten 500 de fe en el almacén.
-ACH_HORIZON_CHASER,name,Horizon Chaser,Za obzorem,Horizontjäger,Łowca horyzontu,Tras el horizonte
-ACH_HORIZON_CHASER,description,"Reveal 15,000 map tiles.",Odhal 15 000 dlaždic mapy.,Decke 15.000 Kartenfelder auf.,Odkryj 15 000 pól mapy.,Revela 15 000 casillas del mapa.
-ACH_ATLAS_MAKER,name,Atlas Maker,Tvůrce atlasu,Atlasmacher,Twórca atlasu,Creador de atlas
-ACH_ATLAS_MAKER,description,"Reveal 40,000 map tiles.",Odhal 40 000 dlaždic mapy.,Decke 40.000 Kartenfelder auf.,Odkryj 40 000 pól mapy.,Revela 40 000 casillas del mapa.
-ACH_FEDERATION,name,Federation,Federace,Föderation,Federacja,Federación
-ACH_FEDERATION,description,Bring 10 foreign cities into your realm.,Přiber ke své říši 10 cizích měst.,Nimm 10 fremde Städte auf.,Przyłącz 10 obcych miast.,Incorpora 10 ciudades extranjeras.
-ACH_ALL_ROADS,name,All Roads Lead Here,Všechny cesty vedou k tobě,Alle Wege führen hierher,Wszystkie drogi prowadzą tu,Todos los caminos llevan aquí
-ACH_ALL_ROADS,description,Bring 35 foreign cities into your realm.,Přiber ke své říši 35 cizích měst.,Nimm 35 fremde Städte auf.,Przyłącz 35 obcych miast.,Incorpora 35 ciudades extranjeras.
-ACH_GATE_OPENED,name,Gate Opened,Brána otevřena,Tor geöffnet,Wrota otwarte,Puerta abierta
-ACH_GATE_OPENED,description,Complete the Star Gate.,Dokonči Hvězdnou bránu.,Vollende das Sternentor.,Ukończ Gwiezdne Wrota.,Completa la Puerta Estelar.
-ACH_GALAXY_UNITED,name,One Galaxy,Jedna galaxie,Eine Galaxie,Jedna galaktyka,Una galaxia
-ACH_GALAXY_UNITED,description,Complete the Constellation.,Dokonči Souhvězdí.,Vollende das Sternbild.,Ukończ Gwiazdozbiór.,Completa la Constelación.
-ACH_BILLION,name,A Billion,Miliarda,Eine Milliarde,Miliard,Mil millones
-ACH_BILLION,description,Reach a population of one billion.,Dosáhni miliardy obyvatel.,Erreiche eine Milliarde Einwohner.,Osiągnij miliard mieszkańców.,Alcanza mil millones de habitantes.
-ACH_THREE_METROPOLISES,name,Three Metropolises,Tři metropole,Drei Metropolen,Trzy metropolie,Tres metrópolis
-ACH_THREE_METROPOLISES,description,Grow three settlements into metropolises.,Nech vyrůst tři sídla v metropole.,Lass drei Siedlungen zu Metropolen wachsen.,Rozwiń trzy osady w metropolie.,Haz crecer tres asentamientos hasta metrópolis.
-ACH_SEVEN_WONDERS,name,Seven Technical Wonders,Sedm divů techniky,Sieben technische Wunder,Siedem cudów techniki,Siete maravillas técnicas
-ACH_SEVEN_WONDERS,description,Complete seven different megastructures.,Dostav sedm různých megastruktur.,Vollende sieben verschiedene Megastrukturen.,Ukończ siedem różnych megastruktur.,Completa siete megaestructuras distintas.
-ACH_DEEP_WORK,name,Depth of the Work,Hloubka díla,Tiefe des Werks,Głębia dzieła,Profundidad de la obra
-ACH_DEEP_WORK,description,Take the great work to stage 25.,Doveď velké dílo na 25. stupeň.,Bring das große Werk auf Stufe 25.,Doprowadź wielkie dzieło do 25. etapu.,Lleva la gran obra a la etapa 25.
-ACH_STARRY_SKY,name,Sky over the City,Nebe nad městem,Himmel über der Stadt,Niebo nad miastem,Cielo sobre la ciudad
-ACH_STARRY_SKY,description,Launch five satellites into orbit.,Vypusť na oběžnou dráhu pět družic.,Bring fünf Satelliten in den Orbit.,Wynieś na orbitę pięć satelitów.,Pon cinco satélites en órbita.
-ACH_ETERNAL_MARKET,name,The Eternal Market,Věčný trh,Ewiger Markt,Wieczny targ,Mercado eterno
-ACH_ETERNAL_MARKET,description,Fulfil 50 contracts within one scale.,Splň v jednom měřítku 50 zakázek.,Erfülle in einem Maßstab 50 Aufträge.,Wykonaj 50 zleceń w jednej skali.,Cumple 50 contratos dentro de una escala.
-ACH_STEADFAST,name,Arms at Rest,Klid zbraní,Waffenruhe,Spokój oręża,Armas en reposo
-ACH_STEADFAST,description,Withstand a hundred waves in defence mode.,Přečkej v režimu obrany sto vln.,Überstehe im Verteidigungsmodus hundert Wellen.,Przetrwaj sto fal w trybie obrony.,Resiste cien oleadas en modo defensa.
-ACH_LAKE_DRAINED,name,Where the Lake Was,Kde bývalo jezero,Wo einst der See war,Gdzie było jezioro,Donde estaba el lago
-ACH_LAKE_DRAINED,description,Finish draining a lake — all twelve stages.,Dokonči vysušení jezera — všech dvanáct stupňů.,Schließe eine Seetrockenlegung ab — alle zwölf Stufen.,Ukończ osuszanie jeziora — wszystkie dwanaście etapów.,Termina la desecación de un lago: las doce etapas.
-ACH_FIRST_COLONY,name,A New World,Nový svět,Eine neue Welt,Nowy świat,Un mundo nuevo
-ACH_FIRST_COLONY,description,Found your first colony beyond the Star Gate.,Založ první kolonii za Hvězdnou bránou.,Gründe deine erste Kolonie jenseits des Sternentors.,Załóż pierwszą kolonię za Gwiezdnymi Wrotami.,Funda tu primera colonia más allá de la Puerta Estelar.
-ACH_SIX_WORLDS,name,Six Worlds,Šest světů,Sechs Welten,Sześć światów,Seis mundos
-ACH_SIX_WORLDS,description,Settle all six worlds of the galaxy.,Osídli všech šest světů galaxie.,Besiedle alle sechs Welten der Galaxie.,Zasiedl wszystkie sześć światów galaktyki.,Coloniza los seis mundos de la galaxia.
-ACH_STAR_COLLECTOR,name,Star Collector,Hvězdář,Sternensammler,Zbieracz gwiazd,Coleccionista de estrellas
-ACH_STAR_COLLECTOR,description,Earn 12 stars across the worlds of the galaxy.,Získej na světech galaxie 12 hvězd.,Verdiene 12 Sterne auf den Welten der Galaxie.,Zdobądź 12 gwiazd na światach galaktyki.,Consigue 12 estrellas en los mundos de la galaxia.
-ACH_ALL_STARS,name,The Whole Sky,Celé nebe,Der ganze Himmel,Całe niebo,Todo el cielo
-ACH_ALL_STARS,description,"Earn all 24 stars of the galaxy, master stars included.","Získej všech 24 hvězd galaxie, i ty mistrovské.","Verdiene alle 24 Sterne der Galaxie, auch die Meistersterne.","Zdobądź wszystkie 24 gwiazdy galaktyki, także mistrzowskie.","Consigue las 24 estrellas de la galaxia, también las maestras."
-ACH_MASTER_STAR,name,Master of a World,Mistr světa,Meister einer Welt,Mistrz świata,Maestro de un mundo
-ACH_MASTER_STAR,description,Earn your first master star (✦).,Získej první mistrovskou hvězdu (✦).,Verdiene deinen ersten Meisterstern (✦).,Zdobądź pierwszą mistrzowską gwiazdę (✦).,Consigue tu primera estrella maestra (✦).
-ACH_TRADE_ROUTE,name,Between the Stars,Mezi hvězdami,Zwischen den Sternen,Między gwiazdami,Entre las estrellas
-ACH_TRADE_ROUTE,description,Open your first trade route between worlds.,Otevři první obchodní trasu mezi světy.,Eröffne deine erste Handelsroute zwischen Welten.,Otwórz pierwszy szlak handlowy między światami.,Abre tu primera ruta comercial entre mundos.
-ACH_FIRST_CHALLENGE,name,Challenge Accepted,Výzva přijata,Herausforderung angenommen,Wyzwanie przyjęte,Desafío aceptado
-ACH_FIRST_CHALLENGE,description,Complete your first challenge.,Dohraj svou první výzvu.,Schließe deine erste Herausforderung ab.,Ukończ swoje pierwsze wyzwanie.,Completa tu primer desafío.
-ACH_CHALLENGE_MASTER,name,Master of Challenges,Mistr výzev,Meister der Herausforderungen,Mistrz wyzwań,Maestro de los desafíos
-ACH_CHALLENGE_MASTER,description,Complete all eleven challenges.,Dohraj všech jedenáct výzev.,Schließe alle elf Herausforderungen ab.,Ukończ wszystkie jedenaście wyzwań.,Completa los once desafíos.
+api_name,field,czech,english,german,polish,spanish
+ACH_SETTLER,name,Osadník,Settler,Siedler,Osadnik,Colono
+ACH_SETTLER,description,Dosáhni 15 obyvatel.,Reach 15 population.,Erreiche 15 Bevölkerung.,Osiągnij 15 ludności.,Alcanza 15 de población.
+ACH_SAWYER,name,Pilař,Sawyer,Säger,Tracz,Serrador
+ACH_SAWYER,description,Postav pilu.,Build a sawmill.,Bau ein Sägewerk.,Zbuduj tartak.,Construye un aserradero.
+ACH_SCHOLAR,name,Učenec,Scholar,Gelehrter,Uczony,Erudito
+ACH_SCHOLAR,description,Vyzkoumej mlynářství.,Research milling.,Erforsche das Mahlen.,Zbadaj mielenie.,Investiga la molienda.
+ACH_CHRONICLER,name,Kronikář,Chronicler,Chronist,Kronikarz,Cronista
+ACH_CHRONICLER,description,Doveď civilizaci do 100. dne.,Reach day 100.,Erreiche Tag 100.,Dojdź do 100. dnia.,Llega al día 100.
+ACH_ASCENDANT,name,Vzestoupivší,Ascendant,Aufgestiegen,Wzniesiony,Ascendido
+ACH_ASCENDANT,description,Proveď první Vzestup.,Perform your first Ascension.,Vollzieh deinen ersten Aufstieg.,Wykonaj pierwsze Wzniesienie.,Realiza tu primera Ascensión.
+ACH_PRESTIGE_MASTER,name,Mistr Vzestupu,Prestige Master,Meister des Aufstiegs,Mistrz prestiżu,Maestro del prestigio
+ACH_PRESTIGE_MASTER,description,Vzestup podruhé.,Ascend a second time.,Steig ein zweites Mal auf.,Wznieś się po raz drugi.,Asciende por segunda vez.
+ACH_BRONZE_AGE,name,Doba bronzová,Bronze Age,Bronzezeit,Epoka brązu,Edad del Bronce
+ACH_BRONZE_AGE,description,Vyzkoumej zpracování bronzu.,Research bronze working.,Erforsche die Bronzeverarbeitung.,Zbadaj obróbkę brązu.,Investiga el trabajo del bronce.
+ACH_IRON_AGE,name,Doba železná,Iron Age,Eisenzeit,Epoka żelaza,Edad del Hierro
+ACH_IRON_AGE,description,Vyzkoumej zpracování železa.,Research iron working.,Erforsche die Eisenverarbeitung.,Zbadaj obróbkę żelaza.,Investiga el trabajo del hierro.
+ACH_INDUSTRIAL_AGE,name,Průmyslová revoluce,Industrial Revolution,Industrielle Revolution,Rewolucja przemysłowa,Revolución industrial
+ACH_INDUSTRIAL_AGE,description,Vyzkoumej parní stroj.,Research steam power.,Erforsche die Dampfkraft.,Zbadaj energię pary.,Investiga la energía de vapor.
+ACH_INFORMATION_AGE,name,Informační věk,Information Age,Informationszeitalter,Epoka informacji,Era de la información
+ACH_INFORMATION_AGE,description,Vyzkoumej elektroniku.,Research electronics.,Erforsche die Elektronik.,Zbadaj elektronikę.,Investiga la electrónica.
+ACH_FUTURE_AGE,name,Věk budoucnosti,The Future,Die Zukunft,Przyszłość,El futuro
+ACH_FUTURE_AGE,description,Vyzkoumej jadernou fúzi.,Research nuclear fusion.,Erforsche die Kernfusion.,Zbadaj fuzję jądrową.,Investiga la fusión nuclear.
+ACH_GARDENER,name,Zahradník,Gardener,Gärtner,Ogrodnik,Jardinero
+ACH_GARDENER,description,Zasaď pět stromů.,Plant five trees.,Pflanze fünf Bäume.,Zasadź pięć drzew.,Planta cinco árboles.
+ACH_FORESTER,name,Lesník,Forester,Förster,Leśnik,Guardabosques
+ACH_FORESTER,description,Zasaď padesát stromů.,Plant fifty trees.,Pflanze fünfzig Bäume.,Zasadź pięćdziesiąt drzew.,Planta cincuenta árboles.
+ACH_ARBORIST,name,Arborista,Arborist,Baumpfleger,Arborysta,Arboricultor
+ACH_ARBORIST,description,Zasaď dvě stě padesát stromů.,Plant two hundred and fifty trees.,Pflanze zweihundertfünfzig Bäume.,Zasadź dwieście pięćdziesiąt drzew.,Planta doscientos cincuenta árboles.
+ACH_LUMBERJACK,name,Dřevorubec,Lumberjack,Holzfäller,Drwal,Leñador
+ACH_LUMBERJACK,description,Nasbírej 1000 dřeva vlastníma rukama.,"Harvest 1,000 wood by hand.",Ernte 1 000 Holz von Hand.,Zbierz ręcznie 1000 drewna.,Recoge 1000 de madera a mano.
+ACH_STONECUTTER,name,Kameník,Stonecutter,Steinmetz,Kamieniarz z zawodu,Picapedrero
+ACH_STONECUTTER,description,Nasbírej 500 kamene vlastníma rukama.,Harvest 500 stone by hand.,Ernte 500 Stein von Hand.,Zbierz ręcznie 500 kamienia.,Recoge 500 de piedra a mano.
+ACH_CITY,name,Město,City,Stadt,Miasto,Ciudad
+ACH_CITY,description,Dosáhni 250 obyvatel.,Reach 250 residents.,Erreiche 250 Bewohner.,Osiągnij 250 mieszkańców.,Alcanza 250 habitantes.
+ACH_METROPOLIS,name,Velkoměsto,Metropolis,Metropole,Metropolia,Metrópolis
+ACH_METROPOLIS,description,Dosáhni 5 000 obyvatel.,"Reach 5,000 residents.",Erreiche 5 000 Bewohner.,Osiągnij 5000 mieszkańców.,Alcanza 5000 habitantes.
+ACH_MEGACITY,name,Megapole,Megacity,Megastadt,Megamiasto,Megaciudad
+ACH_MEGACITY,description,Dosáhni 100 000 obyvatel.,"Reach 100,000 residents.",Erreiche 100 000 Bewohner.,Osiągnij 100 000 mieszkańców.,Alcanza 100 000 habitantes.
+ACH_DISTRICT,name,Čtvrť,District,Viertel,Dzielnica,Barrio
+ACH_DISTRICT,description,Postav 50 budov.,Build 50 buildings.,Bau 50 Gebäude.,Postaw 50 budynków.,Levanta 50 edificios.
+ACH_SPRAWL,name,Aglomerace,Sprawl,Ausufernd,Rozlewisko,Extensión
+ACH_SPRAWL,description,Postav 250 budov.,Build 250 buildings.,Bau 250 Gebäude.,Postaw 250 budynków.,Levanta 250 edificios.
+ACH_WEEK_ONE,name,První týden,Week one,Erste Woche,Pierwszy tydzień,Primera semana
+ACH_WEEK_ONE,description,Doveď civilizaci do 7. dne.,Reach day 7.,Erreiche Tag 7.,Dojdź do 7. dnia.,Llega al día 7.
+ACH_MONTH_IN,name,Zabydleno,Settled in,Eingelebt,Zadomowiony,Ya instalado
+ACH_MONTH_IN,description,Doveď civilizaci do 30. dne.,Reach day 30.,Erreiche Tag 30.,Dojdź do 30. dnia.,Llega al día 30.
+ACH_WELL_STOCKED,name,Plné sklady,Well stocked,Gut bevorratet,Dobrze zaopatrzony,Bien surtido
+ACH_WELL_STOCKED,description,Měj v zásobě 1000 prken.,"Hold 1,000 planks in storage.",Halte 1 000 Bretter im Lager.,Miej 1000 desek w magazynie.,Ten 1000 tablones en el almacén.
+ACH_SILICON_VALLEY,name,Křemíkové údolí,Silicon valley,Silicon Valley,Dolina krzemowa,Valle del silicio
+ACH_SILICON_VALLEY,description,Postav tři továrny na elektroniku.,Build three electronics fabs.,Bau drei Elektronikfabriken.,Zbuduj trzy fabryki elektroniki.,Construye tres fábricas de electrónica.
+ACH_POWER_GRID,name,Rozvodná síť,Power grid,Stromnetz,Sieć energetyczna,Red eléctrica
+ACH_POWER_GRID,description,Postav dvě uhelné elektrárny.,Build two coal power plants.,Bau zwei Kohlekraftwerke.,Zbuduj dwie elektrownie węglowe.,Construye dos centrales de carbón.
+ACH_GREEN_POWER,name,Čistá energie,Clean energy,Saubere Energie,Czysta energia,Energía limpia
+ACH_GREEN_POWER,description,Postav pět solárních polí.,Build five solar arrays.,Bau fünf Solarfelder.,Zbuduj pięć farm słonecznych.,Construye cinco campos solares.
+ACH_SEAFARER,name,Mořeplavec,Seafarer,Seefahrer,Żeglarz,Marino
+ACH_SEAFARER,description,Postav přístav.,Build a harbor.,Bau einen Hafen.,Zbuduj port.,Construye un puerto.
+ACH_DEEP_SEA,name,Dálná plavba,Blue water,Blaues Wasser,Błękitna woda,Aguas azules
+ACH_DEEP_SEA,description,Postav hlubokomořský přístav.,Build a deep-sea port.,Bau einen Tiefseehafen.,Zbuduj port głębokowodny.,Construye un puerto de aguas profundas.
+ACH_AVIATOR,name,Letec,Aviator,Flieger,Lotnik,Aviador
+ACH_AVIATOR,description,Postav letiště.,Build an airfield.,Bau ein Flugfeld.,Zbuduj lotnisko polowe.,Construye un aeródromo.
+ACH_SPACEFARER,name,Kosmonaut,Spacefarer,Raumfahrer,Kosmonauta,Viajero espacial
+ACH_SPACEFARER,description,Postav kosmodrom.,Build a spaceport.,Bau einen Raumhafen.,Zbuduj kosmodrom.,Construye un puerto espacial.
+ACH_SKYLINE,name,Panorama,Skyline,Skyline,Panorama,Perfil urbano
+ACH_SKYLINE,description,Postav deset výškových budov.,Build ten high-rises.,Bau zehn Hochhäuser.,Zbuduj dziesięć wieżowców.,Construye diez rascacielos.
+ACH_ARCOLOGIST,name,Arkolog,Arcologist,Arkologe,Arkolog,Arcólogo
+ACH_ARCOLOGIST,description,Postav arkologii.,Build an arcology.,Bau eine Arkologie.,Zbuduj arkologię.,Construye una arcología.
+ACH_MEGASTRUCTURE,name,Megastavba,Megastructure,Megabau,Megastruktura,Megaestructura
+ACH_MEGASTRUCTURE,description,Postav Věž megapole.,Build the Megacity Spire.,Bau den Megastadt-Turm.,Zbuduj iglicę megamiasta.,Construye la aguja de la megaciudad.
+ACH_WORLD_BUILDER,name,Stavitel světů,World builder,Weltenbauer,Budowniczy świata,Constructor de mundos
+ACH_WORLD_BUILDER,description,Postav Světovou výheň.,Build the World Forge.,Bau die Weltenschmiede.,Zbuduj kuźnię świata.,Construye la forja del mundo.
+ACH_ORBITAL,name,Orbitální,Orbital,Orbital,Orbitalny,Orbital
+ACH_ORBITAL,description,Postav Orbitální prstenec.,Build the Orbital Ring.,Bau den Orbitalring.,Zbuduj pierścień orbitalny.,Construye el anillo orbital.
+ACH_GOVERNOR_HIRED,name,Najatý guvernér,Governor hired,Statthalter eingesetzt,Zarządca zatrudniony,Gobernador contratado
+ACH_GOVERNOR_HIRED,description,Vyzkoumej městskou správu.,Research municipal administration.,Erforsche die Stadtverwaltung.,Zbadaj administrację miejską.,Investiga la administración municipal.
+ACH_NAVIGATOR,name,Navigátor,Navigator,Navigator,Nawigator,Navegante
+ACH_NAVIGATOR,description,Vyzkoumej kartografii.,Research cartography.,Erforsche die Kartografie.,Zbadaj kartografię.,Investiga la cartografía.
+ACH_ENGINEER,name,Inženýr,Engineer,Ingenieur,Inżynier,Ingeniero
+ACH_ENGINEER,description,Vyzkoumej výrobní linku.,Research the assembly line.,Erforsche das Fließband.,Zbadaj linię montażową.,Investiga la cadena de montaje.
+ACH_NETWORKED,name,Propojeno,Networked,Vernetzt,Podłączony,Conectado
+ACH_NETWORKED,description,Vyzkoumej sítě.,Research networks.,Erforsche die Netzwerke.,Zbadaj sieci.,Investiga las redes.
+ACH_ROBOTICIST,name,Robotik,Roboticist,Robotiker,Robotyk,Especialista en robótica
+ACH_ROBOTICIST,description,Vyzkoumej robotiku.,Research robotics.,Erforsche die Robotik.,Zbadaj robotykę.,Investiga la robótica.
+ACH_IMMORTAL,name,Nesmrtelnost,Immortal,Unsterblich,Nieśmiertelny,Inmortal
+ACH_IMMORTAL,description,Vyzkoumej dlouhověkost.,Research longevity.,Erforsche die Langlebigkeit.,Zbadaj długowieczność.,Investiga la longevidad.
+ACH_PLANETARY,name,Planetární,Planetary,Planetar,Planetarny,Planetario
+ACH_PLANETARY,description,Vzestup po čtvrté.,Ascend a fourth time.,Steig ein viertes Mal auf.,Wznieś się po raz czwarty.,Asciende por cuarta vez.
+ACH_ETERNAL,name,Věčná civilizace,Eternal civilization,Ewige Zivilisation,Wieczna cywilizacja,Civilización eterna
+ACH_ETERNAL,description,Vzestup po šesté.,Ascend a sixth time.,Steig ein sechstes Mal auf.,Wznieś się po raz szósty.,Asciende por sexta vez.
+ACH_HOARDER_FOOD,name,Sýpky plné,Full granaries,Volle Speicher,Pełne spichlerze,Graneros llenos
+ACH_HOARDER_FOOD,description,Měj v zásobě 500 jídla.,Hold 500 food in storage.,Halte 500 Nahrung im Lager.,Miej 500 jedzenia w magazynie.,Ten 500 de comida en el almacén.
+ACH_WOODCUTTER_2,name,Pán lesů,Lord of the forest,Herr des Waldes,Władca lasu,Señor del bosque
+ACH_WOODCUTTER_2,description,Nasbírej 10 000 dřeva vlastníma rukama.,"Harvest 10,000 wood by hand.",Ernte 10 000 Holz von Hand.,Zbierz ręcznie 10 000 drewna.,Recoge 10 000 de madera a mano.
+ACH_QUARRYMAN_2,name,Pán skal,Lord of the rock,Herr des Gesteins,Władca skały,Señor de la roca
+ACH_QUARRYMAN_2,description,Nasbírej 5 000 kamene vlastníma rukama.,"Harvest 5,000 stone by hand.",Ernte 5 000 Stein von Hand.,Zbierz ręcznie 5000 kamienia.,Recoge 5000 de piedra a mano.
+ACH_BUILDER_2,name,Stavitel tisíce,Thousand builder,Erbauer von tausend,Budowniczy tysiąca,Constructor de mil
+ACH_BUILDER_2,description,Postav 1 000 budov.,"Build 1,000 buildings.",Bau 1 000 Gebäude.,Postaw 1000 budynków.,Levanta 1000 edificios.
+ACH_POPULATION_2,name,Milion,One million,Eine Million,Milion,Un millón
+ACH_POPULATION_2,description,Dosáhni milionu obyvatel.,Reach a million residents.,Erreiche eine Million Bewohner.,Osiągnij milion mieszkańców.,Alcanza un millón de habitantes.
+ACH_GARDENER_2,name,Prales,Old growth,Urwald,Puszcza,Bosque viejo
+ACH_GARDENER_2,description,Zasaď tisíc stromů.,Plant a thousand trees.,Pflanze tausend Bäume.,Zasadź tysiąc drzew.,Planta mil árboles.
+ACH_FIRST_STEPS,name,První krok,First steps,Erste Schritte,Pierwsze kroki,Primeros pasos
+ACH_FIRST_STEPS,description,Postav svou první budovu.,Place your first building.,Setz dein erstes Gebäude.,Postaw pierwszy budynek.,Coloca tu primer edificio.
+ACH_FIRST_HARVEST,name,První úlovek,First harvest,Erste Ernte,Pierwszy zbiór,Primera cosecha
+ACH_FIRST_HARVEST,description,Nasbírej první dřevo.,Gather your first wood.,Sammle dein erstes Holz.,Zbierz pierwsze drewno.,Recoge tu primera madera.
+ACH_FIRST_RESEARCH,name,První objev,First discovery,Erste Entdeckung,Pierwsze odkrycie,Primer descubrimiento
+ACH_FIRST_RESEARCH,description,Vyzkoumej svou první technologii.,Research your first technology.,Erforsche deine erste Technologie.,Zbadaj pierwszą technologię.,Investiga tu primera tecnología.
+ACH_LANDSCAPER,name,Zahradní architekt,Landscaper,Landschaftsgärtner,Kształtujący teren,Paisajista
+ACH_LANDSCAPER,description,Přetvoř svou první dlaždici krajiny.,Reshape your first tile of land.,Form dein erstes Stück Land um.,Przekształć pierwsze pole terenu.,Remodela tu primera casilla de terreno.
+ACH_LANDSCAPER_2,name,Krajinář,Land shaper,Landformer,Rzeźbiarz krajobrazu,Escultor del terreno
+ACH_LANDSCAPER_2,description,Přetvoř 50 dlaždic krajiny.,Reshape 50 tiles of land.,Form 50 Felder Land um.,Przekształć 50 pól terenu.,Remodela 50 casillas de terreno.
+ACH_WORLDSHAPER,name,Tvůrce světa,Worldshaper,Weltenformer,Kształtujący świat,Modelador del mundo
+ACH_WORLDSHAPER,description,Přetvoř 500 dlaždic krajiny.,Reshape 500 tiles of land.,Form 500 Felder Land um.,Przekształć 500 pól terenu.,Remodela 500 casillas de terreno.
+ACH_FIRST_MERGE,name,Ze dvou jedno,Two Into One,Zwei werden eins,Dwa w jedno,Dos en uno
+ACH_FIRST_MERGE,description,Sluč blok 2×2 v jednu větší budovu.,Merge a 2x2 block into a single larger building.,Verschmilz einen 2x2-Block zu einem größeren Gebäude.,Scal blok 2x2 w jeden większy budynek.,Fusiona un bloque de 2x2 en un edificio mayor.
+ACH_MERGER_2,name,Přestavba,Redeveloper,Stadterneuerer,Przebudowujący,Remodelador
+ACH_MERGER_2,description,Sluč padesát bloků.,Merge fifty blocks.,Verschmilz fünfzig Blöcke.,Scal pięćdziesiąt bloków.,Fusiona cincuenta bloques.
+ACH_CITY_SHAPER,name,Tvůrce města,City Shaper,Stadtformer,Twórca miasta,Modelador de ciudades
+ACH_CITY_SHAPER,description,Sluč dvě stě bloků.,Merge two hundred blocks.,Verschmilz zweihundert Blöcke.,Scal dwieście bloków.,Fusiona doscientos bloques.
+ACH_MONUMENTAL,name,Odlito v bronzu,Cast in Bronze,In Bronze gegossen,Odlany w brązie,Fundido en bronce
+ACH_MONUMENTAL,description,Vztyč velkou sochu.,Raise a great statue.,Errichte eine große Statue.,Postaw wielki posąg.,Levanta una gran estatua.
+ACH_CATHEDRAL_BUILT,name,Práce na generace,Generations of Work,Arbeit von Generationen,Praca pokoleń,Trabajo de generaciones
+ACH_CATHEDRAL_BUILT,description,Dostav katedrálu.,Finish a cathedral.,Stell eine Kathedrale fertig.,Ukończ katedrę.,Termina una catedral.
+ACH_STARGAZER,name,Pozorovatel hvězd,Stargazer,Sterngucker,Gwiaździarz,Observador de estrellas
+ACH_STARGAZER,description,Postav hvězdárnu.,Build an observatory.,Bau eine Sternwarte.,Zbuduj obserwatorium.,Construye un observatorio.
+ACH_GREEN_CITY,name,Prostor k nadechnutí,Room to Breathe,Platz zum Atmen,"Miejsce, żeby odetchnąć",Sitio para respirar
+ACH_GREEN_CITY,description,Měj deset parků.,Have ten parks.,Halte zehn Parks.,Miej dziesięć parków.,Ten diez parques.
+ACH_GARDENER_CITY,name,Pod sklem,Under Glass,Unter Glas,Pod szkłem,Bajo cristal
+ACH_GARDENER_CITY,description,Měj tři botanické zahrady.,Have three botanical gardens.,Halte drei botanische Gärten.,Miej trzy ogrody botaniczne.,Ten tres jardines botánicos.
+ACH_FIRST_WONDER,name,Základní kámen,Cornerstone,Grundstein,Kamień węgielny,Piedra angular
+ACH_FIRST_WONDER,description,Dostav svůj první div světa,Complete your first wonder,Vollende dein erstes Wunder,Ukończ pierwszy cud,Completa tu primera maravilla
+ACH_WONDER_AGE,name,Věk divů,Age of Wonders,Zeitalter der Wunder,Epoka cudów,Era de las maravillas
+ACH_WONDER_AGE,description,Dostav pět divů světa,Complete five wonders,Vollende fünf Wunder,Ukończ pięć cudów,Completa cinco maravillas
+ACH_FIRST_PRAYER,name,První prosba,First Plea,Erste Bitte,Pierwsza prośba,Primera súplica
+ACH_FIRST_PRAYER,description,Prones modlitbu.,Say a prayer.,Sprich ein Gebet.,Wypowiedz modlitwę.,Reza una plegaria.
+ACH_DEVOUT,name,Zbožný,Devout,Fromm,Pobożny,Devoto
+ACH_DEVOUT,description,Prones padesát modliteb.,Say fifty prayers.,Sprich fünfzig Gebete.,Wypowiedz pięćdziesiąt modlitw.,Reza cincuenta plegarias.
+ACH_SHRINE_BUILDER,name,Stavitel svatyní,Shrine Builder,Schreinbauer,Budowniczy kapliczek,Constructor de santuarios
+ACH_SHRINE_BUILDER,description,Postav pět svatyní.,Build five shrines.,Bau fünf Schreine.,Zbuduj pięć kapliczek.,Construye cinco santuarios.
+ACH_CATHEDRAL_OF_FAITH,name,Tři kláštery,Three Monasteries,Drei Klöster,Trzy klasztory,Tres monasterios
+ACH_CATHEDRAL_OF_FAITH,description,Postav tři kláštery.,Build three monasteries.,Bau drei Klöster.,Zbuduj trzy klasztory.,Construye tres monasterios.
+ACH_FIRST_NEIGHBOUR,name,Jedna říše,One Realm,Ein Reich,Jedno państwo,Un reino
+ACH_FIRST_NEIGHBOUR,description,Přiveď cizí město do své říše.,Bring a foreign city into your realm.,Hol eine fremde Stadt in dein Reich.,Wprowadź obce miasto do swojego państwa.,Trae una ciudad extranjera a tu reino.
+ACH_EMPIRE_OF_FIVE,name,Pět měst,Five Cities,Fünf Städte,Pięć miast,Cinco ciudades
+ACH_EMPIRE_OF_FIVE,description,Měj v říši pět cizích měst.,Have five foreign cities in your realm.,Hab fünf fremde Städte in deinem Reich.,Miej w państwie pięć obcych miast.,Ten cinco ciudades extranjeras en tu reino.
+ACH_CARTOGRAPHER_FOG,name,Kreslíř map,Mapmaker,Kartenzeichner,Rysownik map,Trazador de mapas
+ACH_CARTOGRAPHER_FOG,description,Odhal dvě stě kusů světa.,Uncover two hundred stretches of the world.,Hol zweihundert Stücke Welt aus dem Nebel.,Odsłoń dwieście kawałków świata.,Descubre doscientos trozos de mundo.
+ACH_WORLD_WALKER,name,Poutník,World Walker,Weltenwanderer,Wędrowiec,Caminante del mundo
+ACH_WORLD_WALKER,description,Odhal dva tisíce kusů světa.,Uncover two thousand stretches of the world.,Hol zweitausend Stücke Welt aus dem Nebel.,Odsłoń dwa tysiące kawałków świata.,Descubre dos mil trozos de mundo.
+ACH_FIRST_SCHOLAR,name,První učenec,First Scholar,Erster Gelehrter,Pierwszy uczony,Primer erudito
+ACH_FIRST_SCHOLAR,description,Postav knihovnu.,Build a library.,Bau eine Bibliothek.,Zbuduj bibliotekę.,Construye una biblioteca.
+ACH_UNIVERSITY_TOWN,name,Univerzitní město,University Town,Universitätsstadt,Miasto uniwersyteckie,Ciudad universitaria
+ACH_UNIVERSITY_TOWN,description,Postav tři univerzity.,Build three universities.,Bau drei Universitäten.,Zbuduj trzy uniwersytety.,Construye tres universidades.
+ACH_SCIENCE_HOARD,name,Tisíc poznatků,A Thousand Findings,Tausend Erkenntnisse,Tysiąc odkryć,Mil hallazgos
+ACH_SCIENCE_HOARD,description,Měj ve skladu 1 000 vědy.,"Hold 1,000 science in storage.",Halte 1 000 Wissenschaft im Lager.,Miej 1000 nauki w magazynie.,Ten 1000 de ciencia en el almacén.
+ACH_FAITH_HOARD,name,Plná pokladnice víry,A Full Treasury of Faith,Volle Schatzkammer des Glaubens,Pełny skarbiec wiary,Un tesoro de fe
+ACH_FAITH_HOARD,description,Měj ve skladu 500 víry.,Hold 500 faith in storage.,Halte 500 Glauben im Lager.,Miej 500 wiary w magazynie.,Ten 500 de fe en el almacén.
+ACH_HORIZON_CHASER,name,Za obzorem,Horizon Chaser,Horizontjäger,Łowca horyzontu,Tras el horizonte
+ACH_HORIZON_CHASER,description,Odhal 15 000 dlaždic mapy.,"Reveal 15,000 map tiles.",Decke 15.000 Kartenfelder auf.,Odkryj 15 000 pól mapy.,Revela 15 000 casillas del mapa.
+ACH_ATLAS_MAKER,name,Tvůrce atlasu,Atlas Maker,Atlasmacher,Twórca atlasu,Creador de atlas
+ACH_ATLAS_MAKER,description,Odhal 40 000 dlaždic mapy.,"Reveal 40,000 map tiles.",Decke 40.000 Kartenfelder auf.,Odkryj 40 000 pól mapy.,Revela 40 000 casillas del mapa.
+ACH_FEDERATION,name,Federace,Federation,Föderation,Federacja,Federación
+ACH_FEDERATION,description,Přiber ke své říši 10 cizích měst.,Bring 10 foreign cities into your realm.,Nimm 10 fremde Städte auf.,Przyłącz 10 obcych miast.,Incorpora 10 ciudades extranjeras.
+ACH_ALL_ROADS,name,Všechny cesty vedou k tobě,All Roads Lead Here,Alle Wege führen hierher,Wszystkie drogi prowadzą tu,Todos los caminos llevan aquí
+ACH_ALL_ROADS,description,Přiber ke své říši 35 cizích měst.,Bring 35 foreign cities into your realm.,Nimm 35 fremde Städte auf.,Przyłącz 35 obcych miast.,Incorpora 35 ciudades extranjeras.
+ACH_GATE_OPENED,name,Brána otevřena,Gate Opened,Tor geöffnet,Wrota otwarte,Puerta abierta
+ACH_GATE_OPENED,description,Dokonči Hvězdnou bránu.,Complete the Star Gate.,Vollende das Sternentor.,Ukończ Gwiezdne Wrota.,Completa la Puerta Estelar.
+ACH_GALAXY_UNITED,name,Jedna galaxie,One Galaxy,Eine Galaxie,Jedna galaktyka,Una galaxia
+ACH_GALAXY_UNITED,description,Dokonči Souhvězdí.,Complete the Constellation.,Vollende das Sternbild.,Ukończ Gwiazdozbiór.,Completa la Constelación.
+ACH_BILLION,name,Miliarda,A Billion,Eine Milliarde,Miliard,Mil millones
+ACH_BILLION,description,Dosáhni miliardy obyvatel.,Reach a population of one billion.,Erreiche eine Milliarde Einwohner.,Osiągnij miliard mieszkańców.,Alcanza mil millones de habitantes.
+ACH_THREE_METROPOLISES,name,Tři metropole,Three Metropolises,Drei Metropolen,Trzy metropolie,Tres metrópolis
+ACH_THREE_METROPOLISES,description,Nech vyrůst tři sídla v metropole.,Grow three settlements into metropolises.,Lass drei Siedlungen zu Metropolen wachsen.,Rozwiń trzy osady w metropolie.,Haz crecer tres asentamientos hasta metrópolis.
+ACH_SEVEN_WONDERS,name,Sedm divů techniky,Seven Technical Wonders,Sieben technische Wunder,Siedem cudów techniki,Siete maravillas técnicas
+ACH_SEVEN_WONDERS,description,Dostav sedm různých megastruktur.,Complete seven different megastructures.,Vollende sieben verschiedene Megastrukturen.,Ukończ siedem różnych megastruktur.,Completa siete megaestructuras distintas.
+ACH_DEEP_WORK,name,Hloubka díla,Depth of the Work,Tiefe des Werks,Głębia dzieła,Profundidad de la obra
+ACH_DEEP_WORK,description,Doveď velké dílo na 25. stupeň.,Take the great work to stage 25.,Bring das große Werk auf Stufe 25.,Doprowadź wielkie dzieło do 25. etapu.,Lleva la gran obra a la etapa 25.
+ACH_STARRY_SKY,name,Nebe nad městem,Sky over the City,Himmel über der Stadt,Niebo nad miastem,Cielo sobre la ciudad
+ACH_STARRY_SKY,description,Vypusť na oběžnou dráhu pět družic.,Launch five satellites into orbit.,Bring fünf Satelliten in den Orbit.,Wynieś na orbitę pięć satelitów.,Pon cinco satélites en órbita.
+ACH_ETERNAL_MARKET,name,Věčný trh,The Eternal Market,Ewiger Markt,Wieczny targ,Mercado eterno
+ACH_ETERNAL_MARKET,description,Splň v jednom měřítku 50 zakázek.,Fulfil 50 contracts within one scale.,Erfülle in einem Maßstab 50 Aufträge.,Wykonaj 50 zleceń w jednej skali.,Cumple 50 contratos dentro de una escala.
+ACH_STEADFAST,name,Klid zbraní,Arms at Rest,Waffenruhe,Spokój oręża,Armas en reposo
+ACH_STEADFAST,description,Přečkej v režimu obrany sto vln.,Withstand a hundred waves in defence mode.,Überstehe im Verteidigungsmodus hundert Wellen.,Przetrwaj sto fal w trybie obrony.,Resiste cien oleadas en modo defensa.
+ACH_LAKE_DRAINED,name,Kde bývalo jezero,Where the Lake Was,Wo einst der See war,Gdzie było jezioro,Donde estaba el lago
+ACH_LAKE_DRAINED,description,Dokonči vysušení jezera — všech dvanáct stupňů.,Finish draining a lake — all twelve stages.,Schließe eine Seetrockenlegung ab — alle zwölf Stufen.,Ukończ osuszanie jeziora — wszystkie dwanaście etapów.,Termina la desecación de un lago: las doce etapas.
+ACH_FIRST_COLONY,name,Nový svět,A New World,Eine neue Welt,Nowy świat,Un mundo nuevo
+ACH_FIRST_COLONY,description,Založ první kolonii za Hvězdnou bránou.,Found your first colony beyond the Star Gate.,Gründe deine erste Kolonie jenseits des Sternentors.,Załóż pierwszą kolonię za Gwiezdnymi Wrotami.,Funda tu primera colonia más allá de la Puerta Estelar.
+ACH_SIX_WORLDS,name,Šest světů,Six Worlds,Sechs Welten,Sześć światów,Seis mundos
+ACH_SIX_WORLDS,description,Osídli všech šest světů galaxie.,Settle all six worlds of the galaxy.,Besiedle alle sechs Welten der Galaxie.,Zasiedl wszystkie sześć światów galaktyki.,Coloniza los seis mundos de la galaxia.
+ACH_STAR_COLLECTOR,name,Hvězdář,Star Collector,Sternensammler,Zbieracz gwiazd,Coleccionista de estrellas
+ACH_STAR_COLLECTOR,description,Získej na světech galaxie 12 hvězd.,Earn 12 stars across the worlds of the galaxy.,Verdiene 12 Sterne auf den Welten der Galaxie.,Zdobądź 12 gwiazd na światach galaktyki.,Consigue 12 estrellas en los mundos de la galaxia.
+ACH_ALL_STARS,name,Celé nebe,The Whole Sky,Der ganze Himmel,Całe niebo,Todo el cielo
+ACH_ALL_STARS,description,"Získej všech 24 hvězd galaxie, i ty mistrovské.","Earn all 24 stars of the galaxy, master stars included.","Verdiene alle 24 Sterne der Galaxie, auch die Meistersterne.","Zdobądź wszystkie 24 gwiazdy galaktyki, także mistrzowskie.","Consigue las 24 estrellas de la galaxia, también las maestras."
+ACH_MASTER_STAR,name,Mistr světa,Master of a World,Meister einer Welt,Mistrz świata,Maestro de un mundo
+ACH_MASTER_STAR,description,Získej první mistrovskou hvězdu (✦).,Earn your first master star (✦).,Verdiene deinen ersten Meisterstern (✦).,Zdobądź pierwszą mistrzowską gwiazdę (✦).,Consigue tu primera estrella maestra (✦).
+ACH_TRADE_ROUTE,name,Mezi hvězdami,Between the Stars,Zwischen den Sternen,Między gwiazdami,Entre las estrellas
+ACH_TRADE_ROUTE,description,Otevři první obchodní trasu mezi světy.,Open your first trade route between worlds.,Eröffne deine erste Handelsroute zwischen Welten.,Otwórz pierwszy szlak handlowy między światami.,Abre tu primera ruta comercial entre mundos.
+ACH_FIRST_CHALLENGE,name,Výzva přijata,Challenge Accepted,Herausforderung angenommen,Wyzwanie przyjęte,Desafío aceptado
+ACH_FIRST_CHALLENGE,description,Dohraj svou první výzvu.,Complete your first challenge.,Schließe deine erste Herausforderung ab.,Ukończ swoje pierwsze wyzwanie.,Completa tu primer desafío.
+ACH_CHALLENGE_MASTER,name,Mistr výzev,Master of Challenges,Meister der Herausforderungen,Mistrz wyzwań,Maestro de los desafíos
+ACH_CHALLENGE_MASTER,description,Dohraj všech jedenáct výzev.,Complete all eleven challenges.,Schließe alle elf Herausforderungen ab.,Ukończ wszystkie jedenaście wyzwań.,Completa los once desafíos.

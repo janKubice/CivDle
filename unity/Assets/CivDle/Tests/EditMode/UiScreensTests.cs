@@ -718,6 +718,39 @@ namespace CivDle.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// Achievementy ve hře mají tytéž odznaky jako na Steamu; spoiler bez
+        /// odemčení odznak nemá (prozradil by, o co jde).
+        /// </summary>
+        [Test]
+        public void AchievementsShowTheirBadgesButSpoilersStayHidden()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sim = Town(content);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                var screen = new AchievementsScreen(ui, sim);
+                ui.Screens.ReplaceAll(screen);
+
+                int lockedSpoilers = Enumerable.Range(0, content.Achievements.Count)
+                    .Count(i => content.Achievements[i].Hidden && !sim.IsAchievementUnlocked(i));
+                var badges = screen.Root.Query<Image>().ToList().Where(image => image.image != null).ToList();
+                Assert.AreEqual(content.Achievements.Count - lockedSpoilers, badges.Count, "odznak má každý kromě zamčených spoilerů");
+                Assert.IsTrue(badges.All(image => image.image.width == 64));
+
+                ui.Screens.Pop(); // zavření uvolní textury
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
         /// <summary>Platforma se sdílenými žebříčky, kterým data „dorazí" na pokyn testu.</summary>
         private sealed class OnlineBoards : Core.Platform.IPlatformServices, Core.Platform.ILeaderboardFeed
         {

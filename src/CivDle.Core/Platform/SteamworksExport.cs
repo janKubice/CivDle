@@ -19,15 +19,19 @@ namespace CivDle.Core.Platform;
 /// </summary>
 public static class SteamworksExport
 {
-    /// <summary>Jazyk hry → jméno jazyka ve Steamworks (sloupec lokalizačního CSV).</summary>
+    /// <summary>
+    /// Jazyk hry → jméno jazyka ve Steamworks (sloupec lokalizačního CSV).
+    /// Abecedně podle Steamu — stejně jako šablona, kterou Steamworks exportuje.
+    /// </summary>
     public static IReadOnlyList<(string Game, string Steam)> Languages { get; } = new[]
     {
-        ("en", "english"), ("cs", "czech"), ("de", "german"), ("pl", "polish"), ("es", "spanish"),
+        ("cs", "czech"), ("en", "english"), ("de", "german"), ("pl", "polish"), ("es", "spanish"),
     };
 
     /// <summary>
     /// Definice achievementů: API jméno, spoiler (= skrytý ve hře), bez sad
-    /// a bez ukazatele postupu. Oprávnění <c>Client</c> — odemyká je hra sama.
+    /// a bez ukazatele postupu (prázdná statistika, meze 0 a 0 jako v šabloně
+    /// Steamworks). Oprávnění <c>Client</c> — odemyká je hra sama.
     /// </summary>
     public static string AchievementDefinitions(GameContent content)
     {
@@ -36,7 +40,7 @@ public static class SteamworksExport
         foreach (var achievement in content.Achievements.All)
         {
             csv.Append(PlatformCatalog.AchievementApiName(achievement.Id)).Append(",,Client,")
-                .Append(achievement.Hidden ? "true" : "false").Append(",false,,,\n");
+                .Append(achievement.Hidden ? "true" : "false").Append(",false,,0,0\n");
         }
 
         return csv.ToString();
@@ -95,6 +99,52 @@ public static class SteamworksExport
 
         return csv.ToString();
     }
+
+    /// <summary>
+    /// Lokalizace Rich Presence (Steamworks → Community → Rich Presence) pro
+    /// všechny jazyky v jednom souboru: tokeny stavů z <c>presence.*</c> a vnořené
+    /// tokeny jmen světů (<c>#World_&lt;id&gt;</c>) a výzev (<c>#Challenge_&lt;id&gt;</c>).
+    /// </summary>
+    public static string RichPresenceLocalization(GameContent home)
+    {
+        var tokens = new List<(string Token, string Key)>(RichPresence.Tokens);
+        foreach (var world in home.Galaxy.Worlds)
+        {
+            if (world.Id != WorldScope.HomeId)
+            {
+                tokens.Add(("#World_" + world.Id, "world." + world.Id));
+            }
+        }
+
+        for (int i = 0; i < home.Scenarios.Count; i++)
+        {
+            tokens.Add(("#Challenge_" + home.Scenarios[i].Id, "scenario." + home.Scenarios[i].Id));
+        }
+
+        var vdf = new StringBuilder("\"lang\"\n{\n");
+        foreach (var (game, steam) in Languages)
+        {
+            var language = Find(home, game);
+            vdf.Append("\t\"").Append(steam).Append("\"\n\t{\n\t\t\"tokens\"\n\t\t{\n");
+            foreach (var (token, key) in tokens)
+            {
+                if (!language.Strings.TryGetValue(key, out string? text) || text.Length == 0)
+                {
+                    throw new InvalidOperationException($"Rich Presence: chybí text '{key}' v jazyce {game}.");
+                }
+
+                vdf.Append("\t\t\t\"").Append(token).Append("\"\t\"").Append(Vdf(text)).Append("\"\n");
+            }
+
+            vdf.Append("\t\t}\n\t}\n");
+        }
+
+        vdf.Append("}\n");
+        return vdf.ToString();
+    }
+
+    /// <summary>Řetězec VDF: zpětné lomítko a uvozovky se escapují.</summary>
+    private static string Vdf(string text) => text.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     private static void Row(StringBuilder csv, GameContent content, string api, string field, string key)
     {

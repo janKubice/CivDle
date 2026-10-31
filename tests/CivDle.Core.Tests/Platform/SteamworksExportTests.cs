@@ -25,6 +25,7 @@ public class SteamworksExportTests
             ["achievements-localization.csv"] = SteamworksExport.AchievementLocalization(content),
             ["stats.csv"] = SteamworksExport.Stats(),
             ["leaderboards.csv"] = SteamworksExport.Leaderboards(content),
+            ["rich-presence.vdf"] = SteamworksExport.RichPresenceLocalization(content),
         };
 
         string folder = Path.Combine(RepositoryRoot(), "docs", "steam", "generated");
@@ -53,7 +54,7 @@ public class SteamworksExportTests
         var csv = SteamworksExport.AchievementLocalization(TestData.LoadRealContent());
 
         string[] lines = csv.TrimEnd('\n').Split('\n');
-        Assert.Equal("api_name,field,english,czech,german,polish,spanish", lines[0]);
+        Assert.Equal("api_name,field,czech,english,german,polish,spanish", lines[0]);
         Assert.Equal(TestData.LoadRealContent().Achievements.Count * 2, lines.Length - 1);
     }
 
@@ -65,9 +66,53 @@ public class SteamworksExportTests
 
         foreach (var achievement in content.Achievements.All)
         {
-            string row = $"{PlatformCatalog.AchievementApiName(achievement.Id)},,Client,{(achievement.Hidden ? "true" : "false")},false,,,";
+            string row = $"{PlatformCatalog.AchievementApiName(achievement.Id)},,Client,{(achievement.Hidden ? "true" : "false")},false,,0,0";
             Assert.Contains(row, definitions);
         }
+    }
+
+    [Fact]
+    public void EveryPresenceStateHasATokenInEveryLanguage()
+    {
+        // Token, který Steam nezná, se u přátel neukáže vůbec — a vnořený token
+        // světa nebo výzvy taky ne.
+        var content = TestData.LoadRealContent();
+        string vdf = SteamworksExport.RichPresenceLocalization(content);
+
+        foreach (var (token, _) in RichPresence.Tokens)
+        {
+            Assert.Equal(SteamworksExport.Languages.Count, CountOf(vdf, $"\"{token}\""));
+        }
+
+        Assert.Equal(SteamworksExport.Languages.Count, CountOf(vdf, "\"#World_dune\""));
+        Assert.Equal(SteamworksExport.Languages.Count, CountOf(vdf, "\"#Challenge_first_thousand\""));
+        Assert.DoesNotContain("#World_home", vdf); // Domovina má vlastní stav (#City)
+    }
+
+    [Fact]
+    public void ThePresenceFollowsWhatIsPlayed()
+    {
+        var content = TestData.LoadRealContent();
+        var sim = new CivDle.Core.Sim.Simulation(content, new CivDle.Core.World.UniformTerrain(content.Biomes.IndexOf("grassland")));
+        Assert.Equal(RichPresence.FoundingToken, RichPresence.Of(sim).Display); // ještě žádné sídlo
+
+        var challenge = new CivDle.Core.Sim.Simulation(content, new CivDle.Core.World.UniformTerrain(content.Biomes.IndexOf("grassland")));
+        challenge.StartScenario(0);
+        var state = RichPresence.Of(challenge);
+        Assert.Equal(RichPresence.ChallengeToken, state.Display);
+        Assert.Equal(content.Scenarios[0].Id, state.Challenge);
+        Assert.Contains(("challenge", content.Scenarios[0].Id), state.Keys());
+    }
+
+    private static int CountOf(string text, string part)
+    {
+        int count = 0;
+        for (int at = text.IndexOf(part, StringComparison.Ordinal); at >= 0; at = text.IndexOf(part, at + part.Length, StringComparison.Ordinal))
+        {
+            count++;
+        }
+
+        return count;
     }
 
     private static string RepositoryRoot()

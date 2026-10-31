@@ -266,6 +266,7 @@ namespace CivDle.App
         {
             Current = null;
             _ui?.UseWorldContent(null);
+            _services.ShowPresence(Core.Platform.RichPresence.InMenu);
             LoadScene(MenuScene, root =>
             {
                 if (root.GetComponent<IMenuSceneEntry>() is { } entry)
