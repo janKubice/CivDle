@@ -700,6 +700,35 @@ trailer PNG sekvence s příkazem pro ffmpeg, smoke a perf v playeru projdou.
 **Hotovo, když:** seznam parity je celý ✔, schválíš to, a build z Unity
 jde nahrát do Steamu (nahráváš ty — je to publikace).
 
+> **Průběh F8 (28.–31. 10. 2026)**
+>
+> * **Build (bod 1):** `build.ps1 -Sign` podepíše `CivDle.exe` a vlastní
+>   knihovny (certifikát jen z proměnných prostředí: otisk, `.pfx`, Azure
+>   Trusted Signing nebo `/a`) hned po kontrole výstupu — smoke i zip pak
+>   běží nad tím, co se vydá. `-Upload <větev>` vyplní šablony
+>   `tools/build/steam/app_build_{full,demo}.vdf` a spustí SteamCMD; jen
+>   Release, bez `steam_appid.txt`, přihlašuješ se ty, `setlive` prázdné.
+>   Zprávy nástrojů se před během mažou — 28. 10. hra existující zprávu
+>   přepsat nesměla (Access denied) a skript vypisoval starou.
+>   **Neověřeno:** podpis (není certifikát) a nahrání (je to publikace).
+> * **Výkon a paměť (bod 2):** `PerfRun` měří každé přiblížení i v pauze.
+>   Přesný rozpad dává explicitní PlayMode test `FrameAllocationTests`
+>   (Profiler s callstacky alokací → `dist/unity/logs/alloc-frame.txt`).
+>   Pozastavená hra nad městem: **561 → 82 B/snímek** (zbytek je testovací
+>   runner a pomalé obnovení textů HUD ~4× za s, ne per-snímkový odpad).
+>   Opraveno: `CanResearch` a `UnlockedFeatureCount` v jádru (boxovaný výčet,
+>   pole ceny jen kvůli kontrole skladu — test alokací po bajtech),
+>   lišta surovin přepisovala číslo stojící na půlce každý snímek, closure
+>   v `GameScene.UpdateGateFlight` se zakládala každý snímek, ikony
+>   landmarků skládaly ID za snímek, popisek populace se přeřazoval.
+>   Svět sám je čistý. Za běhu přibývá tik simulace (~860 B/tik, v rozpočtu
+>   jádra 2 KB). Cestou: pád `LoopVoice.Dispose` při ukončení hry.
+> * **Dokumentace (bod 4):** `README.md`, `tech-stack.md` a `CLAUDE.md`
+>   (dodatek níže) popisují Unity verzi; menu **CivDle ▸ Přeložit jádro**.
+> * **Zbývá:** ladění vzhledu s tebou (bod 3 — noc v záběrech do obchodu
+>   je spíš soumrak, jména sídel se z výšky překrývají), kontrolní seznam
+>   parity spolu (bod 5), smazání MonoGame jen na tvůj pokyn (bod 6).
+
 ---
 
 ## Kontrolní seznam parity

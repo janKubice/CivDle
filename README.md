@@ -1,113 +1,96 @@
 # CivDle
 
-2D top-down idle city-builder (C# / .NET 8 / MonoGame). Návrh hry je popsán
-v design dokumentech v kořeni repozitáře (`tech-stack.md`, `mvp-roadmap.md`, …),
-pravidla vývoje v `CLAUDE.md`.
-
-Aktuální stav: **nekonečná mapa + živé město** — menu se živým městem na pozadí
-a rolovacím devlogem, nová hra (seed, typ světa), **nekonečná procedurální mapa**
-(generuje se za běhu, neukládá se), sprity a ikony místo barviček, klikací těžba
-stromů/kamenů s animací kácení (strom se zmenšuje → spadne s efektem), stavění
-budov, výrobní řetězec (dřevo → prkna) se sklady, auto-stavba domů a auto-silnice
-(pojmenované osady), živá mapa (den/noc s rozsvíceným městem, dekorace, fauna) +
-chodci a vozíky ve městě, uložit/pokračovat, pauza, nastavení (jazyk CZ/EN
-+ grafika), vše data-driven.
+2D top-down idle city-builder: hráč staví město a výrobní řetězce, civilizace
+se časem rozrůstá sama — od vesnice po planetární aglomeraci a galaxii šesti
+světů. **Unity 6 (URP 2D) + simulační jádro v čistém C#.** Návrh hry je
+v design dokumentech v kořeni repozitáře (`tech-stack.md`, `mvp-roadmap.md`,
+`docs/endgame.md`, `docs/svety-design.md`, …), pravidla vývoje v `CLAUDE.md`,
+převod z MonoGame na Unity v `docs/unity/`.
 
 ## Spuštění (vývoj)
 
-Vyžaduje [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Vyžaduje **Unity 6000.5.1f1** s modulem Windows Build Support (Mono)
+a **.NET SDK 8+**.
 
-```bash
-dotnet run --project src/CivDle
+```powershell
+tools\build\open-unity.cmd
 ```
 
-## Vytvoření distribučního exe
+Skript přeloží jádro pro Unity (`tools\build\sync-unity-plugins.ps1`)
+a otevře projekt `unity/`. V editoru spusť scénu `Boot`. Po změně jádra
+(`src/CivDle.Core`, `Logic`, `Art`) znovu přelož: menu **CivDle ▸ Přeložit
+jádro**. Nastavení projektu (scény, render, písma, UI) se obnoví menu
+**CivDle ▸ Nastavit projekt**.
 
-Jedno self-contained exe (hráč nepotřebuje instalovat .NET):
+V editoru se savy a nastavení zapisují do `dist/unity/editor-profile`;
+skutečný profil hráče (`%APPDATA%\CivDle`) se jen čte.
 
-```bash
-./publish.sh           # Windows x64 → dist/win-x64/CivDle.exe
-./publish.sh linux-x64 # Linux x64  → dist/linux-x64/CivDle
+## Build
+
+```powershell
+tools\build\build.ps1                    # plná hra → dist\unity\win64
+tools\build\build.ps1 -Edition demo      # demo    → dist\unity\win64-demo
+tools\build\build.ps1 -Smoke -SmokeRun   # + kontrola hotového exe a průjezd hrou
 ```
 
-Na Windows totéž udělá `publish.cmd`. Vedle exe se přibalí složka `data/`
-s JSON definicemi — obsah je záměrně editovatelný (modding, ladění balance).
+Dvojklikem totéž: `tools\build\build-plna-hra.cmd`, `build-demo.cmd`.
+Všechny volby (testy, měření výkonu, snímky do obchodu, trailer, zip, podpis,
+SteamCMD) popisuje [`docs/unity/05-build.md`](docs/unity/05-build.md). Vedle
+exe leží `data/` s JSON definicemi — obsah je záměrně editovatelný (mody,
+ladění balance).
 
 ## Testy
 
-```bash
-dotnet test
+```powershell
+dotnet test tests\CivDle.Core.Tests     # jádro (simulace, obsah, save)
+dotnet test tests\CivDle.Art.Tests      # logika prezentace a kresba (bez Unity)
 ```
 
-## Ovládání
-
-| Akce | Ovládání |
-|---|---|
-| Posun mapy | WASD / šipky / tažení pravým či prostředním tlačítkem (nekonečná mapa) |
-| Zoom | kolečko myši (k pozici kurzoru) |
-| Stavění | vybrat budovu dole → levé tlačítko postaví, pravý klik / Esc zruší |
-| Ruční těžba | levý klik na strom (les) nebo kámen (hory) — po pár klicích spadne |
-| Pauza / návrat | Esc |
-
-## Herní smyčka (MVP)
-
-Klikáním na les/hory hráč sbírá první suroviny; dřevorubecký tábor (les)
-a kamenolom (hory) pak těží samy, pila řeže dřevo na prkna, farma (louka)
-živí populaci a domy zvedají kapacitu bydlení. Když se populace blíží
-kapacitě, vesnice si sama staví domy poblíž zástavby — za normální cenu
-(dřevo + prkna), takže růst táhne celý řetězec. Každá nová budova se sama
-napojí pěšinou na síť (cesty vedou jen po suché zemi) a shluk od tří budov
-dostane jméno osady, které zůstává, i když osada roste. Výroba jede podle obsazenosti
-(populace vs. pracovní místa); vyschlý vstup výrobu viditelně zastaví
-(červený roh budovy) a plný sklad ji zastropuje — sklad kapacitu zvedá.
-Došlé jídlo růst jen zastaví, nikdy nic neničí. Světem běží denní cyklus —
-v noci se budovy rozsvítí (okna + teplá zář), za soumraku zlátne obloha;
-u kamery se pasou srnky a v noci létají světlušky (LOD: z dálky mizí).
-Simulace tiká 10× za sekundu, render 60 FPS a do simulace nikdy nezapisuje.
+Unity testy (EditMode, PlayMode) běží z Test Runneru v editoru nebo
+v dávce: `build.ps1` pouští EditMode, s `-PlayModeTests` i PlayMode.
 
 ## Struktura
 
 ```
-data/                  JSON definice obsahu (biomy, suroviny, budovy, jazyky, …)
-src/CivDle.Core/       jádro: content loader, generátor, simulace, nastavení (bez MonoGame)
-src/CivDle/            hra: MonoGame render, kamera, obrazovky, Myra UI
-tests/CivDle.Core.Tests/  unit testy jádra
+data/                     obsah hry v JSON (budovy, suroviny, výzkum, světy, jazyky, …)
+src/CivDle.Core/          jádro: obsah, generátor, simulace, galaxie, save (bez Unity)
+src/CivDle.Logic/         logika prezentace: kamera, LOD, texty HUD, zvuk, vstup (bez Unity)
+src/CivDle.Art/           kresba spritů a scény do pixelů (bez Unity)
+unity/                    Unity projekt: World (render), UI (UI Toolkit), App (kořen, nástroje)
+tests/                    xUnit testy jádra a kresby
+tools/build/              build, synchronizace jádra, šablony SteamPipe
+docs/                     návrh pozdní hry, světů, převodu na Unity, Steam
+src/CivDle/               původní MonoGame verze (reference, do rozhodnutí o smazání)
 ```
 
-Architektura drží sim/render split z `tech-stack.md`: simulace je čistá C# knihovna
-tikající pevným krokem, render ji jen čte; příkazy hráče (stavba) vstupují přes
-metody simulace. Obsah je data-driven (`data-driven-content.md`): definice v JSON
-se při startu fail-fast zvalidují a simulace na ně odkazuje přes indexy.
+Simulace je čistá C# knihovna tikající pevným krokem; render ji jen čte
+a nikdy do ní nezapisuje. Obsah je data-driven (`data-driven-content.md`):
+definice v JSON se při startu fail-fast zvalidují a simulace na ně odkazuje
+indexy.
 
-## Data-driven obsah
+## Ovládání
 
-- `data/biomes.json` — biomy: barva, variace jasu, rozsahy hloubky/výšky/vlhkosti,
-  volitelný `clickYield` (co dá ruční klik).
-- `data/worldgen.json` — velikosti světa a terénní presety (hladina moře, šum;
-  `frequency` = počet vln na 100 dlaždic).
-- `data/resources.json` — suroviny: barva ikony, počáteční zásoba, kapacita skladu.
-- `data/buildings.json` — budovy: půdorys, cena, recept (vstupy → výstupy za N tiků),
-  pracovní místa, kapacita bydlení, povolené biomy, bonus skladu, `autoBuild`.
-- `data/gameplay.json` — balanc smyčky: startovní populace, růst, spotřeba jídla,
-  parametry auto-stavby, auto-silnic, detekce osad a denního cyklu
-  (délka dne, barvy noci/soumraku).
-- `data/settlement-names.json` — jména osad (vlastní jména se nepřekládají).
-- `data/decorations.json` — biomové dekorace (barvy, hustota, velikosti) — anti-repetice.
-- `data/fauna.json` — ambientní fauna (biomy, denní doba, rychlost, `glow` u světlušek).
-- `data/lang/*.json` — jazyky (cs, en): všechny texty hry včetně jmen obsahu
-  (`biome.*`, `building.*`, …). Loader hlídá, že jazyky mají shodné klíče a nic nechybí.
+| Akce | Klávesnice a myš | Ovladač |
+|---|---|---|
+| Posun mapy | WASD / šipky / tažení pravým či prostředním tlačítkem | levá páčka, kříž |
+| Zoom | kolečko (ke kurzoru) | spouště |
+| Kurzor | myš | pravá páčka (A = klik, B = zpět) |
+| Stavění | katalog budov dole, levý klik postaví, pravý klik / Esc zruší | Y = katalog |
+| Ruční těžba | klik na strom nebo kámen | A |
+| Pauza | Esc | Start |
 
-Stejný seed + stejná data = vždy stejná mapa. Mapa je **nekonečná**: terén je čistá
-funkce šumu, počítá se on-demand pro libovolnou (i zápornou) dlaždici a nikdy se
-neukládá — save drží jen seed, budovy a cesty.
-- `data/decorations.json`, `data/fauna.json` — dekorace a ambientní fauna živé mapy.
-- `data/devlog.json` — vývojový deník do menu (volitelný).
+Klávesy jdou přemapovat v Nastavení; celý přehled je ve hře pod **Jak hrát**.
+
+## Mody
+
+Složka `mods/` vedle hry: každá podsložka s `mod.json` přebíjí nebo doplňuje
+JSON z `data/`. Odebírané mody ze Steam Workshopu se načtou taky (napřed
+Workshop, pak vlastní složka). Správce modů ve hře ukáže, co je zapnuté a co
+rozbité, a vlastní mod publikuje do Workshopu.
 
 ## Ukládání
 
-Uložit hru jde z pauzy (Esc), pokračovat z hlavního menu. Save je binární,
-komprimovaný a verzovaný (aktuálně v3 — nekonečná mapa, terén se neukládá;
-starší save odmítne se srozumitelnou hláškou); definice odkazuje stabilními
-string ID, takže přeuspořádání datových souborů save nerozbije. Vše se ukládá do profilu
-uživatele: `%APPDATA%/CivDle/` (na Linuxu `~/.config/CivDle/`) —
-`settings.json` + `saves/save.civdle`.
+Profil hráče: `%APPDATA%\CivDle\` — `settings.json`, `saves\save.civdle`
+(hlavní město), `saves\challenge.civdle` (výzva), archiv měst a obrázky.
+Save je binární, komprimovaný a verzovaný; stejný soubor načte Unity
+i MonoGame verze. Save, který nejde načíst, se před přepsáním odloží vedle.

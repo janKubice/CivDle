@@ -4,7 +4,7 @@ Instrukce, kterými se Claude řídí při psaní kódu tohoto projektu. Drž se
 
 ## Projekt
 
-2D top-down idle city-builder (C# / .NET 8 / MonoGame). Relaxační jádro s volitelným managementem: hráč staví město, řetězce výroby, a civilizace se časem rozrůstá sama. Late-game = obří aglomerace o milionech+ obyvatel na (prakticky) nekonečné mapě. Progrese přes prestige (Vzestup = zvětšení měřítka).
+2D top-down idle city-builder (**Unity 6 (URP 2D) + simulační jádro v .NET Standard 2.1**; původní MonoGame verze v `src/CivDle` zůstává jako reference). Relaxační jádro s volitelným managementem: hráč staví město, řetězce výroby, a civilizace se časem rozrůstá sama. Late-game = obří aglomerace o milionech+ obyvatel na (prakticky) nekonečné mapě. Progrese přes prestige (Vzestup = zvětšení měřítka).
 
 Design je popsán v návrhových dokumentech — **přečti relevantní dokument, než začneš pracovat na dané oblasti.** Naimportuj je:
 
@@ -34,6 +34,14 @@ Drž striktní oddělení (viz tech-stack.md):
 - **UI** je oddělené od herní logiky.
 
 Pravidlo: závislosti tečou jedním směrem (render → sim, ne obráceně). Když bys musel z renderu psát do simulace, je to špatně navržené.
+
+## Unity (docs/unity/)
+
+- **Jádro** (`src/CivDle.Core`) platí beze změny pravidel: data-oriented, deterministické, bez `UnityEngine`, testy xUnit.
+- **Unity strana** (`unity/`): `CivDle.Logic` (bez UnityEngine) → `Art` → `World` / `UI` → `App`. Prezentace simulaci jen čte; GameObjecty jen pro to, co je vidět; pooly; žádné alokace za snímek; herní čísla nikdy v Inspectoru.
+- Unity strana je **C# 9**; testy NUnit (Unity Test Framework, EditMode + PlayMode).
+- Po změně jádra (`Core`, `Logic`, `Art`): `tools\build\sync-unity-plugins.ps1` (nebo menu **CivDle ▸ Přeložit jádro**). Build: `tools\build\build.ps1`.
+- Steam se v testech a nástrojích nespouští; hráčovy savy v `%APPDATA%\CivDle` se z editoru jen čtou.
 
 ## OOP a zodpovědnost
 
@@ -75,7 +83,7 @@ Pravidlo: závislosti tečou jedním směrem (render → sim, ne obráceně). Kd
 
 ## Závislosti — „no balast"
 
-- Drž závislosti na minimu. Default: **MonoGame** (render/IO), **System.Text.Json** (data), případně **MessagePack** (save). UI: Myra.
+- Drž závislosti na minimu. Default: **Unity 6** (render/IO, UI Toolkit, Input System), **System.Text.Json** (data), **Steamworks.NET** (Steam). Save je vlastní binární formát jádra.
 - Novou knihovnu přidej jen s jasným zdůvodněním; napřed zvaž, jestli to nejde bez ní.
 
 ## Styl a git
