@@ -153,6 +153,12 @@ nesmažeme — obě distribuce jdou spustit a porovnat.
   Účet `-SteamAccount` nebo `CIVDLE_STEAM_ACCOUNT`, SteamCMD `-SteamCmd`,
   `CIVDLE_STEAMCMD` nebo PATH. Jen Release a bez `steam_appid.txt`; vyplněný
   skript leží v `dist/unity/steam/`.
+* **Volba spuštění ve Steamworks** (*Instalace → Obecné*, obě aplikace):
+  spustitelný soubor `CivDle.exe` — depot má obsah buildu přímo v kořeni
+  (`DepotPath "."`), vedle exe leží `CivDle_Data` a `UnityPlayer.dll`; OS
+  Windows, 64bit. MonoGame verze se nahrávala do podsložky
+  (`win-x64-demo\CivDle.exe`) a s Unity buildem pak Steam hlásil „Chybí
+  spustitelný soubor“ (opraveno a zveřejněno 3. 11. 2026).
 
 ## 8. Předpoklady na stroji
 
