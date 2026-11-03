@@ -218,7 +218,7 @@ zamítnutí, na které narazíš:
 [~] Auto-Cloud nastavený (5 cest, 200 MB / 500 souborů) — zatím jen pro vývojáře;
     otestovat na dvou strojích a pak zrušit „Povolit cloud pouze pro vývojáře"
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
-[ ] Workshop zapnutý, testovací mod nahraný a stažený zpět
+[~] Workshop zapnutý a zveřejněný (3. 11. 2026) — testovací mod nahrát a stáhnout zpět
 [~] Build na větvi default (plná 26350319, demo 26350342 — Unity port) — ještě
     spustit z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách

@@ -6,7 +6,7 @@ podívá, jestli záběr sedí, ještě než ho pustí do editoru. Na hotové vi
 použij ffmpeg (příkaz hra vypíše po natáčení).
 
 Použití:
-    python3 tools/make_trailer_gif.py trailer/01-prehlidka nahled.gif [--sirka 640] [--fps 20]
+    python3 tools/make_trailer_gif.py trailer/01-prehlidka nahled.gif [--sirka 640] [--fps 20] [--zdroj 60]
 
 Pixel art se zmenšuje s NEAREST: bilineární filtr by z ostrých hran udělal
 kaši a náhled by lhal o tom, jak hra vypadá.
@@ -23,10 +23,12 @@ except ImportError:  # pragma: no cover - nástroj, ne herní kód
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sekvence", help="složka se snímky frame-%06d.png")
+    parser.add_argument("sekvence", help="složka se snímky frame-%%06d.png")
     parser.add_argument("vystup", help="cílový .gif")
     parser.add_argument("--sirka", type=int, default=640, help="šířka náhledu v pixelech")
     parser.add_argument("--fps", type=int, default=20, help="snímků za sekundu v GIFu")
+    parser.add_argument("--zdroj", type=int, default=60,
+                        help="snímků za sekundu sekvence (ostrá verze 60, náhled --nahled 30)")
     args = parser.parse_args()
 
     directory = pathlib.Path(args.sekvence)
@@ -35,9 +37,10 @@ def main() -> int:
         print(f"Ve složce {directory} nejsou žádné snímky.", file=sys.stderr)
         return 1
 
-    # Zdroj je 60 fps; do GIFu se bere každý n-tý snímek, ať soubor nenaroste
-    # do stovek megabajtů.
-    step = max(1, round(60 / max(1, args.fps)))
+    # Do GIFu se bere každý n-tý snímek zdroje, ať soubor nenaroste do stovek
+    # megabajtů. Bez správné frekvence zdroje by náhled (30 fps) běžel dvakrát
+    # rychleji.
+    step = max(1, round(args.zdroj / max(1, args.fps)))
     picked = frames[::step]
 
     first = Image.open(picked[0])

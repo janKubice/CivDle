@@ -76,6 +76,30 @@ public enum ShotSubject
 
     /// <summary>Statistiky a grafy růstu — pro toho, kdo si rád kouká na čísla.</summary>
     Stats,
+
+    /// <summary>
+    /// Hluboká noc kolem půlnoci. <see cref="Night"/> (0,90–0,98) je podle
+    /// křivky dne spíš soumrak a v létě skoro den; propagační záběr chce tmu,
+    /// ve které svítí okna, láva, flóra Xena a polární záře.
+    /// </summary>
+    DeepNight,
+
+    /// <summary>
+    /// Výheň při erupci: láva teče k městu. Pravidlo světa, které je vidět
+    /// jen pár minut z hodiny — bez vlastního záběru by ho obrázky neukázaly.
+    /// </summary>
+    Eruption,
+
+    /// <summary>
+    /// Bouře světa přes město (písečná bouře na Duně, bouřkový pás na Nebesích).
+    /// </summary>
+    Storm,
+
+    /// <summary>
+    /// Zimní noc — na Mrazu polární noc: sníh všude, kam nedosáhne teplo,
+    /// teplá okna a polární záře, která svítí jen v noci.
+    /// </summary>
+    WinterNight,
 }
 
 /// <summary>
@@ -89,9 +113,14 @@ public enum ShotSubject
 /// <param name="Minutes">Kolik herních minut se před snímkem odsimuluje.</param>
 /// <param name="Zoom">Přiblížení kamery (1 = dlaždice v základní velikosti).</param>
 /// <param name="Seed">Seed světa — stejný seed dá vždy stejný záběr.</param>
+/// <param name="World">Svět galaxie (<c>dune</c>, <c>frost</c>…); <c>null</c> = Domovina.
+/// Kolonie přistane jako u hráče a vystaví ji guvernér.</param>
+/// <param name="Hud">S HUD (jak se hraje), nebo jen svět ve fotorežimu (jak hra vypadá).</param>
 public sealed record StoreShot(
     string FileName,
     ShotSubject Subject,
     double Minutes,
     float Zoom,
-    long Seed);
+    long Seed,
+    string? World = null,
+    bool Hud = true);

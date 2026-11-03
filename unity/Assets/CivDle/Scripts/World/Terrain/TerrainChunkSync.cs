@@ -244,6 +244,7 @@ namespace CivDle.World.Terrain
                 var gameObject = new GameObject("TerrainChunk");
                 gameObject.transform.SetParent(root, worldPositionStays: false);
                 var renderer = gameObject.AddComponent<SpriteRenderer>();
+                renderer.sharedMaterial = Meshes.LitSprites.Material; // výchozí je v buildu neosvětlený
                 renderer.sprite = sprite;
                 renderer.sortingLayerName = sortingLayer;
                 return new Chunk(gameObject, texture, sprite);

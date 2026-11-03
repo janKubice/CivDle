@@ -92,6 +92,43 @@ vypadá jako město.
 **Nedávej dva podobné snímky vedle sebe.** Denní a podvečerní město ze stejného
 místa jsou pro zákazníka jeden obrázek dvakrát.
 
+### Propagační sada (`--capture <složka> --promo`)
+
+Základní sada ukazuje jen ranou Domovinu. Propagační ukazuje **celou hru**:
+Domovinu ve světle, které ji prodá, a všech šest světů galaxie, každý ve chvíli,
+kdy je vidět jeho pravidlo. Většina snímků je bez HUD (fotorežim s jemným
+tilt-shiftem), dva s HUD ukazují, jak se hraje.
+
+```
+CivDle.exe -batchmode --capture dist/promo/nove --promo
+```
+
+| Soubor | Svět | Chvíle |
+|---|---|---|
+| `01-city-golden-hour` | Domovina | podvečer |
+| `02-city-night` | Domovina | hluboká noc (kolem půlnoci) |
+| `03-coast`, `04-winter` | Domovina | pobřeží za podvečera, zima |
+| `05-dune` | Duna | podvečer — zelená žilnatina kolem vody |
+| `06-frost-polar-night` | Mráz | polární noc — teplá okna, polární záře |
+| `07-archipelago` | Souostroví | pobřeží za podvečera |
+| `08-forge-eruption` | Výheň | erupce (přednostně v noci, kdy láva svítí) |
+| `09-gas-giant`, `11-gas-giant-storm` | Nebesa | podvečer; bouřkový pás |
+| `10-xeno-night` | Xeno | noc — světélkující flóra |
+| `12-city-hud`, `13-colony-hud` | Domovina, Xeno | s HUD |
+| `14-achievements` | — | vitrína achievementů s odznaky |
+
+Kolonie přistane na prvním nabízeném místě a hodinu až hodinu a čtvrt herního
+času ji staví guvernér (`ColonyFixture`) — snímek ukazuje kolonii, jakou hráč
+opravdu uvidí. Rozestavěné budovy se před snímkem dostaví (bílé rámy stavenišť
+by z fotky udělaly rozdělanou práci).
+
+> **Noc a zlatá hodina v hotové hře (oprava 3. 11. 2026).** Svět kreslí jen
+> objekty vytvořené za běhu, takže osvětlený sprite URP žádný asset
+> neodkazoval a build ho nepřibalil — sprity dostaly neosvětlený
+> `Sprites/Default` a Global Light 2D nic nenasvítil. V editoru přitom všechno
+> sedělo. Teď mají všechny sprity a sítě světa materiál `LitSprites` a shader
+> je mezi vždy přibalenými (test `RenderingBuildTests`).
+
 ---
 
 ## 3. GIFy — kam patří a kam ne

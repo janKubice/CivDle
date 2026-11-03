@@ -252,9 +252,14 @@ namespace CivDle.Editor
 
         /// <summary>
         /// Shadery, které hra hledá podle jména (<c>Shader.Find</c>) a nepoužívá je
-        /// žádný materiál v assetech — bez tohohle by v buildu chyběly.
+        /// žádný materiál v assetech — bez tohohle by v buildu chyběly. Osvětlený
+        /// sprite URP mezi nimi je kvůli tomu, že svět kreslí jen za běhu
+        /// (<see cref="World.Meshes.LitSprites"/>).
         /// </summary>
-        public static readonly string[] AlwaysIncludedShaders = { "CivDle/SpriteAdditive", "CivDle/SpriteMultiply" };
+        public static readonly string[] AlwaysIncludedShaders =
+        {
+            World.Meshes.WorldMaterials.AdditiveShader, World.Meshes.WorldMaterials.MultiplyShader, World.Meshes.LitSprites.ShaderName,
+        };
 
         private static void EnsureAlwaysIncludedShaders()
         {

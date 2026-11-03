@@ -34,19 +34,18 @@ namespace CivDle.App
         public const int WarmupFrames = 12;
 
 
-        /// <summary>
-        /// Nafotí sadu do složky. <paramref name="finished"/> dostane návratový
-        /// kód: 0 = všechny snímky, 1 = něco chybí (log řekne co).
-        /// </summary>
-        public static IEnumerator Run(GameServices services, string directory, bool second, Action<int> finished) =>
-            Run(services, directory, second ? StoreShots.Second : StoreShots.Default, finished);
+        /// <summary>Sada podle přepínačů: <c>--promo</c>, <c>--druha</c>, jinak základní.</summary>
+        public static IReadOnlyList<StoreShot> SetFor(CommandLine commandLine) =>
+            commandLine.CapturePromo ? StoreShots.Promo
+            : commandLine.CaptureSecond ? StoreShots.Second
+            : StoreShots.Default;
 
-        /// <summary>Nafotí dané záběry (testy si berou krátkou sadu).</summary>
+        /// <summary>
+        /// Nafotí dané záběry do složky. <paramref name="finished"/> dostane
+        /// návratový kód: 0 = všechny snímky, 1 = něco chybí (log řekne co).
+        /// </summary>
         public static IEnumerator Run(GameServices services, string directory, IReadOnlyList<StoreShot> shots, Action<int> finished)
         {
-            var content = services.Content;
-            var metadataSize = content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id;
-            var metadataPreset = content.WorldGen.Presets[content.WorldGen.DefaultPresetIndex].Id;
             services.CaptureMode = true;
             var worldTarget = FrameImage.NewTarget(StoreShots.Width, StoreShots.Height);
             var uiTarget = FrameImage.NewTarget(StoreShots.Width, StoreShots.Height, depth: false);
@@ -57,8 +56,14 @@ namespace CivDle.App
             {
                 foreach (var shot in shots)
                 {
-                    var (simulation, focusX, focusY) = StoreShots.Prepare(content, shot);
-                    var metadata = new SaveMetadata(shot.Seed, metadataSize, metadataPreset, DateTime.UtcNow);
+                    // Kolonie (záběr se světem) přistane a vystaví ji guvernér —
+                    // simulace nese obsah svého světa, scéna podle něj vybere
+                    // atmosféru, oblaka, lávu i flóru sama.
+                    var (simulation, focusX, focusY) = StoreShots.Prepare(services.Galaxy, shot);
+                    var content = simulation.Content;
+                    int preset = shot.World == null ? content.WorldGen.DefaultPresetIndex : content.World.PresetIndex;
+                    var metadata = new SaveMetadata(shot.Seed, content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id,
+                        content.WorldGen.Presets[preset].Id, DateTime.UtcNow);
                     GameScene? scene = null;
                     yield return CaptureScenes.Enter(services, new GameLaunch(simulation, metadata, $"focení {shot.FileName}"), found => scene = found);
                     if (scene == null)
@@ -70,8 +75,11 @@ namespace CivDle.App
                     float tile = BuildingGeometry.TileSize;
                     scene.FocusForCapture(new System.Numerics.Vector2((focusX + 0.5f) * tile, (focusY + 0.5f) * tile), shot.Zoom);
 
+                    // Bez HUD = fotorežim jako F11: jemný tilt-shift a jen svět.
+                    scene.SetPhotoMode(!shot.Hud);
+
                     // Překryv má pod sebou město: panel se položí na rozehranou hru.
-                    if (services.UiContext is { } ui && PanelFor(shot.Subject, ui, simulation) is { } panel)
+                    if (shot.Hud && services.UiContext is { } ui && PanelFor(shot.Subject, ui, simulation) is { } panel)
                     {
                         ui.Screens.Push(panel);
                     }
@@ -83,7 +91,7 @@ namespace CivDle.App
 
                     scene.RenderTo(worldTarget);
                     var world = FrameImage.Read(worldTarget);
-                    var overlay = services.Ui != null ? FrameImage.Read(uiTarget) : null;
+                    var overlay = shot.Hud && services.Ui != null ? FrameImage.Read(uiTarget) : null;
                     var image = FrameImage.Compose(world, StoreShots.Width, StoreShots.Height, overlay, StoreShots.Height);
                     string path = Path.Combine(directory, shot.FileName + ".png");
                     try

@@ -8,6 +8,13 @@ zvlášť.
 
 ## 1. Zapnutí Workshopu
 
+> **Stav (3. 11. 2026, zveřejněno):** viditelnost *Zákazníci a vývojáři*,
+> název a popis anglicky a česky, reprezentující obrázek
+> `workshop-banner-948x203.jpg` (`tools/make_store_assets.py`, emblém bez
+> nápisu — jméno vypisuje Steam), obsah připravený k použití, přenos
+> **ISteamUGC zapnutý** (hra přes něj mody nahrává), odběr přímo ze seznamu.
+> Do „Všichni" chybí jen aspoň jedna veřejná položka — první mod z editoru.
+
 Steamworks → *Application → Workshop → Configuration*.
 
 | Položka | Hodnota | Proč |

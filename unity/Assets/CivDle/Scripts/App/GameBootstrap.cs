@@ -57,7 +57,7 @@ namespace CivDle.App
             if (commandLine.CapturePath is { } capture)
             {
                 RunTool(paths.ForTool("capture"), commandLine, (services, done) =>
-                    StoreCapture.Run(services, Path.GetFullPath(capture), commandLine.CaptureSecond, done));
+                    StoreCapture.Run(services, Path.GetFullPath(capture), StoreCapture.SetFor(commandLine), done));
                 return;
             }
 

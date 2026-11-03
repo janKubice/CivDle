@@ -121,6 +121,7 @@ namespace CivDle.World.Buildings
                 var child = new GameObject(_name);
                 child.transform.SetParent(_parent, worldPositionStays: false);
                 _renderer = child.AddComponent<SpriteRenderer>();
+                _renderer.sharedMaterial = Meshes.LitSprites.Material; // výchozí je v buildu neosvětlený
                 _renderer.sortingOrder = _order;
                 if (_sortingLayer != null)
                 {

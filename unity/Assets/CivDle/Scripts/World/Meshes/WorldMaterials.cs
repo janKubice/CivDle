@@ -9,12 +9,11 @@ namespace CivDle.World.Meshes
     /// Materiály pro sítě světa (silnice, porost, překryvy): výchozí sprite
     /// materiál 2D rendereru s texturou stránky atlasu.
     ///
-    /// <para>Proč výchozí sprite materiál a ne vlastní shader: sítě se pak
-    /// chovají jako <see cref="SpriteRenderer"/> — míchají stejně, ve F4 je
-    /// stejně nasvítí Global Light 2D, a v buildu nic nechybí (materiál
-    /// používá každý sprite, takže ho build vždycky obsahuje). Výchozí
-    /// materiál se zjistí z dočasného <see cref="SpriteRenderer"/>, ne podle
-    /// jména shaderu.</para>
+    /// <para>Proč sprite materiál a ne vlastní shader: sítě se pak chovají
+    /// jako <see cref="SpriteRenderer"/> — míchají stejně a stejně je nasvítí
+    /// Global Light 2D. Je to <see cref="LitSprites"/>, ne výchozí materiál
+    /// dočasného <see cref="SpriteRenderer"/>: ten byl v hotové hře
+    /// neosvětlený (proč, viz <see cref="LitSprites"/>).</para>
     /// </summary>
     public sealed class WorldMaterials : IDisposable
     {
@@ -26,7 +25,6 @@ namespace CivDle.World.Meshes
 
         private readonly Dictionary<Texture, Material> _byTexture = new Dictionary<Texture, Material>();
         private readonly Dictionary<Texture, Material> _additiveByTexture = new Dictionary<Texture, Material>();
-        private Material? _base;
         private Material? _additive;
         private Material? _multiply;
 
@@ -120,19 +118,6 @@ namespace CivDle.World.Meshes
             _multiply = null;
         }
 
-        private Material Base
-        {
-            get
-            {
-                if (_base == null)
-                {
-                    var probe = new GameObject("CivDle material probe") { hideFlags = HideFlags.HideAndDontSave };
-                    _base = probe.AddComponent<SpriteRenderer>().sharedMaterial;
-                    UnityObjects.Release(probe);
-                }
-
-                return _base;
-            }
-        }
+        private Material Base => LitSprites.Material;
     }
 }

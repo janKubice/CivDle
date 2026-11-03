@@ -56,9 +56,21 @@ class Asset:
     #: Oříznout plátno těsně na značku? (Pro volně použitelné logo — u kapslí
     #: rozměr diktuje Steam, tady ho diktuje sama grafika.)
     trim: bool = False
+    #: Jen emblém bez nápisu (výška = podíl výšky plátna). Tam, kde jméno
+    #: vypisuje Steam sám, by nápis byl dvakrát.
+    emblem_height: float = 0.0
     #: Kam soubor v Steamworks patří — jen pro výpis a README.
     note: str = ""
 
+
+#: Reprezentující obrázek Workshopu (Steamworks → Workshop). Steam do jeho
+#: pravé části vypisuje název a popis Workshopu, proto vlevo jen emblém (bez
+#: nápisu — jméno tam Steam napíše sám) a dál město. Steam ho chce jako JPG.
+#: Podklad je pás ze středu pozadí stránky (hero má po krajích nedopečený terén).
+WORKSHOP_BANNER = Asset(
+    "workshop-banner-948x203.jpg", (948, 203), "bg-page-1438x810",
+    emblem_height=0.78, logo_x=0.12, logo_y=0.50,
+    note="Workshop → Reprezentující obrázek (vpravo místo na název a popis)")
 
 ASSETS: tuple[Asset, ...] = (
     Asset("header-capsule-920x430.png", (920, 430), "bg-header-920x430",
@@ -86,6 +98,7 @@ ASSETS: tuple[Asset, ...] = (
           logo_width=1.0, stacked=True, trim=True, note="Značka na výšku, průhledná"),
     Asset("emblem-transparent-1024x1024.png", (1024, 1024), None,
           note="Samotný emblém bez nápisu, průhledný"),
+    WORKSHOP_BANNER,
 )
 
 
@@ -125,6 +138,7 @@ SECOND_ASSETS: tuple[Asset, ...] = (
           logo_width=1.0, stacked=True, trim=True, note="Značka na výšku, průhledná"),
     Asset("emblem-transparent-1024x1024.png", (1024, 1024), None,
           note="Samotný emblém bez nápisu, průhledný"),
+    WORKSHOP_BANNER,
 )
 
 
@@ -191,6 +205,15 @@ def build(asset: Asset, backdrops: Path) -> Image.Image:
                 f"chybí podklad {source} — spusť napřed hru s --capsules")
         canvas = cover(Image.open(source).convert("RGBA"), asset.size)
 
+    # Emblém nad podkladem, bez nápisu (Workshop): ztmavení ze strany emblému.
+    if asset.emblem_height > 0.0:
+        mark = emblem(int(asset.size[1] * asset.emblem_height))
+        canvas.alpha_composite(side_scrim(asset.size, asset.logo_x))
+        canvas.alpha_composite(mark, (
+            int(asset.size[0] * asset.logo_x - mark.width / 2),
+            int(asset.size[1] * asset.logo_y - mark.height / 2)))
+        return canvas
+
     # Emblém sám o sobě: ikona komunity a průhledný emblém.
     if asset.logo_width == 0.0 and asset.backdrop is None:
         mark = emblem(min(asset.size))
@@ -249,7 +272,11 @@ def main(argv: list[str]) -> int:
             raise AssertionError(f"{asset.name}: {image.size} != {asset.size}")
 
         path = output / asset.name
-        image.save(path)
+        if path.suffix.lower() in (".jpg", ".jpeg"):
+            # JPG nemá průhlednost; podklad je neprůhledný, takže se nic neztratí.
+            image.convert("RGB").save(path, quality=92)
+        else:
+            image.save(path)
         print(f"{path}  {image.width}×{image.height}  {asset.note}")
 
     # Ikona klienta jako .ico se všemi velikostmi, které Windows chce.

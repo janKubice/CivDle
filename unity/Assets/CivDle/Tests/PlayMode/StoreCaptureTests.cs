@@ -12,7 +12,8 @@ namespace CivDle.Tests.PlayMode
 {
     /// <summary>
     /// Focení do obchodu (F7, <c>--capture</c>) na krátké sadě: město z kulisy,
-    /// HUD a panel výzkumu nad ním, PNG v rozlišení obchodu. Kopie jdou do
+    /// HUD a panel výzkumu nad ním, kolonie Xena bez HUD (<c>--promo</c>), PNG
+    /// v rozlišení obchodu. Kopie jdou do
     /// <c>dist/unity/logs/capture-*.png</c> na kontrolu okem; plnou sadu
     /// natočí <c>--capture</c> v hotové hře.
     /// </summary>
@@ -33,6 +34,9 @@ namespace CivDle.Tests.PlayMode
                 new StoreShot("city", ShotSubject.City, Minutes: 2, Zoom: 3.2f, Seed: 20260728),
                 new StoreShot("tech", ShotSubject.Tech, Minutes: 1, Zoom: 3.0f, Seed: 991),
                 new StoreShot("night", ShotSubject.Night, Minutes: 2, Zoom: 3.2f, Seed: 20260728),
+
+                // Propagační záběr: kolonie jiného světa ve fotorežimu (bez HUD).
+                new StoreShot("xeno", ShotSubject.City, Minutes: 2, Zoom: 3.2f, Seed: 11, World: "xeno", Hud: false),
             };
 
             int code = -1;
