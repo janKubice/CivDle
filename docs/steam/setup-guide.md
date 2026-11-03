@@ -219,7 +219,8 @@ zamítnutí, na které narazíš:
     otestovat na dvou strojích a pak zrušit „Povolit cloud pouze pro vývojáře"
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
 [ ] Workshop zapnutý, testovací mod nahraný a stažený zpět
-[ ] Build na větvi default, spuštěný z čisté Windows instalace
+[~] Build na větvi default (plná 26350319, demo 26350342 — Unity port) — ještě
+    spustit z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
 [ ] Věkové hodnocení vyplněné
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
