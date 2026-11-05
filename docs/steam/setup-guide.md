@@ -209,7 +209,8 @@ zamítnutí, na které narazíš:
 ```
 [ ] App ID zaplacené, daňový formulář schválený
 [ ] Store stránka zveřejněná ≥ 14 dní před vydáním
-[ ] 5+ screenshotů z --capture, žádný s tutoriálem nebo chybovou hláškou
+[x] 14 screenshotů z --capture --promo (kategorie „ze hry“, vitrína achievementů „herní
+    nabídka“), staré z MonoGame smazané — zveřejněno 5. 11. 2026
 [ ] Trailer nahraný
 [ ] Všechny kapsle ve správných rozměrech
 [x] 100 achievementů naimportovaných (CSV + ikony, 5 jazyků) a PUBLIKOVANÝCH (31. 10. 2026)
@@ -219,8 +220,8 @@ zamítnutí, na které narazíš:
     otestovat na dvou strojích a pak zrušit „Povolit cloud pouze pro vývojáře"
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
 [~] Workshop zapnutý a zveřejněný (3. 11. 2026) — testovací mod nahrát a stáhnout zpět
-[~] Build na větvi default (plná 26350319, demo 26350342 — Unity port) — ještě
-    spustit z čisté Windows instalace
+[~] Build na větvi default (plná 26411005, demo 26411030 — Unity port s opravou
+    světla) — ještě spustit z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
 [ ] Věkové hodnocení vyplněné
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
