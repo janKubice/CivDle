@@ -4,7 +4,7 @@
     python tools/promo/sections.py [jazyk…] [--nahled]
 
 Výstup: promo/steam/description/<jazyk>/NN_<id>.gif (616 px — nejužší sloupec
-popisu na Steamu, do 2,2 MB) a .mp4 (1232 px, ostré, pro nahrání videa
+popisu na Steamu, do 2,2 MB, 3,5 s) a .mp4 (1232 px, ostré, pro nahrání videa
 v editoru popisu). --nahled uloží jen jeden obrázek všech nadpisů ve všech
 jazycích (kontrola písma a délky).
 
@@ -152,7 +152,7 @@ def render(lang: str, index: int, sid: str, source: Path, duration: float) -> No
     name = f"{index + 1:02d}_{sid}"
     fade = 0.3
     for kind, scale in (("mp4", 2), ("gif", 1)):
-        d = duration if kind == "mp4" else min(duration, 4.0)   # GIF je těžký: nejvýš 4 s ze středu
+        d = duration if kind == "mp4" else min(duration, 3.5)   # GIF je těžký: nejvýš 3,5 s ze středu
         s0 = (duration - d) * 0.5
         ov, (x0, y0) = overlay(TITLES[lang][index], scale)
         ov_path = TMP / f"{lang}_{name}_{scale}.png"
@@ -168,9 +168,12 @@ def render(lang: str, index: int, sid: str, source: Path, duration: float) -> No
                                      "-maxrate", "2400k", "-bufsize", "4800k", "-movflags", "+faststart", str(out)], check=True)
         else:
             out = OUT / lang / f"{name}.gif"
-            for fps, colors in ((12, 128), (10, 112), (10, 96), (8, 96), (8, 80)):
+            # Nejdřív s rozptylem (hladší přechody), pak bez něj: pixel art se bez
+            # rozptylu komprimuje mnohem líp a jeho plochy rozptyl stejně nepotřebují.
+            for fps, colors, dither in ((12, 128, "bayer:bayer_scale=4"), (10, 112, "bayer:bayer_scale=4"),
+                                        (10, 112, "none"), (10, 96, "none"), (8, 96, "none"), (8, 64, "none"), (6, 64, "none")):
                 graph = (base + f",fps={fps},split[a][b];[a]palettegen=max_colors={colors}:stats_mode=full[p];"
-                         "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle")
+                         f"[b][p]paletteuse=dither={dither}:diff_mode=rectangle")
                 subprocess.run(common + [graph, str(out)], check=True)
                 if out.stat().st_size < 2.2e6:
                     break
