@@ -56,7 +56,7 @@ public sealed class WeatherParticles
     /// <summary>Vzhled srážek podle druhu: velikost v pixelech obrazovky a barva při plné síle.</summary>
     public static (int Width, int Height, Rgba Color) Look(string particle) => particle switch
     {
-        "rain" => (1, 9, new Rgba(180, 205, 235) * 0.75f),
+        "rain" => (1, 14, new Rgba(180, 205, 235) * 0.5f),
         "snow" => (3, 3, Rgba.White * 0.85f),
         "sand" => (4, 2, new Rgba(214, 180, 120) * 0.7f),
         _ => (0, 0, Rgba.Transparent),
@@ -137,10 +137,14 @@ public sealed class WeatherParticles
 
         float toWorld = 1f / zoom;
         var tint = color * Strength;
+
+        // Kapka je měkká čárka (přechod paprsku: průhledné konce), ne plný
+        // obdélníček — ostré čárky na snímku vypadaly jako škrábance přes obraz.
+        string image = def.Particle == "rain" ? FxImages.BeamId : FxImages.PixelId;
         for (int i = 0; i < ActiveCount; i++)
         {
             sink.Sprite(
-                FxImages.PixelId,
+                image,
                 view.X + (int)_x[i] * toWorld, view.Y + (int)_y[i] * toWorld,
                 width * toWorld, height * toWorld, tint);
         }

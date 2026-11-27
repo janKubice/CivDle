@@ -25,9 +25,6 @@ public sealed class AmbientLifePainter
     /// <summary>Pod tímhle přiblížením přestane stoupat kouř (práh pohledu z výšky).</summary>
     public const float SmokeZoom = WorldLod.AggregateZoom;
 
-    /// <summary>Pod tímhle přiblížením zmizí chvění vzduchu (jemný efekt).</summary>
-    public const float HeatZoom = 0.75f;
-
     /// <summary>Pod tímhle přiblížením zmizí ptáci — vydrží stejně daleko jako kouř.</summary>
     public const float BirdZoom = WorldLod.AggregateZoom;
 
@@ -52,7 +49,6 @@ public sealed class AmbientLifePainter
     private const int TileSize = BuildingGeometry.TileSize;
 
     private static readonly Rgba Smoke = new(214, 210, 205);
-    private static readonly Rgba Steam = new(226, 232, 238);
     private static readonly Rgba Bird = new(46, 44, 52);
 
     private readonly GameContent _content;
@@ -133,7 +129,7 @@ public sealed class AmbientLifePainter
     {
         if (zoom >= DetailLevel.Scale(SmokeZoom))
         {
-            PaintChimneys(simulation, view, time, zoom >= DetailLevel.Scale(HeatZoom), group, sink);
+            PaintChimneys(simulation, view, time, group, sink);
         }
     }
 
@@ -152,7 +148,7 @@ public sealed class AmbientLifePainter
     /// <summary>Hejno v oku mřížky? (Deterministicky z polohy oka.)</summary>
     public static bool HasFlock(int cellX, int cellY) => Hash(cellX, cellY) % FlockChanceOutOf == 0;
 
-    private void PaintChimneys(Simulation simulation, RectI view, float time, bool withHeat, int group, IQuadSink sink)
+    private void PaintChimneys(Simulation simulation, RectI view, float time, int group, IQuadSink sink)
     {
         simulation.BuildingsIn(
             FloorDiv(view.Left, TileSize) - 2, FloorDiv(view.Top, TileSize) - 2,
@@ -192,11 +188,6 @@ public sealed class AmbientLifePainter
             {
                 case Stack.Works:
                     SmokeColumn(x + width / 2, y, Smoke, 1f, time, sink);
-                    if (withHeat)
-                    {
-                        HeatHaze(x, y, width, time, sink);
-                    }
-
                     break;
 
                 case Stack.Home:
@@ -209,7 +200,12 @@ public sealed class AmbientLifePainter
 
     /// <summary>
     /// Sloup kouře: obláčky rozprostřené po dráze — v každém okamžiku jeden
-    /// vystupuje a jiný se nahoře rozplývá, ze čtyř obdélníčků je spojitý pohyb.
+    /// vystupuje a jiný se nahoře rozplývá, ze čtyř obláčků je spojitý pohyb.
+    ///
+    /// <para>Obláček je měkká kulatá skvrna (<see cref="FxImages.MistId"/>), ne
+    /// obdélníček: čtverečky kouře působily na snímcích jako chyba kresby.
+    /// Chvění horkého vzduchu (svislé proužky nad provozem) ze stejného důvodu
+    /// vypadlo — na fotce z něj zbyly šedé čárky přes střechy.</para>
     /// </summary>
     private static void SmokeColumn(int stackX, int topY, Rgba color, float strength, float time, IQuadSink sink)
     {
@@ -220,28 +216,30 @@ public sealed class AmbientLifePainter
             float drift = AmbientWind.Drift(time, rise, phase + p);
 
             // Nahoře je kouř větší a průhlednější — tak se rozplývá.
-            int size = 2 + (int)(rise * 4f);
-            float alpha = strength * 0.42f * (1f - rise) * MathF.Min(1f, rise * 6f);
+            float size = PuffMinSize + rise * PuffGrowth;
+            float alpha = strength * PuffAlpha * (1f - rise) * MathF.Min(1f, rise * 6f);
             if (alpha <= 0.01f)
             {
                 continue;
             }
 
-            sink.Fill(new RectI(stackX + (int)drift - size / 2, topY - 2 - (int)(rise * SmokeRise), size, size), color * alpha);
+            float centerX = stackX + (int)drift;
+            float centerY = topY - 2 - (int)(rise * SmokeRise);
+            sink.Sprite(FxImages.MistId, centerX - size * 0.5f, centerY - size * 0.5f, size, size, color * alpha);
         }
     }
 
-    /// <summary>Chvění horkého vzduchu nad hutí — jde poznat koutkem oka, ne přečíst.</summary>
-    private static void HeatHaze(int x, int topY, int width, float time, IQuadSink sink)
-    {
-        for (int i = 0; i < 3; i++)
-        {
-            float phase = i * 2.1f + x * 0.05f;
-            int wobble = (int)MathF.Round(MathF.Sin(time * 2.6f + phase) * 2f);
-            int stripeX = x + 3 + i * Math.Max(3, (width - 6) / 3);
-            sink.Fill(new RectI(stripeX + wobble, topY - 8, 1, 8), Steam * 0.16f);
-        }
-    }
+    /// <summary>Průměr obláčku u komína (pixely světa).</summary>
+    private const float PuffMinSize = 4f;
+
+    /// <summary>O kolik obláček naroste, než se nahoře rozplyne.</summary>
+    private const float PuffGrowth = 9f;
+
+    /// <summary>
+    /// Krytí středu obláčku. Skvrna má měkký okraj (průměrné krytí je zlomek
+    /// středu), proto je silnější než dřívější obdélníček.
+    /// </summary>
+    private const float PuffAlpha = 0.62f;
 
     /// <summary>
     /// Ptáci nejsou entity: mřížka nad světem rozhodne, kde hejno je, a hejno

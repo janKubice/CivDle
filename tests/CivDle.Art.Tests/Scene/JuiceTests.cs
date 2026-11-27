@@ -384,25 +384,29 @@ public sealed class JuiceTests
 
         var whole = new RecordingSink();
         painter.PaintSmoke(sim, view, 2f, 1.3f, group: -1, whole);
-        var parts = new List<(RectI, Rgba)>();
+        var parts = new List<(string Id, float X, float Y, float Width, float Height, Rgba Tint, bool FlipX)>();
         for (int group = 0; group < AmbientLifePainter.SmokeGroups; group++)
         {
             var sink = new RecordingSink();
             painter.PaintSmoke(sim, view, 2f, 1.3f, group, sink);
-            Assert.NotEmpty(sink.Fills);
-            parts.AddRange(sink.Fills);
+            Assert.NotEmpty(sink.Sprites);
+            parts.AddRange(sink.Sprites);
         }
 
-        Assert.NotEmpty(whole.Fills);
-        Assert.Equal(whole.Fills.OrderBy(f => (f.Rect.X, f.Rect.Y, f.Rect.Width, f.Color.A)),
-            parts.OrderBy(f => (f.Item1.X, f.Item1.Y, f.Item1.Width, f.Item2.A)));
+        // Obláčky jsou měkké kulaté skvrny, ne obdélníčky.
+        Assert.NotEmpty(whole.Sprites);
+        Assert.Empty(whole.Fills);
+        Assert.All(whole.Sprites, puff => Assert.Equal(FxImages.MistId, puff.Id));
+        Assert.Equal(whole.Sprites.OrderBy(f => (f.X, f.Y, f.Width, f.Tint.A)),
+            parts.OrderBy(f => (f.X, f.Y, f.Width, f.Tint.A)));
 
-        // Celek = kouř + ptáci, jak ho kreslil MonoGame.
+        // Celek = kouř + ptáci.
         var all = new RecordingSink();
         painter.Paint(sim, view, 2f, 1.3f, all);
         var birds = new RecordingSink();
         painter.PaintBirds(view, 2f, 1.3f, birds);
-        Assert.Equal(whole.Fills.Count + birds.Fills.Count, all.Fills.Count);
+        Assert.Equal(whole.Sprites.Count + birds.Sprites.Count, all.Sprites.Count);
+        Assert.Equal(birds.Fills.Count, all.Fills.Count);
     }
 
     private static (GameContent Content, Localization Loc, Simulation Sim) World()

@@ -24,11 +24,16 @@ public sealed class UrbanGroundPainter
 
     private const int TileSize = 16;
     private const float FullCoverage = CellTiles * CellTiles * 0.3f;
-    private const float MaxAlpha = 0.9f;
+    /// <summary>
+    /// Nejvyšší krytí dlažby. Dřív 0,9: ve dne pak husté čtvrti stály
+    /// v šedém oparu a ze snímku nebylo poznat, jestli je mlha, nebo smog.
+    /// </summary>
+    private const float MaxAlpha = 0.6f;
     private const float MinAlpha = 0.04f;
     private const string BlobId = SoftShadowImage.Id;
 
-    private static readonly Rgba PavementColor = new(148, 144, 134);
+    /// <summary>Ušlapaná zem a dlažba — teplá hlína, ne šedý beton (ten by z výšky vypadal jako opar).</summary>
+    private static readonly Rgba PavementColor = new(152, 140, 118);
 
     private readonly GameContent _content;
     private readonly Dictionary<long, float> _density = new();

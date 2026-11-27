@@ -20,8 +20,9 @@ namespace CivDle.Art.Scene;
 /// značení. Most je dřevěná lávka v každé éře.</para>
 ///
 /// <para>Rozdíl proti MonoGame: kreslí se po čtverci dlaždic (chunk), ne
-/// přes seznam silnic ve výřezu. Kresba dlaždice nepřesahuje dlaždici, takže
-/// na pořadí nezáleží a výsledek je pixel po pixelu stejný.</para>
+/// přes seznam silnic ve výřezu. Kresba vozovky nepřesahuje dlaždici, takže
+/// na pořadí nezáleží. Přesahuje jen ošlapaná krajnice (měkká skvrna pod
+/// cestou) — ta se kreslí celá před vozovkou.</para>
 /// </summary>
 public sealed class RoadPainter
 {
@@ -70,7 +71,8 @@ public sealed class RoadPainter
         var surfaceDef = roads.SurfaceForEra(simulation.CurrentEraIndex);
         var kind = surfaceDef?.Kind ?? RoadSurfaceKind.Paved;
         var roadColor = (surfaceDef?.Color ?? roads.MapColor).ToRgba();
-        var curb = Shade(roadColor, 0.62f);   // obrubník: tmavší lem po stranách
+        var curb = Shade(roadColor, 0.74f);   // obrubník: tmavší lem po stranách (jemný — ostrá linka řezala do oka)
+        var shoulder = Rgba.Lerp(Shade(roadColor, 0.92f), TrodEarth, 0.5f) * ShoulderAlpha;
         var crown = Shade(roadColor, 1.22f);  // vyjetý střed vozovky
 
         // Značení patří k asfaltu. Bez povrchů v datech zůstává původní pravidlo
@@ -78,6 +80,23 @@ public sealed class RoadPainter
         bool markings = detailed && (surfaceDef is null
             ? simulation.CurrentEraIndex >= MarkingsEra
             : kind == RoadSurfaceKind.Paved);
+
+        // Ošlapaná krajnice: měkká skvrna pod každou dlaždicí cesty, kreslená
+        // celá napřed, ať žádná nepřekryje vozovku. Cesta pak do trávy přechází
+        // ušlapanou zemí, ne ostrou hranou.
+        if (detailed)
+        {
+            for (int tileY = minTileY; tileY < minTileY + tiles; tileY++)
+            {
+                for (int tileX = minTileX; tileX < minTileX + tiles; tileX++)
+                {
+                    if (simulation.HasRoadAt(tileX, tileY) && !simulation.IsBridge(tileX, tileY))
+                    {
+                        PaintShoulder(tileX, tileY, shoulder, sink);
+                    }
+                }
+            }
+        }
 
         for (int tileY = minTileY; tileY < minTileY + tiles; tileY++)
         {
@@ -91,6 +110,27 @@ public sealed class RoadPainter
                 PaintTile(simulation, tileX, tileY, detailed, markings, kind, roadColor, curb, crown, sink);
             }
         }
+    }
+
+    /// <summary>Průměr skvrny ošlapané krajnice (pixely světa).</summary>
+    private const float ShoulderSize = 34f;
+
+    /// <summary>
+    /// Krytí středu krajnice. Skvrna ubývá s druhou mocninou vzdálenosti, takže
+    /// u okraje vozovky je to zhruba třetina a o dlaždici dál nic — tráva
+    /// zůstane trávou, jen hrana cesty se rozpije.
+    /// </summary>
+    private const float ShoulderAlpha = 0.75f;
+
+    /// <summary>Barva ušlapané hlíny, do které se krajnice táhne (ať není jen tmavší vozovkou).</summary>
+    private static readonly Rgba TrodEarth = new(118, 102, 78);
+
+    /// <summary>Ošlapaná zem kolem jedné dlaždice cesty (přesahuje do sousedních).</summary>
+    private static void PaintShoulder(int tileX, int tileY, Rgba color, IQuadSink sink)
+    {
+        float centerX = tileX * TileSize + TileSize * 0.5f;
+        float centerY = tileY * TileSize + TileSize * 0.5f;
+        sink.Sprite(FxImages.MistId, centerX - ShoulderSize * 0.5f, centerY - ShoulderSize * 0.5f, ShoulderSize, ShoulderSize, color);
     }
 
     /// <summary>

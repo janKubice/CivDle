@@ -27,6 +27,18 @@ public sealed class NetworkGroundPainter
     public const int MaxCells = 40_000;
 
     private const int TileSize = BuildingGeometry.TileSize;
+
+    /// <summary>Průměr skvrny vlhké země (× dlaždice) — přesah, aby se sousedé slili.</summary>
+    private const float WashSpread = 2.4f;
+
+    /// <summary>Krytí středu skvrny vlhké země (průměr přes dlaždici je asi pětina).</summary>
+    private const float WashAlpha = 0.22f;
+
+    /// <summary>Průměr skvrny nádechu z dálky (× buňka sítě).</summary>
+    private const float HazeSpread = 1.7f;
+
+    /// <summary>Krytí středu skvrny nádechu z dálky.</summary>
+    private const float HazeAlpha = 0.75f;
     private const int CellSize = NetworkSystem.CellSize;
 
     private readonly GameContent _content;
@@ -151,7 +163,10 @@ public sealed class NetworkGroundPainter
                 int py = tileY * TileSize;
 
                 // Nádech: vlhká zem pod trsy, slabý — zpevněná zem pod ním zůstane čitelná.
-                sink.Fill(new RectI(px, py, TileSize, TileSize), color * (0.16f * wet));
+                // Měkká skvrna přes okraj dlaždice, ne čtverec: sousední skvrny se
+                // slijí a hranice vlhké země nejde po mřížce.
+                const float wash = TileSize * WashSpread;
+                sink.Sprite(FxImages.MistId, px + TileSize * 0.5f - wash * 0.5f, py + TileSize * 0.5f - wash * 0.5f, wash, wash, color * (WashAlpha * wet));
 
                 uint h = Hash(tileX, tileY);
                 if ((h & 0xFFFF) / 65535f > wet * (float)ground.Density)
@@ -183,7 +198,10 @@ public sealed class NetworkGroundPainter
                 float wet = _wet[cy * cellsX + cx];
                 if (wet > 0f)
                 {
-                    sink.Fill(new RectI((fromCellX + cx) * cellPixels, (fromCellY + cy) * cellPixels, cellPixels, cellPixels), color * (0.28f * wet));
+                    float spread = cellPixels * HazeSpread;
+                    float left = (fromCellX + cx + 0.5f) * cellPixels - spread * 0.5f;
+                    float top = (fromCellY + cy + 0.5f) * cellPixels - spread * 0.5f;
+                    sink.Sprite(FxImages.MistId, left, top, spread, spread, color * (HazeAlpha * wet));
                 }
             }
         }

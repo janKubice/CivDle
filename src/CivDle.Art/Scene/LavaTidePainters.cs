@@ -55,8 +55,15 @@ public sealed class LavaPainter
             for (int i = 1; i <= front && i < path.Count; i++)
             {
                 int x = TileKey.X(path[i]);
+                Blob(x, TileKey.Y(path[i]), LavaCrust, CrustSpread, sink);
+            }
+
+            for (int i = 1; i <= front && i < path.Count; i++)
+            {
+                int x = TileKey.X(path[i]);
                 int y = TileKey.Y(path[i]);
-                sink.Fill(new RectI(x * TileSize, y * TileSize, TileSize, TileSize), i >= front - 1 ? LavaHot : Lava);
+                float flow = 0.85f + 0.15f * MathF.Sin(time * 3f - i * 0.7f);
+                Blob(x, y, (i >= front - 1 ? LavaHot : Lava) * flow, CoreSpread, sink);
                 Sparks(x, y, 1f, time, sink);
             }
         }
@@ -122,9 +129,108 @@ public sealed class LavaPainter
         {
             int x = TileKey.X(path[i]);
             int y = TileKey.Y(path[i]);
-            sink.Fill(new RectI(x * TileSize, y * TileSize, TileSize, TileSize), Lava * (0.45f * heat));
+            Blob(x, y, Lava * (0.55f * heat), CoreSpread, sink);
             Sparks(x, y, heat, time, sink);
         }
+    }
+
+    /// <summary>
+    /// Svit lávy pro aditivní vrstvu (nad nocí): kruh teplého světla nad každou
+    /// dlaždicí řeky, průduchu a chladnoucí dráhy. Láva je zdroj světla — ve
+    /// vrstvě osvětlené dnem by ji noc ztmavila do rudých čtverečků.
+    /// </summary>
+    public void PaintGlow(Simulation simulation, RectI view, float time, IQuadSink sink)
+    {
+        if (_vent < 0)
+        {
+            return;
+        }
+
+        var (path, front) = simulation.ActiveLava;
+        for (int i = 1; i <= front && i < path.Count; i += 1)
+        {
+            float flicker = 0.85f + 0.15f * MathF.Sin(time * 2.3f + i * 1.3f);
+            int x = TileKey.X(path[i]);
+            int y = TileKey.Y(path[i]);
+            Glow(x, y, GlowStrength * flicker, sink);
+
+            // Žhavé jádro: úzký jasný pruh středem řeky — z něj je vidět, kudy láva teče.
+            float size = TileSize * CoreGlowSpread;
+            float center = TileSize * 0.5f;
+            float hot = CoreGlowStrength * flicker;
+            var light = new Rgba((int)(LavaHot.R * hot), (int)(LavaHot.G * hot), (int)(LavaHot.B * hot), 255);
+            sink.Sprite(FxImages.LightId, x * TileSize + center - size * 0.5f, y * TileSize + center - size * 0.5f, size, size, light);
+        }
+
+        var (cooling, cooledAt) = simulation.CoolingLava;
+        double age = simulation.TickCount / Simulation.TicksPerSecond - cooledAt;
+        if (cooling.Count > 0 && age >= 0 && age <= CoolSeconds)
+        {
+            float heat = 1f - (float)(age / CoolSeconds);
+            for (int i = 1; i < cooling.Count; i++)
+            {
+                Glow(TileKey.X(cooling[i]), TileKey.Y(cooling[i]), GlowStrength * 0.5f * heat, sink);
+            }
+        }
+
+        int fromX = FloorDiv(view.Left, TileSize);
+        int fromY = FloorDiv(view.Top, TileSize);
+        int toX = -FloorDiv(-view.Right, TileSize);
+        int toY = -FloorDiv(-view.Bottom, TileSize);
+        if ((long)(toX - fromX + 1) * (toY - fromY + 1) > VentScanBudget)
+        {
+            return;
+        }
+
+        for (int y = fromY; y <= toY; y++)
+        {
+            for (int x = fromX; x <= toX; x++)
+            {
+                if (simulation.BiomeAt(x, y) == _vent)
+                {
+                    float pulse = 0.6f + 0.4f * MathF.Sin(time * 2.1f + (x * 7 + y * 13) * 0.3f);
+                    Glow(x, y, GlowStrength * 0.6f * pulse, sink);
+                }
+            }
+        }
+    }
+
+    /// <summary>Kůra lávové řeky: tmavší rudá skvrna širší než žhavé jádro.</summary>
+    private static readonly Rgba LavaCrust = new(150, 38, 18);
+
+    /// <summary>Průměr skvrny kůry (× dlaždice) — sousední se slijí v řeku bez schodů.</summary>
+    private const float CrustSpread = 2.1f;
+
+    /// <summary>Průměr žhavého jádra (× dlaždice).</summary>
+    private const float CoreSpread = 1.5f;
+
+    /// <summary>Průměr kruhu svitu nad dlaždicí lávy (× dlaždice).</summary>
+    private const float GlowSpread = 3.2f;
+
+    /// <summary>Jas svitu lávy (podíl barvy, gama).</summary>
+    private const float GlowStrength = 0.36f;
+
+    /// <summary>Průměr žhavého jádra svitu (× dlaždice).</summary>
+    private const float CoreGlowSpread = 1.4f;
+
+    /// <summary>Jas žhavého jádra (podíl barvy žhavé lávy).</summary>
+    private const float CoreGlowStrength = 0.5f;
+
+    /// <summary>Měkká skvrna se středem v dlaždici.</summary>
+    private static void Blob(int x, int y, Rgba color, float spread, IQuadSink sink)
+    {
+        float size = TileSize * spread;
+        float center = TileSize * 0.5f;
+        sink.Sprite(FxImages.MistId, x * TileSize + center - size * 0.5f, y * TileSize + center - size * 0.5f, size, size, color);
+    }
+
+    /// <summary>Kruh světla nad dlaždicí (aditivní: plné krytí, jas ve složkách).</summary>
+    private static void Glow(int x, int y, float strength, IQuadSink sink)
+    {
+        float size = TileSize * GlowSpread;
+        float center = TileSize * 0.5f;
+        var light = new Rgba((int)(Lava.R * strength), (int)(Lava.G * strength), (int)(Lava.B * strength), 255);
+        sink.Sprite(FxImages.LightId, x * TileSize + center - size * 0.5f, y * TileSize + center - size * 0.5f, size, size, light);
     }
 
     private static void Sparks(int x, int y, float strength, float time, IQuadSink sink)

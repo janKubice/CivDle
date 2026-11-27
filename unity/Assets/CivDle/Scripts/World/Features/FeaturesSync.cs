@@ -50,6 +50,9 @@ namespace CivDle.World.Features
         /// <summary>Řazení lávy ve vrstvě země (nad stezkami, 25).</summary>
         public const int LavaOrder = 26;
 
+        /// <summary>Svit lávy ve vrstvě světel (nad okny a lampami, aditivně).</summary>
+        public const int LavaGlowOrder = 5;
+
         /// <summary>Řazení obrany ve vrstvě vzduchu — útočníci chodí po zemi jako lidé (12).</summary>
         public const int FrontierOrder = 13;
 
@@ -77,6 +80,7 @@ namespace CivDle.World.Features
         private readonly ImmediateLayer _floraLayer;
         private readonly ImmediateLayer _tideLayer;
         private readonly ImmediateLayer _lavaLayer;
+        private readonly ImmediateLayer _lavaGlowLayer;
         private readonly ImmediateLayer _frontierLayer;
         private readonly bool _hasNetworkGround;
         private readonly bool _hasLogSprite;
@@ -102,6 +106,9 @@ namespace CivDle.World.Features
             _floraLayer = new ImmediateLayer("Flora", parent, SortingLayers.Ground, FloraOrder, batch, materials);
             _tideLayer = new ImmediateLayer("Tide", parent, SortingLayers.Ground, TideOrder, batch, materials);
             _lavaLayer = new ImmediateLayer("Lava", parent, SortingLayers.Ground, LavaOrder, batch, materials);
+
+            // Svit lávy je světlo, ne povrch: aditivně nad nocí jako okna (noc by ho ztmavila).
+            _lavaGlowLayer = new ImmediateLayer("Lava glow", parent, SortingLayers.Lights, LavaGlowOrder, batch, materials, additive: true);
             _frontierLayer = new ImmediateLayer("Frontier", parent, SortingLayers.Air, FrontierOrder, batch, materials);
             _groundLayer = new ImmediateLayer("Network ground", parent, SortingLayers.Ground, NetworkGroundOrder, batch, materials);
             _raftLayer = new ImmediateLayer("Rafts", parent, SortingLayers.Roads, RaftOrder, batch, materials);
@@ -159,6 +166,12 @@ namespace CivDle.World.Features
             }
 
             Finish(_lavaLayer, _lava.HasAny);
+            if (_lava.HasAny)
+            {
+                _lava.PaintGlow(simulation, view, _time, _lavaGlowLayer.Begin(center));
+            }
+
+            Finish(_lavaGlowLayer, _lava.HasAny);
             bool frontier = simulation.FrontierDefense;
             if (frontier)
             {
@@ -245,6 +258,7 @@ namespace CivDle.World.Features
             _floraLayer.Dispose();
             _tideLayer.Dispose();
             _lavaLayer.Dispose();
+            _lavaGlowLayer.Dispose();
             _frontierLayer.Dispose();
             _raftLayer.Dispose();
             _ufoLayer.Dispose();
