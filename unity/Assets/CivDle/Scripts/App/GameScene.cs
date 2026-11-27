@@ -352,6 +352,13 @@ namespace CivDle.App
                 _hud?.CollectPanels(labels.Blocked); // jména nepůjdou pod panely HUD
             }
 
+            if (_world != null)
+            {
+                // Ve fotorežimu patří na snímek svět, ne tma nad neprozkoumaným
+                // (WorldOverlays.FogOfWar to slibovalo, ale nic ji nevypínalo).
+                _world.OverlayState.FogOfWar = !PhotoMode;
+            }
+
             _world?.Present(simulation, camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
             _lighting?.Present(simulation, simulation.Content, simulation.TimeOfDay01);
 
