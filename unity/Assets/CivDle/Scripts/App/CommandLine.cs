@@ -17,9 +17,10 @@ namespace CivDle.App
     /// <item><description><c>--new-game [seed]</c> — rovnou novou hru.</description></item>
     /// <item><description><c>--shot soubor [--shot-frames N]</c> — po N snímcích
     /// (výchozí 90) vyfotí obrazovku do PNG a skončí; vizuální kontrola převodu.</description></item>
-    /// <item><description><c>--capture složka [--druha | --promo]</c> — vypěstuje
+    /// <item><description><c>--capture složka [--druha | --promo | --look]</c> — vypěstuje
     /// města, nafotí sadu snímků do obchodu (druhou sadu s <c>--druha</c>,
-    /// propagační se světy galaxie s <c>--promo</c>) a skončí.</description></item>
+    /// propagační se světy galaxie s <c>--promo</c>, kontrolní sadu vzhledu
+    /// s <c>--look</c>) a skončí.</description></item>
     /// <item><description><c>--capsules složka [--druha]</c> — podklady pro kapsle
     /// obchodu v rozměrech Steamu a skončí.</description></item>
     /// <item><description><c>--smoke [zpráva]</c> — projede nástroje, odbočky,
@@ -28,13 +29,19 @@ namespace CivDle.App
     /// oddálení a tik simulace nad velkým městem a skončí.</description></item>
     /// <item><description><c>--trailer složka [--nahled]</c> — záběry do traileru
     /// jako sekvence PNG (náhled v polovičním rozlišení) a skončí.</description></item>
+    /// <item><description><c>--cinematic složka [--nahled] [--zabery a,b]</c> — filmové
+    /// záběry traileru (velká města a světy galaxie, časosběr dne) jako sekvence
+    /// PNG; střih a hudbu k nim dělá <c>tools/promo/trailer.py</c>.</description></item>
     /// </list>
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, bool capturePromo, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport, string? trailerPath, bool trailerPreview)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, bool capturePromo, bool captureLook, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport, string? trailerPath, bool trailerPreview, string? cinematicPath, string? cinematicShots)
         {
+            CinematicPath = cinematicPath;
+            CinematicShots = cinematicShots;
             CapturePromo = capturePromo;
+            CaptureLook = captureLook;
             TrailerPath = trailerPath;
             TrailerPreview = trailerPreview;
             Smoke = smoke;
@@ -83,6 +90,12 @@ namespace CivDle.App
         /// <summary>Náhled traileru (<c>--nahled</c>): poloviční rozlišení, každý druhý snímek.</summary>
         public bool TrailerPreview { get; }
 
+        /// <summary>Kam natočit filmové záběry (<c>--cinematic</c>); null = běžná hra.</summary>
+        public string? CinematicPath { get; }
+
+        /// <summary>Jen vybrané filmové záběry (<c>--zabery a,b</c>); null = všechny.</summary>
+        public string? CinematicShots { get; }
+
         /// <summary>Průjezd hrou v playeru (<c>--smoke</c>).</summary>
         public bool Smoke { get; }
 
@@ -104,8 +117,11 @@ namespace CivDle.App
         /// <summary>Propagační sada (<c>--promo</c>): Domovina a všech šest světů galaxie, většinou bez HUD.</summary>
         public bool CapturePromo { get; }
 
+        /// <summary>Kontrolní sada vzhledu (<c>--look</c>): šest záběrů z propagační sady na porovnání před a po.</summary>
+        public bool CaptureLook { get; }
+
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf || TrailerPath != null;
+        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf || TrailerPath != null || CinematicPath != null;
 
         public static CommandLine Parse(string[] args)
         {
@@ -121,10 +137,11 @@ namespace CivDle.App
                 : 90;
             return new CommandLine(
                 smokeBoot, ValueAfter(args, "--smoke-report"), ValueAfter(args, "--load"), newGame, seed,
-                ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0, Array.IndexOf(args, "--promo") >= 0, ValueAfter(args, "--capsules"),
+                ValueAfter(args, "--shot"), frames, ValueAfter(args, "--capture"), Array.IndexOf(args, "--druha") >= 0, Array.IndexOf(args, "--promo") >= 0, Array.IndexOf(args, "--look") >= 0, ValueAfter(args, "--capsules"),
                 Array.IndexOf(args, "--smoke") >= 0, ValueAfter(args, "--smoke"),
                 Array.IndexOf(args, "--perf") >= 0, ValueAfter(args, "--perf"),
-                ValueAfter(args, "--trailer"), Array.IndexOf(args, "--nahled") >= 0);
+                ValueAfter(args, "--trailer"), Array.IndexOf(args, "--nahled") >= 0,
+                ValueAfter(args, "--cinematic"), ValueAfter(args, "--zabery"));
         }
 
         private static string? ValueAfter(string[] args, string flag)

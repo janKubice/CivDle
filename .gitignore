@@ -10,3 +10,11 @@ dist/
 
 ## Runtime výstupy
 crash.log
+
+## Propagační média (vyrábí je tools/promo, viz promo/README.md)
+promo/raw/
+promo/porovnani/
+promo/video/
+promo/steam/
+promo/screenshots/
+tools/__pycache__/

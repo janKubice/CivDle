@@ -81,6 +81,17 @@ public static class StoreShots
         new StoreShot("14-achievements", ShotSubject.Achievements, Minutes: 12, Zoom: 3.2f, Seed: 20260728),
     };
 
+    /// <summary>
+    /// Kontrolní sada vzhledu (<c>--look</c>): šest záběrů z <see cref="Promo"/>,
+    /// na kterých je poznat každá změna vizuálu — den, noc, voda, poušť, láva
+    /// a světélkující Xeno. Stejné scény jako propagační sada, takže snímky
+    /// před a po změně jdou dát vedle sebe.
+    /// </summary>
+    public static IReadOnlyList<StoreShot> Look { get; } = Promo
+        .Where(shot => shot.FileName is "01-city-golden-hour" or "02-city-night" or "03-coast"
+            or "05-dune" or "08-forge-eruption" or "10-xeno-night")
+        .ToArray();
+
     /// <summary>Rozměr snímku do obchodu (Steam chce aspoň 1920×1080, 16:9).</summary>
     public const int Width = 1920;
 
@@ -156,18 +167,20 @@ public static class StoreShots
 
         switch (shot.Subject)
         {
+            // Noc za jasna: déšť přes rozsvícené město je na fotce jen šum.
             case ShotSubject.Night:
             case ShotSubject.NightScale:
-                CityFixture.TickUntilTimeOfDay(sim, from: 0.90, to: 0.98);
+                CityFixture.TickUntilPostcardMoment(sim, content, from: 0.90, to: 0.98);
                 break;
 
             case ShotSubject.DeepNight:
-                CityFixture.TickUntilTimeOfDay(sim, from: 0.97, to: 0.05);
+                CityFixture.TickUntilPostcardMoment(sim, content, from: 0.97, to: 0.05);
                 break;
 
             case ShotSubject.WinterNight:
+                // Za jasna: ve vánici by z polární noci zbyl modrý opar.
                 CityFixture.TickUntilSeason(sim, "winter");
-                CityFixture.TickUntilTimeOfDay(sim, from: 0.97, to: 0.05);
+                CityFixture.TickUntilPostcardMoment(sim, content, from: 0.97, to: 0.05);
                 break;
 
             case ShotSubject.Eruption:

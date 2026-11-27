@@ -427,7 +427,7 @@ public static class CityFixture
     }
 
     /// <summary>
-    /// Odtiká na okamžik, kdy je zároveň poledne a jasno.
+    /// Odtiká na okamžik, kdy je zároveň daná denní doba (poledne, podvečer, noc) a jasno.
     ///
     /// <para>Obojí zvlášť nestačí: počasí i denní čas jsou funkce tiku, takže
     /// dotočením na poledne se rozprší a dotočením na jasno je zase noc. Musí se

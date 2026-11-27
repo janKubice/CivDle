@@ -36,7 +36,8 @@ namespace CivDle.App
 
         /// <summary>Sada podle přepínačů: <c>--promo</c>, <c>--druha</c>, jinak základní.</summary>
         public static IReadOnlyList<StoreShot> SetFor(CommandLine commandLine) =>
-            commandLine.CapturePromo ? StoreShots.Promo
+            commandLine.CaptureLook ? StoreShots.Look
+            : commandLine.CapturePromo ? StoreShots.Promo
             : commandLine.CaptureSecond ? StoreShots.Second
             : StoreShots.Default;
 

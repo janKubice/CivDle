@@ -69,6 +69,13 @@ namespace CivDle.App
                 return;
             }
 
+            if (commandLine.CinematicPath is { } cinematic)
+            {
+                RunTool(paths.ForTool("cinematic"), commandLine, (services, done) =>
+                    CinematicRun.Run(services, Path.GetFullPath(cinematic), commandLine.TrailerPreview, commandLine.CinematicShots, done));
+                return;
+            }
+
             if (commandLine.Smoke)
             {
                 RunTool(paths.ForTool("smoke"), commandLine, (services, done) =>
