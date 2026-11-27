@@ -259,6 +259,7 @@ namespace CivDle.Editor
         public static readonly string[] AlwaysIncludedShaders =
         {
             World.Meshes.WorldMaterials.AdditiveShader, World.Meshes.WorldMaterials.MultiplyShader, World.Meshes.LitSprites.ShaderName,
+            World.Meshes.LitSprites.TerrainShaderName,
         };
 
         private static void EnsureAlwaysIncludedShaders()

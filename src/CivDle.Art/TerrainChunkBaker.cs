@@ -25,11 +25,26 @@ public sealed class TerrainChunkBaker
     public const int ChunkTiles = 32;
 
     /// <summary>
+    /// Strana textury z <see cref="BakePadded"/>: chunk a k němu prstenec
+    /// sousedních dlaždic. Shader terénu se při kreslení dívá na sousedy
+    /// (organické hranice), takže je musí mít v textuře i na švu chunků.
+    /// </summary>
+    public const int PaddedChunkTiles = ChunkTiles + 2;
+
+    /// <summary>
+    /// Alfa vodní dlaždice v <see cref="BakePadded"/>. Shader terénu podle ní
+    /// pozná vodu: hladinu (hloubkový gradient) vyhladí, souš a pobřeží kreslí
+    /// organicky. Alfu dál nepoužívá — kreslí neprůhledně.
+    /// </summary>
+    public const byte WaterAlpha = 254;
+
+    /// <summary>
     /// O kolik dlaždic za okraj chunku se sahá. Vzhled dlaždice závisí na okolí
     /// (hranice biomu, pěna u břehu, hloubka vody); bez přesahu by u švu mezi
-    /// chunky byla vidět mřížka chunků.
+    /// chunky byla vidět mřížka chunků. O jednu víc než okno vody — kvůli
+    /// prstenci v <see cref="BakePadded"/>.
     /// </summary>
-    private const int BakePad = TerrainPainter.WaterWindowRadius;
+    private const int BakePad = TerrainPainter.WaterWindowRadius + 1;
 
     private const int PaddedTiles = ChunkTiles + 2 * BakePad;
 
@@ -74,17 +89,56 @@ public sealed class TerrainChunkBaker
             throw new ArgumentException($"Chunk má {ChunkTiles * ChunkTiles} pixelů.", nameof(output));
         }
 
+        BakeTiles(terrain, overrides, chunkX, chunkY, season, output, ring: 0, markWater: false);
+    }
+
+    /// <summary>
+    /// Totéž co <see cref="Bake"/>, jen s prstencem jedné sousední dlaždice
+    /// kolem: <paramref name="output"/> má <see cref="PaddedChunkTiles"/>²
+    /// pixelů a chunk sám leží v jeho středu (od pixelu 1, 1).
+    /// </summary>
+    public void BakePadded(
+        ITerrain terrain,
+        IReadOnlyDictionary<long, byte>? overrides,
+        int chunkX,
+        int chunkY,
+        SeasonGround season,
+        Rgba[] output)
+    {
+        if (output.Length != PaddedChunkTiles * PaddedChunkTiles)
+        {
+            throw new ArgumentException($"Chunk s prstencem má {PaddedChunkTiles * PaddedChunkTiles} pixelů.", nameof(output));
+        }
+
+        BakeTiles(terrain, overrides, chunkX, chunkY, season, output, ring: 1, markWater: true);
+    }
+
+    /// <summary>Upeče dlaždice chunku a <paramref name="ring"/> dlaždic kolem něj.</summary>
+    /// <param name="markWater">Vodní dlaždice dostanou alfu <see cref="WaterAlpha"/> (pro shader terénu).</param>
+    private void BakeTiles(
+        ITerrain terrain,
+        IReadOnlyDictionary<long, byte>? overrides,
+        int chunkX,
+        int chunkY,
+        SeasonGround season,
+        Rgba[] output,
+        int ring,
+        bool markWater)
+    {
         int baseX = chunkX * ChunkTiles;
         int baseY = chunkY * ChunkTiles;
+        int side = ChunkTiles + 2 * ring;
 
         // Nejdřív celé okolí i s přesahem: sáhnout na terén jednou za dlaždici
         // je levnější než pro každou dlaždici znovu na devět sousedů.
         SampleWithPadding(terrain, overrides, baseX, baseY);
 
-        for (int ty = 0; ty < ChunkTiles; ty++)
+        for (int oy = 0; oy < side; oy++)
         {
-            for (int tx = 0; tx < ChunkTiles; tx++)
+            for (int ox = 0; ox < side; ox++)
             {
+                int tx = ox - ring;
+                int ty = oy - ring;
                 int px = tx + BakePad;
                 int py = ty + BakePad;
                 for (int dy = -1; dy <= 1; dy++)
@@ -95,9 +149,15 @@ public sealed class TerrainChunkBaker
                     }
                 }
 
-                output[ty * ChunkTiles + tx] = _painter.Tile(
+                var color = _painter.Tile(
                     baseX + tx, baseY + ty, _ring, CountWater(px, py),
                     SlopeShade(px, py), Steepness(px, py), season);
+                if (markWater && _biomes[_ring[4]].IsWater)
+                {
+                    color = new Rgba(color, (int)WaterAlpha);
+                }
+
+                output[oy * side + ox] = color;
             }
         }
     }
@@ -145,11 +205,12 @@ public sealed class TerrainChunkBaker
     /// <summary>Kolik vody je v okně kolem dlaždice — z toho hloubka (zátoka mělká, moře tmavé).</summary>
     private int CountWater(int px, int py)
     {
+        const int radius = TerrainPainter.WaterWindowRadius;
         int count = 0;
-        for (int dy = -BakePad; dy <= BakePad; dy++)
+        for (int dy = -radius; dy <= radius; dy++)
         {
             int row = (py + dy) * PaddedTiles;
-            for (int dx = -BakePad; dx <= BakePad; dx++)
+            for (int dx = -radius; dx <= radius; dx++)
             {
                 if (_biomes[_biomeScratch[row + px + dx]].IsWater)
                 {

@@ -26,7 +26,33 @@ namespace CivDle.World.Meshes
         /// <summary>Jméno shaderu (URP, Shaders/2D/Sprite-Lit-Default.shader).</summary>
         public const string ShaderName = "Universal Render Pipeline/2D/Sprite-Lit-Default";
 
+        /// <summary>
+        /// Shader terénu (Assets/CivDle/Shaders/TerrainLit.shader): totéž světlo,
+        /// ale dlaždice se kreslí s organickými hranicemi místo ostrých čtverců.
+        /// </summary>
+        public const string TerrainShaderName = "CivDle/TerrainLit";
+
         private static Material? _material;
+        private static Material? _terrain;
+
+        /// <summary>
+        /// Sdílený materiál chunků terénu. Chce texturu s prstencem sousedních
+        /// dlaždic (<c>TerrainChunkBaker.BakePadded</c>).
+        /// </summary>
+        public static Material Terrain
+        {
+            get
+            {
+                if (_terrain == null)
+                {
+                    var shader = Shader.Find(TerrainShaderName)
+                        ?? throw new InvalidOperationException($"Chybí shader {TerrainShaderName} — spusť CivDle ▸ Nastavit projekt.");
+                    _terrain = new Material(shader) { name = "CivDle terrain", hideFlags = HideFlags.DontSave };
+                }
+
+                return _terrain;
+            }
+        }
 
         /// <summary>Sdílený osvětlený materiál (založí se při prvním použití).</summary>
         public static Material Material

@@ -40,11 +40,14 @@ namespace CivDle.World.Terrain
 
         private const int Size = TerrainChunkBaker.ChunkTiles;
 
+        /// <summary>Strana textury: chunk a prstenec sousedů, na které se dívá shader terénu.</summary>
+        private const int TextureSize = TerrainChunkBaker.PaddedChunkTiles;
+
         private readonly TerrainChunkBaker _baker;
         private readonly Transform _root;
         private readonly string _sortingLayer;
-        private readonly Rgba[] _pixels = new Rgba[Size * Size];
-        private readonly Color32[] _scratch = new Color32[Size * Size];
+        private readonly Rgba[] _pixels = new Rgba[TextureSize * TextureSize];
+        private readonly Color32[] _scratch = new Color32[TextureSize * TextureSize];
         private readonly Dictionary<long, Chunk> _chunks = new Dictionary<long, Chunk>();
         private readonly Stack<Chunk> _pool = new Stack<Chunk>();
         private readonly List<Chunk> _dirtyVisible = new List<Chunk>();
@@ -168,8 +171,8 @@ namespace CivDle.World.Terrain
 
         private void Bake(Chunk chunk, ITerrain terrain, IReadOnlyDictionary<long, byte>? overrides)
         {
-            _baker.Bake(terrain, overrides, chunk.X, chunk.Y, _season, _pixels);
-            RuntimeTextures.Upload(chunk.Texture, _pixels, Size, Size, _scratch);
+            _baker.BakePadded(terrain, overrides, chunk.X, chunk.Y, _season, _pixels);
+            RuntimeTextures.Upload(chunk.Texture, _pixels, TextureSize, TextureSize, _scratch);
             chunk.Dirty = false;
             BakeCount++;
         }
@@ -233,18 +236,20 @@ namespace CivDle.World.Terrain
 
             public static Chunk Create(Transform root, string sortingLayer)
             {
-                var texture = RuntimeTextures.Create(Size, Size, "TerrainChunk");
+                var texture = RuntimeTextures.Create(TextureSize, TextureSize, "TerrainChunk");
 
-                // Pivot vlevo nahoře: chunk se staví na levý horní roh své první dlaždice.
+                // Pivot vlevo nahoře: chunk se staví na levý horní roh své první
+                // dlaždice. Sprite ukazuje jen vnitřek textury — prstenec kolem je
+                // pro shader (zvlněné hranice sahají k sousedům i přes šev chunku).
                 var sprite = Sprite.Create(
-                    texture, new Rect(0, 0, Size, Size), new Vector2(0f, 1f), pixelsPerUnit: 1f,
+                    texture, new Rect(1, 1, Size, Size), new Vector2(0f, 1f), pixelsPerUnit: 1f,
                     extrude: 0, SpriteMeshType.FullRect);
                 sprite.name = "TerrainChunk";
 
                 var gameObject = new GameObject("TerrainChunk");
                 gameObject.transform.SetParent(root, worldPositionStays: false);
                 var renderer = gameObject.AddComponent<SpriteRenderer>();
-                renderer.sharedMaterial = Meshes.LitSprites.Material; // výchozí je v buildu neosvětlený
+                renderer.sharedMaterial = Meshes.LitSprites.Terrain; // organické hranice + světlo 2D
                 renderer.sprite = sprite;
                 renderer.sortingLayerName = sortingLayer;
                 return new Chunk(gameObject, texture, sprite);

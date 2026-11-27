@@ -15,6 +15,7 @@ namespace CivDle.Tests.EditMode
     public sealed class RenderingBuildTests
     {
         [TestCase(LitSprites.ShaderName)]
+        [TestCase(LitSprites.TerrainShaderName)]
         [TestCase(WorldMaterials.AdditiveShader)]
         [TestCase(WorldMaterials.MultiplyShader)]
         public void AShaderLookedUpByNameShipsWithTheBuild(string name)
