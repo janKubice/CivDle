@@ -121,8 +121,12 @@ public static class DayNightCycle
         float night = NightFactor(timeOfDay01);
         if (night > 0.001f)
         {
+            // Tma nastupuje se čtvercem noci: za soumraku (noc 0,5) ztmaví
+            // jen na čtvrtinu, takže zlatá hodina zůstane zlatá a teprve hluboká
+            // noc je modrá. Rozsvěcení oken jde dál podle NightFactor — města
+            // se rozsvítí ještě do světla, jako ve skutečnosti.
             var nightColor = ToVector3(config.NightColor.ToRgba());
-            float strength = (float)(config.NightAlpha * night);
+            float strength = (float)(config.NightAlpha * night * night);
             light *= Lerp3(Vector3.One, Lerp3(nightColor, Vector3.Zero, 0.35f), strength);
             light = Vector3.Max(light, new Vector3(MinimumLight));
         }
@@ -130,8 +134,15 @@ public static class DayNightCycle
         return new Rgba((int)(light.X * 255), (int)(light.Y * 255), (int)(light.Z * 255));
     }
 
-    /// <summary>Síla záře (bloom) podle denní doby — výraznější za zlaté hodiny.</summary>
-    public static float BloomStrength(double timeOfDay01) => 0.10f + 0.16f * DuskFactor(timeOfDay01);
+    /// <summary>
+    /// Síla záře (bloom) podle denní doby — výraznější za zlaté hodiny a v noci,
+    /// kdy se rozlévají okna a lampy (ve dne by stejná síla rozmazala sníh).
+    /// </summary>
+    public static float BloomStrength(double timeOfDay01) =>
+        0.10f + 0.16f * DuskFactor(timeOfDay01) + NightBloom * NightFactor(timeOfDay01);
+
+    /// <summary>O kolik záře zesílí v hluboké noci.</summary>
+    private const float NightBloom = 0.06f;
 
     /// <summary>
     /// Lineární prolnutí jako MonoGame (<c>a + (b − a) · t</c>). System.Numerics

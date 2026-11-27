@@ -32,10 +32,22 @@ public sealed class NightLightsPainterTests
         var sink = new RecordingSink();
         new NightLightsPainter(content, sprites).Paint(sim, View(), 2f, nightFactor: 1f, time: 3f, sink);
 
-        // Tři vrstvy záře na budovu.
-        int glows = sink.Fills.Count(fill => fill.Color.R == (NightLightsPainter.GlowColor * 0.18f).R
-            && fill.Color.G == (NightLightsPainter.GlowColor * 0.18f).G);
-        Assert.Equal(sim.Buildings.Length, glows);
+        // Dvě kulaté skvrny teplého světla na budovu (louže a jádro) se středem
+        // nad půdorysem; louže sahá za budovu — světlo padá do ulice.
+        var pools = sink.Sprites.Where(sprite => sprite.Id == FxImages.LightId && sprite.Tint.R > sprite.Tint.B).ToList();
+        Assert.Equal(sim.Buildings.Length * 2, pools.Count);
+        var centres = sim.Buildings.ToArray().Select(building =>
+        {
+            var footprint = BuildingGeometry.Footprint(building, content.Buildings[building.DefIndex]);
+            return (X: footprint.X + footprint.Width * 0.5f, Y: footprint.Y + footprint.Height * 0.5f, Size: Math.Max(footprint.Width, footprint.Height));
+        }).ToList();
+        Assert.All(pools, pool => Assert.Contains(centres, centre =>
+            MathF.Abs(pool.X + pool.Width * 0.5f - centre.X) < 0.01f && MathF.Abs(pool.Y + pool.Height * 0.5f - centre.Y) < 0.01f
+            && pool.Width > centre.Size));
+
+        // Světlo má plné krytí a jas ve složkách: v aditivní vrstvě by se krytí
+        // pod jedna umocnilo a zář by zmizela.
+        Assert.All(pools, pool => Assert.Equal(255, pool.Tint.A));
 
         // Každé okno leží v těle některé budovy (s falešnou výškou).
         var bodies = sim.Buildings.ToArray().Select(building =>
@@ -102,9 +114,10 @@ public sealed class NightLightsPainterTests
             }
         }
 
-        Assert.Equal(sim.Buildings.Length * 3, glow.Fills.Count);
+        Assert.Equal(sim.Buildings.Length * 2, glow.Sprites.Count);
         int expectedLamps = sim.RoadTiles.Count(tile => NightLightsPainter.HasLamp(tile.X, tile.Y));
-        Assert.Equal(expectedLamps * 2, lamps.Fills.Count);
+        Assert.Equal(expectedLamps, lamps.Fills.Count);
+        Assert.Equal(expectedLamps, lamps.Sprites.Count);
 
         // Upečená okna mají stálý jas — stejný obdélník jako mihotavá, jen bez vln.
         var whole = new RecordingSink();
@@ -156,6 +169,32 @@ public sealed class NightLightsPainterTests
         public void SpriteRotated(
             string id, float positionX, float positionY, float width, float height,
             float originX, float originY, float rotation, Rgba tint, bool flipX = false) => Phases.Add(Current);
+    }
+
+    [Fact]
+    public void WorkshopsGlowButFieldsAndMonumentsStayDark()
+    {
+        var content = LoadContent();
+        var sprites = Sprites(content);
+        var painter = new NightLightsPainter(content, sprites);
+
+        Assert.True(Pools(content, painter, "sawmill") > 0, "dílna pracuje i v noci");
+        Assert.True(Pools(content, painter, "house") > 0, "dům svítí okny");
+        Assert.Equal(0, Pools(content, painter, "farm"));
+        Assert.Equal(0, Pools(content, painter, "standing_stones"));
+    }
+
+    /// <summary>Kolik kruhů světla dostane jediná budova daného typu.</summary>
+    private static int Pools(GameContent content, NightLightsPainter painter, string id)
+    {
+        var sim = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
+        sim.SkipTutorial();
+        sim.DebugFillStorages();
+        sim.DebugPlaceBuilding(content.Buildings.IndexOf(id), 2, 2);
+        Assert.Equal(1, sim.Buildings.Length);
+        var sink = new RecordingSink();
+        painter.PaintGlow(sim, 0, 0, 16, 1f, sink);
+        return sink.Sprites.Count;
     }
 
     private static (GameContent Content, Simulation Sim) Town(int originX = 0, int originY = 0)

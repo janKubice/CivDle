@@ -35,14 +35,39 @@ namespace CivDle.World.Lighting
         /// <summary>Práh záře (lineární jas) — září jen světlá místa: sníh, voda na slunci, okna.</summary>
         public const float BloomThreshold = 0.8f;
 
+        /// <summary>
+        /// Práh záře v hluboké noci: okna a lampy na tmavé zemi mají lineární
+        /// jas kolem 0,7–0,9 a s denním prahem by se nerozlila jen ta
+        /// nejjasnější. Níž ne — louže světla by se rozlily do mlhy přes celé
+        /// město. Ve dne zůstává vysoký, ať nezáří tráva.
+        /// </summary>
+        public const float NightBloomThreshold = 0.68f;
+
         /// <summary>Jemné sevření okraje (MonoGame <c>VignetteRenderer</c>).</summary>
         public const float VignetteIntensity = 0.22f;
+
+        /// <summary>
+        /// Kontrast barevného ladění (URP Color Adjustments, −100 až 100).
+        /// Paleta pixel artu je měkká a pod násobením světlem dne zešedne —
+        /// trocha kontrastu vrátí stínům hloubku a střechám tvar.
+        /// </summary>
+        public const float GradeContrast = 14f;
+
+        /// <summary>Sytost barevného ladění (−100 až 100): tráva zelená, ne olivová; noc modrá, ne šedá.</summary>
+        public const float GradeSaturation = 16f;
+
+        /// <summary>
+        /// Expozice (EV). Scéna násobená světlem dne vychází spíš tmavá (průměrný
+        /// jas kolem čtvrtiny); o desetinu clony světlejší působí jako slunný den.
+        /// </summary>
+        public const float GradeExposure = 0.12f;
 
         private readonly GameObject _root;
         private readonly Light2D _sun;
         private readonly Volume _volume;
         private readonly VolumeProfile _profile;
         private readonly Bloom _bloom;
+        private readonly ColorAdjustments _grade;
 
         public LightingController(Transform parent, Camera camera)
         {
@@ -65,6 +90,13 @@ namespace CivDle.World.Lighting
             vignette.intensity.Override(VignetteIntensity);
             vignette.smoothness.Override(0.5f);
 
+            // Barevné ladění: stejné pro celou hru i fotky (data řídí světlo
+            // dne, tohle je „film", přes který se na svět díváme).
+            _grade = _profile.Add<ColorAdjustments>(overrides: true);
+            _grade.contrast.Override(GradeContrast);
+            _grade.saturation.Override(GradeSaturation);
+            _grade.postExposure.Override(GradeExposure);
+
             _volume = _root.AddComponent<Volume>();
             _volume.isGlobal = true;
             _volume.sharedProfile = _profile;
@@ -78,6 +110,16 @@ namespace CivDle.World.Lighting
 
         /// <summary>Síla záře, která se právě použila (testy).</summary>
         public float BloomIntensity => _bloom.intensity.value;
+
+        /// <summary>
+        /// Barevné ladění zapnuté (výchozí). Testy světla ho vypínají, aby
+        /// měřily jen násobení barvou dne.
+        /// </summary>
+        public bool Grading
+        {
+            get => _grade.active;
+            set => _grade.active = value;
+        }
 
         /// <summary>Srovná světlo s denní dobou simulace (jednou za snímek).</summary>
         /// <param name="timeOfDay01">Denní doba pro kreslení (průlet po bráně kreslí noc).</param>
@@ -97,6 +139,7 @@ namespace CivDle.World.Lighting
             }
 
             _bloom.intensity.value = DayNightCycle.BloomStrength(timeOfDay01) * BloomScale;
+            _bloom.threshold.value = Mathf.Lerp(BloomThreshold, NightBloomThreshold, DayNightCycle.NightFactor(timeOfDay01));
         }
 
         public void Dispose()

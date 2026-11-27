@@ -44,6 +44,8 @@ namespace CivDle.Tests.PlayMode
             var simulation = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
             simulation.DebugSetTimeOfDay(0.95);
             var lighting = new LightingController(probe.Root.transform, probe.Camera);
+            Assert.IsTrue(lighting.Grading, "barevné ladění je ve hře zapnuté");
+            lighting.Grading = false; // měří se jen světlo dne, ne „film" přes něj
             lighting.Present(simulation, content, simulation.TimeOfDay01);
             yield return null;
 

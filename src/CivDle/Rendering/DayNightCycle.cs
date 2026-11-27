@@ -223,8 +223,10 @@ public static class DayNightCycle
         {
             // Noc nesmí spadnout na čerň: z násobení nulou už nic nevytáhne ani
             // pouliční lampa. Zbytek světla je měsíc.
+            // Tma nastupuje se čtvercem noci — zlatá hodina zůstane zlatá
+            // (stejně jako CivDle.Logic.Scene.DayNightCycle, hlídá to test shody).
             var nightColor = config.NightColor.ToXna().ToVector3();
-            float strength = (float)(config.NightAlpha * night);
+            float strength = (float)(config.NightAlpha * night * night);
             light *= Vector3.Lerp(Vector3.One, Vector3.Lerp(nightColor, Vector3.Zero, 0.35f), strength);
             light = Vector3.Max(light, new Vector3(MinimumLight));
         }

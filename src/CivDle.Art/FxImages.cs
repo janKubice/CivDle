@@ -25,6 +25,15 @@ public static class FxImages
     /// <summary>Příčný přechod paprsku (MonoGame <c>GodRayRenderer.BuildBeam</c>).</summary>
     public const string BeamId = "fx.beam";
 
+    /// <summary>
+    /// Kruh světla pro aditivní vrstvy (záře budov, lampy) — široký měkký
+    /// náběh místo úzkého jádra mlhy (<see cref="LightPool"/>).
+    /// </summary>
+    public const string LightId = "fx.light";
+
+    /// <summary>Hrana kruhu světla v pixelech.</summary>
+    public const int LightSize = 64;
+
     /// <summary>Hrana skvrny mlhy v pixelech.</summary>
     public const int MistSize = 32;
 
@@ -36,6 +45,7 @@ public static class FxImages
     {
         yield return (MistId, MistBlob());
         yield return (BeamId, Beam());
+        yield return (LightId, LightPool());
     }
 
     /// <summary>
@@ -75,6 +85,32 @@ public static class FxImages
         }
 
         return new SpriteImage(1, BeamHeight, pixels, Array.Empty<RectI>(), isFlat: true);
+    }
+
+    /// <summary>
+    /// Kruh světla: krytí s^0,85, kde s je hladký schod (1 uprostřed, 0 na
+    /// kraji, bez zlomu). Aditivní shader přičítá barvu × krytí textury
+    /// (a sRGB textura se ještě převede do lineárního prostoru), takže světlo
+    /// ubývá zhruba jako s v gama prostoru — louže světla je široká a měkká.
+    /// Mlha (falloff²) by v téže cestě dala jen ostrý bod uprostřed.
+    /// </summary>
+    public static SpriteImage LightPool()
+    {
+        var pixels = new Rgba[LightSize * LightSize];
+        float radius = LightSize * 0.5f;
+        for (int y = 0; y < LightSize; y++)
+        {
+            for (int x = 0; x < LightSize; x++)
+            {
+                float dx = x + 0.5f - radius;
+                float dy = y + 0.5f - radius;
+                float t = Math.Clamp(1f - MathF.Sqrt(dx * dx + dy * dy) / radius, 0f, 1f);
+                float smooth = t * t * (3f - 2f * t);
+                pixels[y * LightSize + x] = White(MathF.Pow(smooth, 0.85f));
+            }
+        }
+
+        return new SpriteImage(LightSize, LightSize, pixels, Array.Empty<RectI>(), isFlat: true);
     }
 
     private static Rgba White(float alpha)

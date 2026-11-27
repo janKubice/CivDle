@@ -60,11 +60,15 @@ public sealed class NightLightsPainter
     private readonly List<int> _visible = new();
     private readonly string[] _spriteIds;
 
+    /// <summary>Svítí typ budovy do noci (1), nesvítí (−1), ještě nezjištěno (0).</summary>
+    private readonly sbyte[] _glows;
+
     public NightLightsPainter(GameContent content, SpriteCatalog sprites)
     {
         _content = content;
         _sprites = sprites;
         _spriteIds = new string[content.Buildings.Count];
+        _glows = new sbyte[content.Buildings.Count];
     }
 
     /// <summary>Svítí se vůbec? (Ve dne se vrstva skryje.)</summary>
@@ -116,7 +120,11 @@ public sealed class NightLightsPainter
                 continue;
             }
 
-            Glow(footprint, nightFactor, sink);
+            if (HasWindows(building.DefIndex))
+            {
+                Glow(footprint, nightFactor, sink);
+            }
+
             Windows(building, def, footprint, nightFactor, time, sink);
         }
     }
@@ -129,12 +137,32 @@ public sealed class NightLightsPainter
         for (int slot = 0; slot < _visible.Count; slot++)
         {
             int i = _visible[slot];
-            if (i < buildings.Length && IsAnchoredIn(buildings[i], minTileX, minTileY, tiles) && IsLitBuilding(buildings[i]))
+            if (i < buildings.Length && IsAnchoredIn(buildings[i], minTileX, minTileY, tiles) && IsLitBuilding(buildings[i])
+                && HasWindows(buildings[i].DefIndex))
             {
                 ref readonly var building = ref buildings[i];
                 Glow(BuildingGeometry.Footprint(building, _content.Buildings[building.DefIndex]), nightFactor, sink);
             }
         }
+    }
+
+    /// <summary>
+    /// Svítí budova do noci? Domy s okny ano, dílny, doly a elektrárny také
+    /// (pracuje se i v noci), pole, lavičky, parky a pomníky ne — dřív zářilo
+    /// všechno a z polí byly oranžové fleky. Spočítá se jednou za typ budovy.
+    /// </summary>
+    private bool HasWindows(int defIndex)
+    {
+        if (_glows[defIndex] == 0)
+        {
+            var def = _content.Buildings[defIndex];
+            string id = _spriteIds[defIndex] ??= $"building.{def.Id}";
+            bool lit = _sprites.Windows(id).Count > 0
+                || (_sprites.Get(id) is { IsFlat: false } && def.Category is not ("civic" or "monument" or "megastructure"));
+            _glows[defIndex] = lit ? (sbyte)1 : (sbyte)-1;
+        }
+
+        return _glows[defIndex] > 0;
     }
 
     /// <summary>Okna budov, jejichž kotva leží ve čtverci dlaždic.</summary>
@@ -210,15 +238,52 @@ public sealed class NightLightsPainter
     private static bool IsAnchoredIn(in BuildingInstance building, int minTileX, int minTileY, int tiles) =>
         building.X >= minTileX && building.X < minTileX + tiles && building.Y >= minTileY && building.Y < minTileY + tiles;
 
-    /// <summary>Měkká zář: tři soustředné vrstvy s klesající intenzitou.</summary>
+    /// <summary>
+    /// Měkká zář: kruh světla (<see cref="FxImages.LightId"/>) — široká
+    /// „louže" světla na zemi a menší jádro nad budovou. Dřív to byly tři
+    /// obdélníky přes půdorys: v noci vypadaly jako rozsvícené dlaždice, ne
+    /// jako světlo, které z oken padá do ulice.
+    /// </summary>
     private static void Glow(RectI footprint, float nightFactor, IQuadSink sink)
     {
-        int centerX = footprint.X + footprint.Width / 2;
-        int centerY = footprint.Y + footprint.Height / 2;
-        Glow(centerX, centerY, footprint.Width + 26, footprint.Height + 26, 0.07f * nightFactor, sink);
-        Glow(centerX, centerY, footprint.Width + 12, footprint.Height + 12, 0.12f * nightFactor, sink);
-        Glow(centerX, centerY, footprint.Width, footprint.Height, 0.18f * nightFactor, sink);
+        float centerX = footprint.X + footprint.Width * 0.5f;
+        float centerY = footprint.Y + footprint.Height * 0.5f;
+        float size = MathF.Max(footprint.Width, footprint.Height);
+        Pool(centerX, centerY, size * PoolSpread + PoolMargin, Light(GlowColor, PoolStrength * nightFactor), sink);
+        Pool(centerX, centerY, size + CoreMargin, Light(GlowColor, CoreStrength * nightFactor), sink);
     }
+
+    /// <summary>Jak široko (× půdorys) sahá louže světla kolem budovy.</summary>
+    private const float PoolSpread = 1.4f;
+
+    /// <summary>Kolik pixelů světa louže přesahuje i u nejmenší budovy.</summary>
+    private const float PoolMargin = 26f;
+
+    /// <summary>
+    /// Jas středu louže (podíl barvy záře, gama). Louže sousedních domů se
+    /// sčítají, proto je jedna slabá — ulice se má rozsvítit, ne rozpálit.
+    /// </summary>
+    private const float PoolStrength = 0.21f;
+
+    /// <summary>O kolik je jádro záře větší než půdorys.</summary>
+    private const float CoreMargin = 10f;
+
+    /// <summary>Jas jádra nad budovou.</summary>
+    private const float CoreStrength = 0.10f;
+
+    /// <summary>
+    /// Barva světla pro aditivní vrstvu: složky ztlumené na jas, krytí plné.
+    /// Aditivní vrstva přičítá „barva × krytí" předvynásobené barvy (jako
+    /// MonoGame <c>BlendState.Additive</c>) — s krytím pod jedna by se jas
+    /// umocnil na druhou a po převodu do lineárního prostoru zmizel (zář
+    /// 0,07 dávala pár tisícin jasu).
+    /// </summary>
+    private static Rgba Light(Rgba color, float strength) => new(
+        (int)(color.R * strength), (int)(color.G * strength), (int)(color.B * strength), 255);
+
+    /// <summary>Kruh světla o průměru <paramref name="diameter"/> se středem v bodě.</summary>
+    private static void Pool(float centerX, float centerY, float diameter, Rgba light, IQuadSink sink) =>
+        sink.Sprite(FxImages.LightId, centerX - diameter * 0.5f, centerY - diameter * 0.5f, diameter, diameter, light);
 
     private void Windows(in BuildingInstance building, BuildingDef def, RectI footprint, float nightFactor, float? time, IQuadSink sink)
     {
@@ -291,17 +356,30 @@ public sealed class NightLightsPainter
         }
     }
 
+    /// <summary>
+    /// Lampa: kruh světla na dlažbě a jasný bod. Kruh je měkká skvrna, ne
+    /// čtverec — z výšky pak ulice vypadá jako řetěz světel, ne jako tečkovaná
+    /// čára.
+    /// </summary>
     private static void Lamp(int tileX, int tileY, float nightFactor, IQuadSink sink)
     {
-        float alpha = nightFactor * 0.5f;
         int centerX = tileX * TileSize + TileSize / 2;
         int centerY = tileY * TileSize + TileSize / 2;
-        sink.Fill(new RectI(centerX - 5, centerY - 5, 10, 10), LampColor * (alpha * 0.22f));
-        sink.Fill(new RectI(centerX - 1, centerY - 1, 2, 2), LampColor * alpha);
+        Pool(centerX, centerY, LampPool, Light(LampColor, LampPoolStrength * nightFactor), sink);
+        sink.Fill(new RectI(centerX - 1, centerY - 1, 2, 2), Light(LampColor, LampCoreStrength * nightFactor));
     }
 
-    private static void Glow(int centerX, int centerY, int width, int height, float alpha, IQuadSink sink) =>
-        sink.Fill(new RectI(centerX - width / 2, centerY - height / 2, width, height), GlowColor * alpha);
+    /// <summary>Průměr kruhu světla pod lampou (pixely světa).</summary>
+    private const float LampPool = 26f;
+
+    /// <summary>Jas středu kruhu pod lampou.</summary>
+    private const float LampPoolStrength = 0.13f;
+
+    /// <summary>
+    /// Jas samotné lampy. Dřív byl bod v aditivní vrstvě tak slabý, že
+    /// z lampy zbyl šedý čtvereček na silnici.
+    /// </summary>
+    private const float LampCoreStrength = 0.42f;
 
     private static ulong Hash(int building, int salt)
     {

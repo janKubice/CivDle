@@ -52,9 +52,9 @@
   "dayNight": {
     "dayLengthSeconds": 240,
     "startTimeOfDay": 0.32,
-    "nightColor": "#0A1430",
+    "nightColor": "#0C3BBE",
     "duskColor": "#E8862F",
-    "nightAlpha": 0.45,
+    "nightAlpha": 0.66,
     "duskAlpha": 0.18
   },
   "boost": {
