@@ -165,9 +165,9 @@ public sealed class CityPulse
             float size = 5f * pop * shrink;
             float alpha = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
 
-            // Měkké halo pod ostrým jádrem — dva obdélníky.
-            float halo = size * 2.1f;
-            sink.Fill(new RectI((int)(x - halo / 2f), (int)(y - halo / 2f), (int)halo, (int)halo), spark.Color * (alpha * 0.22f));
+            // Měkké kulaté halo pod ostrým jádrem (pixel jiskry zůstává pixelem).
+            float halo = size * 2.6f;
+            sink.Sprite(FxImages.MistId, x - halo / 2f, y - halo / 2f, halo, halo, spark.Color * (alpha * 0.5f));
 
             float core = size * (0.85f + MathF.Sin(spark.Spin + spark.Age * 18f) * 0.15f);
             sink.Fill(
@@ -185,10 +185,9 @@ public sealed class CityPulse
             // Bílý záblesk v prvním okamžiku — oko ho zaregistruje dřív než tvar.
             if (t < 0.22f)
             {
-                float flash = pop.Size * 0.55f * (1f - t / 0.22f);
-                sink.Fill(
-                    new RectI((int)(pop.CenterX - flash / 2f), (int)(pop.CenterY - flash / 2f), (int)flash, (int)flash),
-                    Rgba.White * (0.6f * (1f - t / 0.22f)));
+                float flash = pop.Size * 0.9f * (1f - t / 0.22f);
+                sink.Sprite(FxImages.MistId, pop.CenterX - flash / 2f, pop.CenterY - flash / 2f, flash, flash,
+                    Rgba.White * (0.8f * (1f - t / 0.22f)));
             }
 
             float size = pop.Size * (0.35f + ease * 0.95f);
@@ -208,17 +207,15 @@ public sealed class CityPulse
         }
     }
 
-    /// <summary>Prstenec ze čtyř obdélníků — levnější než kruh a v pixel artu vypadá líp.</summary>
+    /// <summary>
+    /// Kulatá vlna (<see cref="FxImages.RingId"/>). Dřív čtyři obdélníky: jeden
+    /// čtvercový rámeček vypadal v pixel artu dobře, ale hromadná dostavba (nové
+    /// město, kolonie po přistání) z nich udělala mřížku čtverců přes celé čtvrti.
+    /// </summary>
     private static void Ring(float centerX, float centerY, float radius, Rgba color, IQuadSink sink)
     {
-        const int thickness = 2;
-        int size = (int)(radius * 2f);
-        int left = (int)(centerX - radius);
-        int top = (int)(centerY - radius);
-        sink.Fill(new RectI(left, top, size, thickness), color);
-        sink.Fill(new RectI(left, top + size - thickness, size, thickness), color);
-        sink.Fill(new RectI(left, top, thickness, size), color);
-        sink.Fill(new RectI(left + size - thickness, top, thickness, size), color);
+        float size = radius * 2f / 0.9f; // pruh prstence leží na 80–90 % poloměru obrázku
+        sink.Sprite(FxImages.RingId, centerX - size / 2f, centerY - size / 2f, size, size, color);
     }
 
     private Rgba ResourceColor(int resourceIndex) =>

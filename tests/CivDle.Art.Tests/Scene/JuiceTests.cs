@@ -155,7 +155,9 @@ public sealed class JuiceTests
         Assert.Equal(1, juice.Pulse.PopCount);
         var sink = new RecordingSink();
         juice.Pulse.Paint(sink);
-        Assert.True(sink.Fills.Count >= CityPulse.SparksPerCycle * 2 + 4, "jiskry s halem a prstenec");
+        Assert.True(sink.Fills.Count >= CityPulse.SparksPerCycle, "jádra jisker");
+        Assert.True(sink.Sprites.Count(s => s.Id == FxImages.MistId) >= CityPulse.SparksPerCycle, "kulatá hala jisker");
+        Assert.Single(sink.Sprites, s => s.Id == FxImages.RingId); // jedna kulatá vlna, ne čtyři obdélníky
 
         Assert.True(juice.OnVisualEvent(new VisualEvent(VisualEventKind.Terraformed, 1, 1, -1)));
         Assert.Equal(18, juice.Bursts.Count);

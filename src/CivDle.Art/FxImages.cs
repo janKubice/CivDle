@@ -34,6 +34,15 @@ public static class FxImages
     /// <summary>Hrana kruhu světla v pixelech.</summary>
     public const int LightSize = 64;
 
+    /// <summary>
+    /// Měkký prstenec (vlna „lupnutí" při dostavbě a výrobě). Dřív se skládal
+    /// ze čtyř obdélníků — při hromadné dostavbě z nich byla mřížka čtverců.
+    /// </summary>
+    public const string RingId = "fx.ring";
+
+    /// <summary>Hrana prstence v pixelech.</summary>
+    public const int RingSize = 64;
+
     /// <summary>Hrana skvrny mlhy v pixelech.</summary>
     public const int MistSize = 32;
 
@@ -46,6 +55,7 @@ public static class FxImages
         yield return (MistId, MistBlob());
         yield return (BeamId, Beam());
         yield return (LightId, LightPool());
+        yield return (RingId, SoftRing());
     }
 
     /// <summary>
@@ -111,6 +121,30 @@ public static class FxImages
         }
 
         return new SpriteImage(LightSize, LightSize, pixels, Array.Empty<RectI>(), isFlat: true);
+    }
+
+    /// <summary>
+    /// Prstenec: krytí jako gaussovský pruh kolem 80 % poloměru, uvnitř
+    /// i venku nula — při roztažení na desítky pixelů zůstane kulatý a měkký.
+    /// </summary>
+    public static SpriteImage SoftRing()
+    {
+        var pixels = new Rgba[RingSize * RingSize];
+        float radius = RingSize * 0.5f;
+        for (int y = 0; y < RingSize; y++)
+        {
+            for (int x = 0; x < RingSize; x++)
+            {
+                float dx = x + 0.5f - radius;
+                float dy = y + 0.5f - radius;
+                float r = MathF.Sqrt(dx * dx + dy * dy) / radius;
+                float band = (r - 0.8f) / 0.1f;
+                float alpha = r >= 1f ? 0f : MathF.Exp(-band * band);
+                pixels[y * RingSize + x] = White(alpha);
+            }
+        }
+
+        return new SpriteImage(RingSize, RingSize, pixels, Array.Empty<RectI>(), isFlat: true);
     }
 
     private static Rgba White(float alpha)

@@ -906,7 +906,9 @@ namespace CivDle.App
             // Prach nových staveb — ruční i guvernérových (pozná se růstem počtu budov).
             if (_world?.Juice is { } juice)
             {
-                juice.Effects.Enabled = !(_services?.Settings.Current.ReduceMotion ?? false);
+                // Ve focení bez efektů: snímek vzniká hned po hromadné dostavbě
+                // vypěstovaného města a z desítek „lupnutí" naráz by byl ohňostroj.
+                juice.Effects.Enabled = !(_services?.Settings.Current.ReduceMotion ?? false) && !CaptureMode;
                 juice.Effects.OnBuildingsChanged(simulation);
             }
 
