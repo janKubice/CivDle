@@ -240,6 +240,16 @@ public static class StoreShots
                 break;
         }
 
+        // Svět bez země (Nebesa): kamera na okraj paluby, ať je pod městem
+        // vidět oblačné moře — uprostřed paluby by byla jen šedá mřížka.
+        if (focus is null && content.World.Platform is { } platform)
+        {
+            if (CityFixture.TryFindEdge(sim, (x, y) => sim.BiomeAt(x, y) != platform.BiomeIndex && !sim.IsOccupied(x, y), out int edgeX, out int edgeY))
+            {
+                focus = (edgeX, edgeY);
+            }
+        }
+
         var (focusX, focusY) = focus ?? (sim.CityCenterX, sim.CityCenterY);
         return (sim, focusX, focusY);
     }

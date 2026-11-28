@@ -287,7 +287,15 @@ public static class CityFixture
     /// samotná voda je prázdná plocha, samotné město nemá břeh.</para>
     /// </summary>
     /// <returns>false, když město žádnou vodu v dosahu nemá (vnitrozemský seed).</returns>
-    public static bool TryFindShore(Simulation sim, out int shoreX, out int shoreY)
+    public static bool TryFindShore(Simulation sim, out int shoreX, out int shoreY) =>
+        TryFindEdge(sim, sim.IsWaterAt, out shoreX, out shoreY);
+
+    /// <summary>
+    /// Totéž pro okraj města proti čemukoli „otevřenému" — vodě, nebo na
+    /// Nebesích oblačnému moři pod palubou. Uprostřed paluby je na snímku jen
+    /// šedá mřížka; na okraji je vidět, že město visí nad mraky.
+    /// </summary>
+    public static bool TryFindEdge(Simulation sim, Func<int, int, bool> open, out int shoreX, out int shoreY)
     {
         const int radius = 90;
         const int sample = 6; // poloměr okolí, ze kterého se počítá poměr voda/souš
@@ -309,7 +317,7 @@ public static class CityFixture
                 {
                     for (int dx = -sample; dx <= sample; dx += 2)
                     {
-                        if (sim.IsWaterAt(tileX + dx, tileY + dy))
+                        if (open(tileX + dx, tileY + dy))
                         {
                             water++;
                         }
