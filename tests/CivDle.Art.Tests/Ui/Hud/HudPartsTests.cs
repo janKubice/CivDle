@@ -178,6 +178,25 @@ public class HudPartsTests
     }
 
     [Fact]
+    public void EverySectionAppearsOnceEvenWhenEverythingIsUnlocked()
+    {
+        // Pozdní hra má odemčené všechno — kdyby se koše prolínaly, HUD by
+        // nadpis koše (Město, Pokrok…) vypsal víckrát.
+        var (content, _, sim) = HudTextTests.NewWorld();
+        for (int i = 0; i < content.Techs.Count; i++)
+        {
+            sim.DebugGrantTech(i);
+        }
+
+        sim.DebugGrantAscensionLevels(4);
+        var sections = HudButtons.ScreenButtons(content, sim, galaxyOpen: true).Select(b => b.Section).ToList();
+        var runs = sections.Where((section, i) => i == 0 || sections[i - 1] != section).ToList();
+
+        Assert.Equal(runs.Count, runs.Distinct().Count());
+        Assert.Equal(runs.OrderBy(s => s), runs);
+    }
+
+    [Fact]
     public void TheGuideStepIsTheOnlyGoalWhileItRuns()
     {
         var content = HudTextTests.LoadContent();

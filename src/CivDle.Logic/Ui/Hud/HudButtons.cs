@@ -76,7 +76,12 @@ public enum HudToolButton
 /// </summary>
 public static class HudButtons
 {
-    /// <summary>Odbočky v pořadí, ve kterém je HUD skládá, i s košem.</summary>
+    /// <summary>
+    /// Odbočky v pořadí, ve kterém je HUD skládá, i s košem — seřazené podle
+    /// koše (stabilně: uvnitř koše pořadí přidání). HUD dává nadpis koše
+    /// pokaždé, když se koš změní; dřív se koše prolínaly (Výzkum mezi
+    /// Úkoly a Guvernérem) a na koloniích se nadpisy Město a Pokrok opakovaly.
+    /// </summary>
     public static List<(HudSection Section, HudScreenButton Button)> ScreenButtons(
         GameContent content, Simulation sim, bool galaxyOpen)
     {
@@ -183,7 +188,7 @@ public static class HudButtons
         }
 
         result.Add((HudSection.Records, HudScreenButton.Chronicle));
-        return result;
+        return result.OrderBy(entry => entry.Item1).ToList();
     }
 
     /// <summary>Nástroje dolní lišty v pořadí, ve kterém je HUD skládá.</summary>
