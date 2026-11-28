@@ -16,6 +16,12 @@ namespace CivDle.World.Overlays
         /// <summary>Mlha války nad neprozkoumaným; ve fotorežimu se vypíná (na snímek patří svět, ne tma).</summary>
         public bool FogOfWar { get; set; } = true;
 
+        /// <summary>
+        /// Plochy a obrysy čtvrtí; ve fotorežimu a ve filmu se vypínají — je to
+        /// informace pro hraní, na snímku z nich byly obdélníky přes vodu i domy.
+        /// </summary>
+        public bool Districts { get; set; } = true;
+
         /// <summary>Překryv úzkých hrdel (co stojí a proč).</summary>
         public bool Bottlenecks { get; set; }
 

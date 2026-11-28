@@ -99,7 +99,7 @@ namespace CivDle.World.Overlays
                 _networkLayer.Hide();
             }
 
-            if (simulation.Districts.Count > 0)
+            if (overlays.Districts && simulation.Districts.Count > 0)
             {
                 var sink = _districtLayer.Begin(center);
                 _districts.Paint(simulation, view, camera.Zoom, sink);

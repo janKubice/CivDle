@@ -106,6 +106,7 @@ namespace CivDle.App
             // Jako fotorežim: mlha války do filmu nepatří (z neprozkoumaného
             // okolí by byla tmavá plocha s hranou přes moře).
             world.OverlayState.FogOfWar = false;
+            world.OverlayState.Districts = false;
             var camera = new Camera2D();
             int saved = 0;
             try

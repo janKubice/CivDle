@@ -357,6 +357,7 @@ namespace CivDle.App
                 // Ve fotorežimu patří na snímek svět, ne tma nad neprozkoumaným
                 // (WorldOverlays.FogOfWar to slibovalo, ale nic ji nevypínalo).
                 _world.OverlayState.FogOfWar = !PhotoMode;
+                _world.OverlayState.Districts = !PhotoMode;
             }
 
             _world?.Present(simulation, camera, deltaTime, _services?.Ui?.Scale ?? 1f, worldDeltaTime);
