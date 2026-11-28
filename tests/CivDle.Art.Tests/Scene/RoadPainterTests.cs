@@ -27,12 +27,81 @@ public sealed class RoadPainterTests
         new RoadPainter(content).Paint(sim, x, y, 1, detailed: true, sink);
 
         // Nultá éra = hliněná cesta: bez hřebene, bez kolejí (nemá ramena), bez značky.
-        Assert.Equal(2, sink.Fills.Count);
-        Assert.Equal(new RectI(x * 16 + 4, y * 16 + 4, 8, 8), sink.Fills[0].Rect);
-        Assert.Equal(new RectI(x * 16 + 5, y * 16 + 5, 6, 6), sink.Fills[1].Rect);
+        // Obrubník 8×8 a vozovka 6×6, obojí se zaoblenými (vynechanými) rohy.
         var dirt = content.Gameplay.Roads.SurfaceForEra(0)!.Color;
-        Assert.Equal(new Rgba(dirt.R, dirt.G, dirt.B), sink.Fills[1].Color);
-        Assert.True(sink.Fills[0].Color.R < sink.Fills[1].Color.R, "obrubník je tmavší než vozovka");
+        var surface = new Rgba(dirt.R, dirt.G, dirt.B);
+        Assert.Equal(RoundedSquare(x * 16 + 5, y * 16 + 5, 6), Covered(sink, color => color == surface));
+        Assert.Equal(RoundedSquare(x * 16 + 4, y * 16 + 4, 8), Covered(sink, color => color != surface));
+        Assert.True(sink.Fills.First(f => f.Color != surface).Color.R < surface.R, "obrubník je tmavší než vozovka");
+
+        // Ošlapaná krajnice: jedna měkká skvrna pod cestou se středem v dlaždici.
+        var shoulder = Assert.Single(sink.Sprites);
+        Assert.Equal(x * 16 + 8f, shoulder.X + shoulder.Width / 2f, 3);
+        Assert.Equal(y * 16 + 8f, shoulder.Y + shoulder.Height / 2f, 3);
+    }
+
+    [Fact]
+    public void ATurnIsRoundedOutsideAndFilledInside()
+    {
+        var (sim, content) = NewWorld();
+        var (x, y) = FreeLand(sim, 3);
+        Assert.Equal(PlacementResult.Ok, sim.TryBuildRoad(x + 1, y + 1));
+        Assert.Equal(PlacementResult.Ok, sim.TryBuildRoad(x + 2, y + 1)); // na východ
+        Assert.Equal(PlacementResult.Ok, sim.TryBuildRoad(x + 1, y + 2)); // na jih
+        var sink = new RecordingSink();
+
+        new RoadPainter(content).Paint(sim, x + 1, y + 1, 1, detailed: false, sink);
+
+        var road = Covered(sink, _ => true);
+        int left = (x + 1) * 16 + 5;
+        int top = (y + 1) * 16 + 5;
+        Assert.DoesNotContain((left, top), road);          // vnější roh (sever-západ) je zaoblený
+        Assert.Contains((left + 5, top + 5), road);        // vnitřní roh polštářku zůstal
+        Assert.Contains((left + 6, top + 6), road);        // výplň vnitřního rohu zatáčky
+        Assert.Contains((left + 7, top + 6), road);
+        Assert.Contains((left + 6, top + 7), road);
+    }
+
+    /// <summary>Čtverec bez čtyř rohových pixelů.</summary>
+    private static HashSet<(int, int)> RoundedSquare(int left, int top, int size)
+    {
+        var pixels = new HashSet<(int, int)>();
+        for (int y = top; y < top + size; y++)
+        {
+            for (int x = left; x < left + size; x++)
+            {
+                bool corner = (x == left || x == left + size - 1) && (y == top || y == top + size - 1);
+                if (!corner)
+                {
+                    pixels.Add((x, y));
+                }
+            }
+        }
+
+        return pixels;
+    }
+
+    /// <summary>Pixely pokryté obdélníky vybrané barvy.</summary>
+    private static HashSet<(int, int)> Covered(RecordingSink sink, Func<Rgba, bool> color)
+    {
+        var pixels = new HashSet<(int, int)>();
+        foreach (var (rect, fill) in sink.Fills)
+        {
+            if (!color(fill))
+            {
+                continue;
+            }
+
+            for (int y = rect.Y; y < rect.Y + rect.Height; y++)
+            {
+                for (int x = rect.X; x < rect.X + rect.Width; x++)
+                {
+                    pixels.Add((x, y));
+                }
+            }
+        }
+
+        return pixels;
     }
 
     [Fact]
@@ -65,8 +134,10 @@ public sealed class RoadPainterTests
 
         new RoadPainter(content).Paint(sim, x, y, 1, detailed: false, sink);
 
-        Assert.Single(sink.Fills);
-        Assert.Equal(new RectI(x * 16 + 5, y * 16 + 5, 6, 6), sink.Fills[0].Rect);
+        // Jen vozovka (bez obrubníku a krajnice), se zaoblenými rohy.
+        Assert.Empty(sink.Sprites);
+        Assert.Equal(RoundedSquare(x * 16 + 5, y * 16 + 5, 6), Covered(sink, _ => true));
+        Assert.Single(sink.Fills.Select(f => f.Color).Distinct());
     }
 
     [Fact]

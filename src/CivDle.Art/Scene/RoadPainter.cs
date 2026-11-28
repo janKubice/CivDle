@@ -113,14 +113,15 @@ public sealed class RoadPainter
     }
 
     /// <summary>Průměr skvrny ošlapané krajnice (pixely světa).</summary>
-    private const float ShoulderSize = 34f;
+    private const float ShoulderSize = 32f;
 
     /// <summary>
-    /// Krytí středu krajnice. Skvrna ubývá s druhou mocninou vzdálenosti, takže
-    /// u okraje vozovky je to zhruba třetina a o dlaždici dál nic — tráva
-    /// zůstane trávou, jen hrana cesty se rozpije.
+    /// Krytí středu krajnice. Kruh má široký měkký náběh (<see cref="FxImages.LightId"/>),
+    /// takže u okraje vozovky drží asi 0,4 a ke kraji dlaždice plynule mizí —
+    /// cesta je lemovaná ušlapanou hlínou, tráva o kus dál zůstane trávou.
+    /// Skvrna mlhy (ubývá s druhou mocninou) byla vidět jen v měření, ne okem.
     /// </summary>
-    private const float ShoulderAlpha = 0.75f;
+    private const float ShoulderAlpha = 0.42f;
 
     /// <summary>Barva ušlapané hlíny, do které se krajnice táhne (ať není jen tmavší vozovkou).</summary>
     private static readonly Rgba TrodEarth = new(118, 102, 78);
@@ -130,7 +131,7 @@ public sealed class RoadPainter
     {
         float centerX = tileX * TileSize + TileSize * 0.5f;
         float centerY = tileY * TileSize + TileSize * 0.5f;
-        sink.Sprite(FxImages.MistId, centerX - ShoulderSize * 0.5f, centerY - ShoulderSize * 0.5f, ShoulderSize, ShoulderSize, color);
+        sink.Sprite(FxImages.LightId, centerX - ShoulderSize * 0.5f, centerY - ShoulderSize * 0.5f, ShoulderSize, ShoulderSize, color);
     }
 
     /// <summary>
@@ -180,13 +181,19 @@ public sealed class RoadPainter
         bool south = Connects(simulation, tileX, tileY + 1);
         bool north = Connects(simulation, tileX, tileY - 1);
 
+        // Oblouk ve vnitřním rohu jen mezi dvěma cestami: rameno k domu je
+        // příjezd, ne zatáčka — s obloukem u každého domu by ulice byla vroubkovaná.
+        var fillets = new RoadCorners(
+            simulation.HasRoadAt(tileX + 1, tileY), simulation.HasRoadAt(tileX - 1, tileY),
+            simulation.HasRoadAt(tileX, tileY + 1), simulation.HasRoadAt(tileX, tileY - 1));
+
         // Obrubník: tatáž ramena o pixel širší a tmavší, kreslená pod vozovku.
         if (detailed)
         {
-            PaintShape(x, y, east, west, south, north, edge, grow: 1, sink);
+            PaintShape(x, y, east, west, south, north, fillets, edge, grow: 1, sink);
         }
 
-        PaintShape(x, y, east, west, south, north, surface, grow: 0, sink);
+        PaintShape(x, y, east, west, south, north, fillets, surface, grow: 0, sink);
 
         if (!detailed)
         {
@@ -294,13 +301,46 @@ public sealed class RoadPainter
         sink.Fill(new RectI(x + Pad + 2, y + Pad + 1, inner - 2, inner), worn);
     }
 
-    /// <summary>Střed dlaždice a ramena k sousedům, volitelně o <paramref name="grow"/> px širší.</summary>
-    private static void PaintShape(int x, int y, bool east, bool west, bool south, bool north, Rgba color, int grow, IQuadSink sink)
+    /// <summary>
+    /// Střed dlaždice a ramena k sousedům, volitelně o <paramref name="grow"/> px
+    /// širší (obrubník). Volné rohy polštářku jsou zaoblené (bez rohového pixelu)
+    /// a ve vnitřním rohu zatáčky či křižovatky je výplň — cesta zahýbá obloukem,
+    /// ne pravým úhlem vystřiženým z papíru.
+    /// </summary>
+    private static void PaintShape(
+        int x, int y, bool east, bool west, bool south, bool north, RoadCorners fillets, Rgba color, int grow, IQuadSink sink)
     {
         int pad = Pad - grow;
         int thickness = Thickness + 2 * grow;
+        int left = x + pad;
+        int top = y + pad;
+        int right = left + thickness - 1;
+        int bottom = top + thickness - 1;
 
-        sink.Fill(new RectI(x + pad, y + pad, thickness, thickness), color);
+        // Polštářek bez rohů; rohový pixel jen tam, kam vede rameno.
+        sink.Fill(new RectI(left + 1, top, thickness - 2, thickness), color);
+        sink.Fill(new RectI(left, top + 1, 1, thickness - 2), color);
+        sink.Fill(new RectI(right, top + 1, 1, thickness - 2), color);
+        if (north || west)
+        {
+            Pixel(left, top, color, sink);
+        }
+
+        if (north || east)
+        {
+            Pixel(right, top, color, sink);
+        }
+
+        if (south || west)
+        {
+            Pixel(left, bottom, color, sink);
+        }
+
+        if (south || east)
+        {
+            Pixel(right, bottom, color, sink);
+        }
+
         if (east)
         {
             sink.Fill(new RectI(x + pad + thickness, y + pad, TileSize - pad - thickness, thickness), color);
@@ -320,7 +360,38 @@ public sealed class RoadPainter
         {
             sink.Fill(new RectI(x + pad, y, thickness, pad), color);
         }
+
+        // Výplň vnitřního rohu mezi dvěma kolmými silnicemi (zatáčka, T, kříž).
+        if (fillets.East && fillets.South)
+        {
+            Fillet(right + 1, bottom + 1, 1, 1, color, sink);
+        }
+
+        if (fillets.East && fillets.North)
+        {
+            Fillet(right + 1, top - 1, 1, -1, color, sink);
+        }
+
+        if (fillets.West && fillets.South)
+        {
+            Fillet(left - 1, bottom + 1, -1, 1, color, sink);
+        }
+
+        if (fillets.West && fillets.North)
+        {
+            Fillet(left - 1, top - 1, -1, -1, color, sink);
+        }
     }
+
+    /// <summary>Tři pixely do tvaru L kolem rohu: roh a soused v každém směru.</summary>
+    private static void Fillet(int cornerX, int cornerY, int dx, int dy, Rgba color, IQuadSink sink)
+    {
+        Pixel(cornerX, cornerY, color, sink);
+        Pixel(cornerX + dx, cornerY, color, sink);
+        Pixel(cornerX, cornerY + dy, color, sink);
+    }
+
+    private static void Pixel(int x, int y, Rgba color, IQuadSink sink) => sink.Fill(new RectI(x, y, 1, 1), color);
 
     /// <summary>Světlejší pruh uprostřed vozovky — jen v ose, kterou cesta vede.</summary>
     private static void PaintCrown(int x, int y, bool east, bool west, bool south, bool north, Rgba color, IQuadSink sink)
@@ -368,6 +439,9 @@ public sealed class RoadPainter
     /// Rameno se kreslí k sousední silnici i k budově (vizuální napojení na
     /// vchod) — cizí ulice a domy taky, jinak by mezi městy zůstala mezera.
     /// </summary>
+    /// <summary>Které sousední dlaždice jsou silnice (ne dům) — kde se kreslí oblouk zatáčky.</summary>
+    private readonly record struct RoadCorners(bool East, bool West, bool South, bool North);
+
     private static bool Connects(Simulation simulation, int x, int y) =>
         simulation.HasRoadAt(x, y) || simulation.IsOccupied(x, y) || simulation.IsNpcOccupied(x, y);
 }
