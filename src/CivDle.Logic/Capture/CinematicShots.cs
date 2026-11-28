@@ -62,8 +62,10 @@ public static class CinematicShots
             bars: 2, zoomFrom: 3.9f, zoomTo: 3.3f, panFrom: new(3f, 2f), panTo: new(-2f, -1f)),
         Shot("09-vyhen", new StoreShot("vyhen", ShotSubject.Eruption, Minutes: 60, Zoom: 3.6f, Seed: 11, World: "forge", Hud: false),
             bars: 2, zoomFrom: 3.0f, zoomTo: 3.8f, panFrom: new(0f, 0f), panTo: new(0f, 0f)),
+        // Kamera míří na okraj paluby (StoreShots); posun dolů drží palubu ve
+        // spodních dvou třetinách a nad ní oblačné moře.
         Shot("10-nebesa", new StoreShot("nebesa", ShotSubject.GoldenHour, Minutes: 75, Zoom: 4.0f, Seed: 11, World: "gas_giant", Hud: false),
-            bars: 2, zoomFrom: 4.1f, zoomTo: 3.5f, panFrom: new(-2f, -2f), panTo: new(2f, 1f)),
+            bars: 2, zoomFrom: 3.6f, zoomTo: 3.0f, panFrom: new(-3f, 4f), panTo: new(2f, 2f)),
         Shot("11-xeno", new StoreShot("xeno", ShotSubject.DeepNight, Minutes: 75, Zoom: 4.0f, Seed: 11, World: "xeno", Hud: false),
             bars: 2, zoomFrom: 3.5f, zoomTo: 4.2f, panFrom: new(2f, 2f), panTo: new(0f, 0f)),
 
