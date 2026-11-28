@@ -15,6 +15,15 @@ public sealed class PollutionPainter
     private const float MaxAlpha = 0.42f;
     private const float MinSeverity = 0.04f;
 
+    /// <summary>Průměr skvrny oparu (× buňka) — přesah, aby se sousedé slili.</summary>
+    private const float HazeSpread = 2.0f;
+
+    /// <summary>
+    /// Krytí středu skvrny proti dřívějšímu plnému čtverci: skvrna ubývá
+    /// k okraji, takže střed musí být sytější, aby průměr zůstal podobný.
+    /// </summary>
+    private const float HazeBoost = 1.25f;
+
     private static readonly Rgba AirColor = new(70, 66, 62);
     private static readonly Rgba WaterColor = new(64, 96, 78);
     private static readonly Rgba SoilColor = new(104, 72, 44);
@@ -56,7 +65,13 @@ public sealed class PollutionPainter
             float severity = (float)config.Severity(worst);
             if (severity >= MinSeverity)
             {
-                sink.Fill(rect, color * (severity * MaxAlpha));
+                // Měkká skvrna přes okraj buňky, ne čtverec: sousední buňky se
+                // slijí do oparu. Plné čtverce dělaly nad velkoměstem a jeho
+                // zálivem obdélník s ostrou hranou.
+                float size = cellPixels * HazeSpread;
+                float left = rect.X + cellPixels * 0.5f - size * 0.5f;
+                float top = rect.Y + cellPixels * 0.5f - size * 0.5f;
+                sink.Sprite(FxImages.LightId, left, top, size, size, color * Math.Min(1f, severity * MaxAlpha * HazeBoost));
             }
         }
     }

@@ -149,7 +149,7 @@ namespace CivDle.World.Roads
             {
                 _frame++;
                 _chunkTiles = chunkTiles;
-                _color = _painter.NetworkColor;
+                _color = _painter.NetworkColorFor(simulation);
                 bool changed = simulation.RoadTiles.Count != _roadsSeen || simulation.NpcRoadTiles.Count != _npcRoadsSeen;
                 if (!changed || _frame - _builtFrame < refreshFrames)
                 {

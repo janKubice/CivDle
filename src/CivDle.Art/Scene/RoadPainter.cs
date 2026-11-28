@@ -61,6 +61,18 @@ public sealed class RoadPainter
     public Rgba NetworkColor => Shade(_content.Gameplay.Roads.MapColor.ToRgba(), 1.35f) * 0.85f;
 
     /// <summary>
+    /// Barva silnic z výšky podle povrchu éry (hlína, dlažba, asfalt), lehce
+    /// zesvětlená a průsvitná. Světle béžová barva mapy dělala nad velkoměstem
+    /// z asfaltových ulic ostře zářící mřížku.
+    /// </summary>
+    public Rgba NetworkColorFor(Simulation simulation)
+    {
+        var roads = _content.Gameplay.Roads;
+        var surface = (roads.SurfaceForEra(simulation.CurrentEraIndex)?.Color ?? roads.MapColor).ToRgba();
+        return Shade(surface, 1.12f) * 0.8f;
+    }
+
+    /// <summary>
     /// Silnice ve čtverci dlaždic (<paramref name="tiles"/>² od
     /// <paramref name="minTileX"/>, <paramref name="minTileY"/>) — hráčovy
     /// i cizích měst, kreslí se týmž kódem.
