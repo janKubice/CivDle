@@ -34,7 +34,7 @@ public sealed class CityFixtureTests
         foreach (var set in new[] { StoreShots.Default, StoreShots.Second, StoreShots.Promo })
         {
             Assert.Equal(set.Count, set.Select(shot => shot.FileName).Distinct().Count());
-            Assert.All(set, shot => Assert.True(shot.Zoom > 0f && shot.Minutes > 0));
+            Assert.All(set, shot => Assert.True(shot.Zoom > 0f && (shot.Minutes > 0 || shot.Metropolis))); // velkoměsto se staví, nepěstuje
         }
 
         var (sim, focusX, focusY) = StoreShots.Prepare(Content, new StoreShot("night", ShotSubject.Night, Minutes: 0.5, Zoom: 3f, Seed: 4711));

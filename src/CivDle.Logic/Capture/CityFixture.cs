@@ -344,7 +344,7 @@ public static class CityFixture
     /// Najde místo, kde je na co se dívat: pevnina s pestrým okolím (les, voda,
     /// kopce). Plochá step je taky mapa, ale na snímku nemá co nabídnout.
     /// </summary>
-    private static (int X, int Y) FindPrettySpot(Simulation sim, GameContent content, long seed)
+    internal static (int X, int Y) FindPrettySpot(Simulation sim, GameContent content, long seed)
     {
         var rng = new Random((int)(seed & 0x7FFFFFFF));
         (int X, int Y) best = (0, 0);

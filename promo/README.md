@@ -14,7 +14,7 @@ příkazy níže.
 | `video/civdle-trailer-music.wav` | Hudba traileru (syntetizovaná, naše — bez licence) | |
 | `steam/description/<jazyk>/NN_*.gif` | GIFy 616 px do popisu hry (5 jazyků) | Steamworks → popis hry |
 | `steam/description/<jazyk>/NN_*.mp4` | Totéž jako ostré video 1232 px | editor popisu (nahrání videa) |
-| `screenshots/*.png` | Screenshoty 1920×1080 | Steam (8–10 kusů), press kit |
+| `screenshots/*.png` | Screenshoty 1920×1080 (16 záběrů, z toho dva velkoměsto) | Steam (8–10 kusů), press kit |
 | `porovnani/NN-*/` | Kontrolní sada vzhledu po každé změně | ladění vizuálu |
 | `porovnani/NN-*-srovnani/` | Obrázky před/po (celý záběr + výřez 1:1) | |
 | `raw/` | Surové sekvence PNG záběrů traileru, mezivýstupy | |
@@ -41,6 +41,10 @@ dist\unity\win64\CivDle.exe -batchmode --capture promo\screenshots --promo   # s
   (svět, semínko, chvíle dne, jízda kamery, časosběr). Délky jsou v taktech
   hudby (100 BPM, takt 2,4 s); `tools/promo/trailer.py` má stejný seznam
   a při startu ověří, že snímky stačí.
+* **Velkoměsto** (metropole v traileru, snímky `15-metropolis*`) staví
+  `src/CivDle.Logic/Capture/MetropolisFixture.cs` — pozdní éra, věžáky ve
+  středu, průmysl na okraji. Ostatní města se pěstují jako ve hře
+  (`CityFixture`, první éra a měřítko).
 * **Hudba** je skládaná v kódu (`tools/promo/music.py`): akordy po taktech,
   téma lesního rohu, bicí a náběhy na místech střihu. Délka 36 taktů = délka
   traileru.

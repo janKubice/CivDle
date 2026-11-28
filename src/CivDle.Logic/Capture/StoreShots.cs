@@ -79,6 +79,8 @@ public static class StoreShots
         new StoreShot("12-city-hud", ShotSubject.City, Minutes: 16, Zoom: 3.4f, Seed: 20260728),
         new StoreShot("13-colony-hud", ShotSubject.City, Minutes: 75, Zoom: 3.2f, Seed: 2024, World: "xeno"),
         new StoreShot("14-achievements", ShotSubject.Achievements, Minutes: 12, Zoom: 3.2f, Seed: 20260728),
+        new StoreShot("15-metropolis", ShotSubject.Scale, Minutes: 0, Zoom: 0.7f, Seed: 4242, Hud: false, Metropolis: true),
+        new StoreShot("16-metropolis-night", ShotSubject.NightScale, Minutes: 0, Zoom: 0.55f, Seed: 4242, Hud: false, Metropolis: true),
     };
 
     /// <summary>
@@ -126,7 +128,8 @@ public static class StoreShots
     /// střed města, pobřeží nebo staveniště divu.
     /// </summary>
     public static (Simulation Simulation, int FocusX, int FocusY) Prepare(GameContent content, StoreShot shot) =>
-        Settle(CityFixture.Grow(content, shot.Seed, shot.Minutes), content, shot);
+        Settle(shot.Metropolis ? MetropolisFixture.Build(content, shot.Seed).Simulation : CityFixture.Grow(content, shot.Seed, shot.Minutes),
+            content, shot);
 
     /// <summary>
     /// Totéž pro záběr libovolného světa galaxie: Domovina se vypěstuje jako

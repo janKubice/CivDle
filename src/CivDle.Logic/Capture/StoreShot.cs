@@ -116,6 +116,8 @@ public enum ShotSubject
 /// <param name="World">Svět galaxie (<c>dune</c>, <c>frost</c>…); <c>null</c> = Domovina.
 /// Kolonie přistane jako u hráče a vystaví ji guvernér.</param>
 /// <param name="Hud">S HUD (jak se hraje), nebo jen svět ve fotorežimu (jak hra vypadá).</param>
+/// <param name="Metropolis">Velkoměsto pozdní hry (<see cref="MetropolisFixture"/>) místo
+/// města vypěstovaného v první éře; <see cref="Minutes"/> se pak nepoužije.</param>
 public sealed record StoreShot(
     string FileName,
     ShotSubject Subject,
@@ -123,4 +125,5 @@ public sealed record StoreShot(
     float Zoom,
     long Seed,
     string? World = null,
-    bool Hud = true);
+    bool Hud = true,
+    bool Metropolis = false);
