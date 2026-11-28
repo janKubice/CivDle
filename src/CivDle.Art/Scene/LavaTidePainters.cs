@@ -98,7 +98,6 @@ public sealed class LavaPainter
             return;
         }
 
-        int inset = TileSize / 4;
         for (int y = fromY; y <= toY; y++)
         {
             for (int x = fromX; x <= toX; x++)
@@ -108,9 +107,10 @@ public sealed class LavaPainter
                     continue;
                 }
 
+                // Průduch: kulatá žhnoucí tůňka (dřív čtvereček a v něm menší čtvereček).
                 float pulse = 0.6f + 0.4f * MathF.Sin(time * 2.1f + (x * 7 + y * 13) * 0.3f);
-                sink.Fill(new RectI(x * TileSize + inset, y * TileSize + inset, TileSize - 2 * inset, TileSize - 2 * inset), Lava * pulse);
-                sink.Fill(new RectI(x * TileSize + TileSize / 2 - 1, y * TileSize + TileSize / 2 - 1, 2, 2), LavaHot * pulse);
+                Blob(x, y, LavaCrust * pulse, VentSpread, sink);
+                Blob(x, y, Lava * pulse, VentSpread * 0.6f, sink);
             }
         }
     }
@@ -203,6 +203,9 @@ public sealed class LavaPainter
 
     /// <summary>Průměr žhavého jádra (× dlaždice).</summary>
     private const float CoreSpread = 1.5f;
+
+    /// <summary>Průměr tůňky průduchu (× dlaždice).</summary>
+    private const float VentSpread = 1.4f;
 
     /// <summary>Průměr kruhu svitu nad dlaždicí lávy (× dlaždice).</summary>
     private const float GlowSpread = 3.2f;

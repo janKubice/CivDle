@@ -126,7 +126,7 @@ public sealed class WorldMechanicsTests
         var (forge, forgeSim, forgeView) = Land(home, "forge");
         var lava = new RecordingSink();
         new LavaPainter(forge).Paint(forgeSim, forgeView, 1f, lava);
-        Assert.NotEmpty(lava.Fills);
+        Assert.Contains(lava.Sprites, sprite => sprite.Id == FxImages.MistId); // průduch je kulatá žhnoucí tůňka
 
         // Xeno: hnízdo flóry 8–24 dlaždic od modulu.
         var (xeno, xenoSim, xenoView) = Land(home, "xeno");
