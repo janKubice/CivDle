@@ -212,14 +212,21 @@ namespace CivDle.World.Audio
         }
 
         /// <summary>Hraje smyčka?</summary>
-        public bool IsPlaying => _source.isPlaying;
+        public bool IsPlaying => _source != null && _source.isPlaying;
 
         /// <summary>Hlasitost, jak ji smyčka naposledy dostala.</summary>
-        public float Volume => _source.volume;
+        public float Volume => _source != null ? _source.volume : 0f;
 
         /// <summary>Nastaví hlasitost a panorama (−1…1).</summary>
         public void Set(float volume, float pan)
         {
+            // Při ukončení hry zničí Unity zdroj zvuku dřív, než scéna uklidí
+            // zvukovou kulisu (GameScene.OnDestroy) — pak už není co ztišit.
+            if (_source == null)
+            {
+                return;
+            }
+
             if (volume <= Silence)
             {
                 if (_source.isPlaying)
