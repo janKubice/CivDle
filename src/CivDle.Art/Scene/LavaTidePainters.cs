@@ -332,7 +332,7 @@ public sealed class TidePainter
                 if (simulation.IsFloodedAt(x, y))
                 {
                     float depth = (float)Math.Clamp((level - height) / 0.3, 0, 1);
-                    sink.Fill(rect, _water * (0.55f + 0.35f * depth));
+                    Soft(rect, _water * Math.Min(1f, (0.55f + 0.35f * depth) * SoftBoost), sink);
                     if (level - height < FoamBand && step == 1)
                     {
                         FoamLine(x, y, time, sink);
@@ -342,10 +342,29 @@ public sealed class TidePainter
                 {
                     // Mokrý písek: odliv ho právě odkryl, schne od kraje.
                     float wet = 1f - (float)((height - level) / WetBand);
-                    sink.Fill(rect, WetSand * (0.22f * wet));
+                    Soft(rect, WetSand * (0.22f * wet * SoftBoost), sink);
                 }
             }
         }
+    }
+
+    /// <summary>Průměr skvrny (× dlaždice) — přesah, aby se sousední dlaždice slily.</summary>
+    private const float SoftSpread = 2.1f;
+
+    /// <summary>Krytí středu skvrny proti plnému čtverci (skvrna k okraji ubývá).</summary>
+    private const float SoftBoost = 1.3f;
+
+    /// <summary>
+    /// Měkká skvrna přes dlaždici (<see cref="FxImages.LightId"/>). Dřív plné
+    /// čtverce: zaplavené mělčiny a mokrý písek tvořily na snímku šachovnici
+    /// světlých a tmavých dlaždic.
+    /// </summary>
+    private static void Soft(RectI rect, Rgba color, IQuadSink sink)
+    {
+        float size = rect.Width * SoftSpread;
+        float left = rect.X + rect.Width * 0.5f - size * 0.5f;
+        float top = rect.Y + rect.Height * 0.5f - size * 0.5f;
+        sink.Sprite(FxImages.LightId, left, top, size, size, color);
     }
 
     private static void Bleached(Simulation simulation, int x, int y, RectI rect, IQuadSink sink)
@@ -359,7 +378,7 @@ public sealed class TidePainter
         int left = simulation.NodeChargesLeft(x, y);
         if (left < max)
         {
-            sink.Fill(rect, Bleach * (0.55f * (1f - left / (float)max)));
+            Soft(rect, Bleach * Math.Min(1f, 0.55f * (1f - left / (float)max) * SoftBoost), sink);
         }
     }
 

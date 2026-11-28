@@ -28,7 +28,7 @@ Shader "CivDle/TerrainLit"
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
         _Subdiv("Body na dlaždici", Float) = 8
-        _Warp("Zvlnění hranic", Float) = 0.6
+        _Warp("Zvlnění hranic", Float) = 0.8
         _Grain("Zrno", Float) = 0.045
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)

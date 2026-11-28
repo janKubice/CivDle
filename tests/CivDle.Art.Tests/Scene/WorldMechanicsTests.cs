@@ -132,7 +132,8 @@ public sealed class WorldMechanicsTests
         var (xeno, xenoSim, xenoView) = Land(home, "xeno");
         var flora = new RecordingSink();
         new FloraPainter(xeno).Paint(xenoSim, xenoView, 1f, flora);
-        Assert.NotEmpty(flora.Fills);
+        Assert.NotEmpty(flora.Sprites);
+        Assert.All(flora.Fills, fill => Assert.True(fill.Rect.Width == 1 || fill.Rect.Height == 1, "porost a hnízda jsou měkké skvrny, obdélníky jen úponky"));
 
         // Nebesa: všude oblaka, kolem modulu paluba se zábradlím.
         var (sky, skySim, skyView) = Land(home, "gas_giant");
@@ -144,7 +145,9 @@ public sealed class WorldMechanicsTests
         var (archipelago, tideSim, tideView) = Land(home, "archipelago");
         var tide = new TidePainter(archipelago);
         Assert.True(tide.HasAny);
-        tide.Paint(tideSim, tideView, 1f, new RecordingSink());
+        var tideSink = new RecordingSink();
+        tide.Paint(tideSim, tideView, 1f, tideSink);
+        Assert.All(tideSink.Fills, fill => Assert.True(fill.Rect.Height == 1, "voda a mokrý písek jsou měkké skvrny, obdélníky jen pěna"));
 
         // Obrana se kreslí jen v režimu obrany.
         Assert.False(new FrontierPainter(home).Paint(forgeSim, forgeView, 2f, new RecordingSink()));

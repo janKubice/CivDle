@@ -40,6 +40,18 @@ public sealed class FloraPainter
     /// <summary>Má svět šířící se flóru?</summary>
     public bool HasAny => _bloom >= 0;
 
+    /// <summary>Průměr skvrny dechu (× dlaždice) — sousední se slijí.</summary>
+    private const float SoftSpread = 2.1f;
+
+    /// <summary>Krytí středu skvrny proti plnému čtverci.</summary>
+    private const float SoftBoost = 1.3f;
+
+    private static void Soft(RectI rect, Rgba color, IQuadSink sink)
+    {
+        float size = rect.Width * SoftSpread;
+        sink.Sprite(FxImages.LightId, rect.X + rect.Width * 0.5f - size * 0.5f, rect.Y + rect.Height * 0.5f - size * 0.5f, size, size, color);
+    }
+
     /// <summary>Dech porostu na dlaždici v čase (0–1) — pomalá vlna přes mapu.</summary>
     public static float BreathAt(int x, int y, float time) => 0.5f + 0.5f * MathF.Sin(time * 0.6f + x * 0.21f + y * 0.17f);
 
@@ -73,10 +85,13 @@ public sealed class FloraPainter
 
                 float breath = BreathAt(x, y, time);
                 var rect = new RectI(x * TileSize, y * TileSize, TileSize * step, TileSize * step);
-                sink.Fill(rect, Breath * (0.06f + 0.08f * breath));
+
+                // Měkké skvrny přes okraj dlaždice: porost dýchá jako celek,
+                // ne po čtvercích (dřív byla vidět mřížka dlaždic).
+                Soft(rect, Breath * ((0.06f + 0.08f * breath) * SoftBoost), sink);
                 if (night > 0.2f)
                 {
-                    sink.Fill(rect, NightGlow * (night * (0.08f + 0.1f * breath)));
+                    Soft(rect, NightGlow * (night * (0.08f + 0.1f * breath) * SoftBoost), sink);
                 }
 
                 if (step > 1)
@@ -87,7 +102,9 @@ public sealed class FloraPainter
                 if (nest)
                 {
                     float pulse = 0.5f + 0.5f * MathF.Sin(time * 2f + x);
-                    sink.Fill(new RectI(x * TileSize + 5, y * TileSize + 5, 6, 6), NestCore * (0.4f + 0.5f * pulse));
+                    const float core = TileSize * 0.9f;
+                    sink.Sprite(FxImages.MistId, x * TileSize + (TileSize - core) * 0.5f, y * TileSize + (TileSize - core) * 0.5f,
+                        core, core, NestCore * (0.55f + 0.45f * pulse));
                 }
 
                 Tendrils(simulation, x, y, time, sink);

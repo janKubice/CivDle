@@ -169,17 +169,33 @@ namespace CivDle.World.Buildings
             }
         }
 
+        /// <summary>
+        /// Truhlík u paty: dřevěné korýtko a nad ním střídavě lístek a kvítek.
+        /// Dřív to byl plný obdélník v barvě květů — na snímcích působil jako
+        /// barevná čárka pod domem (chyba kresby), ne jako květiny.
+        /// </summary>
+        private static void FlowerBox(IBuildingCanvas canvas, in BuildingAppearance appearance, RectI bounds, BuildingDrawContext context)
+        {
+            int width = Math.Max(3, bounds.Width / 3) | 1; // liché — kvítek na obou koncích
+            int left = bounds.X + bounds.Width / 2 - width / 2;
+            int bottom = bounds.Bottom;
+            canvas.Draw(BuildingPart.Ornament, context.Atlas.Pixel, new RectI(left, bottom - 1, width, 1),
+                WorldDraw.ToUnity(new Rgba(96, 62, 36)));
+            var flower = WorldDraw.ToUnity(ProsperityLook.OrnamentColor(appearance.OrnamentSeed));
+            var leaf = WorldDraw.ToUnity(new Rgba(74, 132, 58));
+            for (int i = 0; i < width; i++)
+            {
+                canvas.Draw(BuildingPart.Ornament, context.Atlas.Pixel, new RectI(left + i, bottom - 2, 1, 1), i % 2 == 0 ? flower : leaf);
+            }
+        }
+
         /// <summary>Kvetoucí dům dostane truhlík u paty, zašlý šmouhu od kouře.</summary>
         private static void Ornament(IBuildingCanvas canvas, in BuildingAppearance appearance, RectI bounds, BuildingDrawContext context)
         {
             switch (appearance.Ornament)
             {
                 case OrnamentKind.Box:
-                    int boxWidth = Math.Max(2, bounds.Width / 3);
-                    int boxHeight = Math.Max(1, bounds.Height / 16);
-                    canvas.Draw(BuildingPart.Ornament, context.Atlas.Pixel,
-                        new RectI(bounds.X + bounds.Width / 2 - boxWidth / 2, bounds.Bottom - boxHeight, boxWidth, boxHeight),
-                        WorldDraw.ToUnity(ProsperityLook.OrnamentColor(appearance.OrnamentSeed)));
+                    FlowerBox(canvas, appearance, bounds, context);
                     break;
 
                 case OrnamentKind.Grime:
