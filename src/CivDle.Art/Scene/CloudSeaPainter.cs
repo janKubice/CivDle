@@ -29,6 +29,9 @@ public sealed class CloudSeaPainter
     /// <summary>Průměr skvrny mraku (× dlaždice) — sousední se slijí do pásů.</summary>
     private const float CloudSpread = 2.4f;
 
+    /// <summary>Krytí skvrny nad krycím podkladem spodní vrstvy — rozmaže schody mezi dlaždicemi.</summary>
+    private const float BaseSoftening = 0.8f;
+
     private static readonly Rgba[] Bands =
     {
         new(242, 230, 208), new(236, 200, 160), new(214, 170, 118), new(186, 122, 84), new(250, 244, 232),
@@ -117,11 +120,21 @@ public sealed class CloudSeaPainter
 
                     // Měkká skvrna přes okraj dlaždice: pásy a chuchvalce plynou,
                     // ne po čtvercích (zblízka byly mraky schodovité kostky).
+                    // Spodní vrstva má pod skvrnou krycí podklad — jinak mezi
+                    // skvrnami prosvítal terén a moře mělo mřížku kroužků.
                     float cell = TileSize * step;
                     float size = cell * CloudSpread;
-                    float opacity = layer == 1 ? alpha * (0.3f + puff) : alpha;
-                    sink.Sprite(FxImages.LightId, x * TileSize + cell * 0.5f - size * 0.5f, y * TileSize + cell * 0.5f - size * 0.5f,
-                        size, size, color * Math.Min(1f, opacity * (layer == 0 ? 1.4f : 1f)));
+                    float left = x * TileSize + cell * 0.5f - size * 0.5f;
+                    float top = y * TileSize + cell * 0.5f - size * 0.5f;
+                    if (layer == 0)
+                    {
+                        sink.Fill(new RectI(x * TileSize, y * TileSize, TileSize * step, TileSize * step), color);
+                        sink.Sprite(FxImages.LightId, left, top, size, size, color * BaseSoftening);
+                    }
+                    else
+                    {
+                        sink.Sprite(FxImages.LightId, left, top, size, size, color * (alpha * (0.3f + puff)));
+                    }
                 }
             }
         }
