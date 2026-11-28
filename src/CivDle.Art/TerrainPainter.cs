@@ -280,9 +280,11 @@ public sealed class TerrainPainter
             return color;
         }
 
-        // Pěna: ne rovnoměrný lem, ale rozstřapatělá čára — jinak by vypadala
-        // jako obtažení fixem. Sílu určí hash dlaždice.
-        float foam = 0.30f + 0.45f * Unit(worldX, worldY, 5);
+        // Pěna: lem s drobnou proměnlivostí po dlaždicích. Rozstřapatělost
+        // pobřeží dnes dělá shader terénu (oblý břeh z masky vody) a hladinu
+        // prolíná plynule — s dřívějším rozptylem síly 0,30–0,75 se pěna
+        // rozlila do bělavých skvrn jako mlha.
+        float foam = 0.24f + 0.14f * Unit(worldX, worldY, 5);
         return Rgba.Lerp(color, Foam, foam);
     }
 

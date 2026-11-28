@@ -14,10 +14,9 @@
 // Z dálky (dlaždice pod pár pixely obrazovky) by šum jen mihotal, proto se
 // zvlnění i zrno podle velikosti dlaždice na obrazovce plynule vypne.
 //
-// Voda (alfa TerrainChunkBaker.WaterAlpha) se nezvlňuje: hloubka moře je
-// gradient po dlaždicích a zvlněný by se rozpadl do skvrn jako mraky. Kde
-// jsou všechny čtyři okolní texely voda, prolne se hloubka plynule (po bodech
-// pixel artu); pobřeží — kde je mezi nimi souš — se kreslí zvlněně jako souš.
+// Voda (alfa TerrainChunkBaker.WaterAlpha): hladina je vždy plynulé prolnutí
+// vodních texelů (hloubka a pěna bez čtverců) a tvar pobřeží dává prolnutá
+// maska vody s prahem — břeh jde šikmo a oble, ne po schodech dlaždic.
 //
 // Osvětlení je stejné jako u Sprite-Lit-Default (Global Light 2D: den, noc,
 // zlatá hodina), jen místo jednoho vzorku textury se počítá barva výše.
@@ -133,8 +132,8 @@ Shader "CivDle/TerrainLit"
                 warp += (float2(Hash(cell), Hash(cell + 91.0)) - 0.5) * 0.3;
                 float2 p = tq + warp * (_Warp * detail);
 
-                // Čtyři texely kolem bodu (pro hladinu).
-                float2 b = tq - 0.5;
+                // Čtyři texely kolem zvlněného bodu: z nich se skládá voda i pobřeží.
+                float2 b = p - 0.5;
                 float2 b0 = floor(b);
                 float2 bf = b - b0;
                 float2 lo = clamp(b0, 0.0, size - 1.0);
@@ -143,22 +142,43 @@ Shader "CivDle/TerrainLit"
                 half4 c10 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (float2(hi.x, lo.y) + 0.5) / size);
                 half4 c01 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (float2(lo.x, hi.y) + 0.5) / size);
                 half4 c11 = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (hi + 0.5) / size);
-                bool open = max(max(c00.a, c10.a), max(c01.a, c11.a)) < 0.999;
+
+                // Váhy prolnutí a které z texelů jsou voda (značka v alfě).
+                float4 w = float4((1.0 - bf.x) * (1.0 - bf.y), bf.x * (1.0 - bf.y), (1.0 - bf.x) * bf.y, bf.x * bf.y);
+                float4 wet = step(float4(c00.a, c10.a, c01.a, c11.a), 0.999);
+                float water = dot(w, wet);
+
+                // Pobřeží: plynulá maska vody s prahem — hrana jde šikmo a oble
+                // (jako marching squares), ne po schodech celých dlaždic. Práh
+                // se trochu chvěje šumem, ať břeh není rýsovaný pravítkem.
+                float shore = 0.5 + (ValueNoise(sub * 3.1 + 7.0) - 0.5) * 0.22 * detail;
+                bool isWater = water > shore;
 
                 half4 c;
-                if (open)
+                if (isWater)
                 {
-                    c = lerp(lerp(c00, c10, bf.x), lerp(c01, c11, bf.x), bf.y);
+                    // Hladina: prolnutí jen vodních texelů — hloubka i pěna
+                    // u břehu přejdou plynule, bez čtverců světlejší vody.
+                    float4 ww = w * wet;
+                    c = (c00 * ww.x + c10 * ww.y + c01 * ww.z + c11 * ww.w) / max(dot(ww, float4(1.0, 1.0, 1.0, 1.0)), 1e-4);
                 }
                 else
                 {
+                    // Souš: dlaždice nejbližší ke zvlněnému bodu (organické hranice
+                    // biomů, ostrý pixel art). Padne-li na vodu, vezme se nejbližší souš.
                     float2 texel = clamp(floor(p), 0.0, size - 1.0);
                     c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (texel + 0.5) / size);
+                    if (c.a < 0.999)
+                    {
+                        float4 dry = w * (1.0 - wet);
+                        float best = max(max(dry.x, dry.y), max(dry.z, dry.w));
+                        c = dry.x >= best ? c00 : dry.y >= best ? c10 : dry.z >= best ? c01 : c11;
+                    }
                 }
 
                 // Zrno: drobné světlejší a tmavší body, jako ručně kreslená zem
                 // (na hladině slabší). Alfa nese jen značku vody — kreslí se neprůhledně.
-                c.rgb *= 1.0 + (Hash(cell + 7.0) - 0.5) * (_Grain * detail * (open ? 0.4 : 1.0));
+                c.rgb *= 1.0 + (Hash(cell + 7.0) - 0.5) * (_Grain * detail * (isWater ? 0.4 : 1.0));
                 c.a = 1.0;
 
                 const half4 main = input.color * c;
