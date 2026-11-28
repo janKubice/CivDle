@@ -26,6 +26,9 @@ public sealed class CloudSeaPainter
     private const int TileSize = BuildingGeometry.TileSize;
     private const int PuffSize = 128;
 
+    /// <summary>Průměr skvrny mraku (× dlaždice) — sousední se slijí do pásů.</summary>
+    private const float CloudSpread = 2.4f;
+
     private static readonly Rgba[] Bands =
     {
         new(242, 230, 208), new(236, 200, 160), new(214, 170, 118), new(186, 122, 84), new(250, 244, 232),
@@ -111,7 +114,14 @@ public sealed class CloudSeaPainter
                     float puff = CloudNoise.DensityAt(
                         Mod((int)(x + driftX * 1.5f), PuffSize), Mod(y * 2 + (int)driftY, PuffSize), PuffSize, 0.35f, 0.45f, 7 + layer);
                     color = layer == 1 ? Rgba.Lerp(color, Rgba.White, puff * 0.5f) : Rgba.Lerp(color, Shadow, (1f - puff) * 0.18f);
-                    sink.Fill(new RectI(x * TileSize, y * TileSize, TileSize * step, TileSize * step), color * (layer == 1 ? alpha * (0.3f + puff) : alpha));
+
+                    // Měkká skvrna přes okraj dlaždice: pásy a chuchvalce plynou,
+                    // ne po čtvercích (zblízka byly mraky schodovité kostky).
+                    float cell = TileSize * step;
+                    float size = cell * CloudSpread;
+                    float opacity = layer == 1 ? alpha * (0.3f + puff) : alpha;
+                    sink.Sprite(FxImages.LightId, x * TileSize + cell * 0.5f - size * 0.5f, y * TileSize + cell * 0.5f - size * 0.5f,
+                        size, size, color * Math.Min(1f, opacity * (layer == 0 ? 1.4f : 1f)));
                 }
             }
         }
@@ -153,7 +163,9 @@ public sealed class CloudSeaPainter
                     continue;
                 }
 
-                sink.Fill(new RectI(px, py, TileSize, TileSize), Plate * 0.55f);
+                // Plát kryje celou dlaždici: pod ním je terén, a ten na okraji
+                // paluby zvlněním prosvítal béžovými skvrnami mraků.
+                sink.Fill(new RectI(px, py, TileSize, TileSize), Plate);
                 if (!detail)
                 {
                     continue;
