@@ -75,7 +75,7 @@ public static class StoreShots
         new StoreShot("08-forge-eruption", ShotSubject.Eruption, Minutes: 60, Zoom: 3.6f, Seed: 11, World: "forge", Hud: false),
         new StoreShot("09-gas-giant", ShotSubject.GoldenHour, Minutes: 75, Zoom: 4.0f, Seed: 11, World: "gas_giant", Hud: false),
         new StoreShot("10-xeno-night", ShotSubject.DeepNight, Minutes: 75, Zoom: 4.0f, Seed: 11, World: "xeno", Hud: false),
-        new StoreShot("11-gas-giant-storm", ShotSubject.Storm, Minutes: 60, Zoom: 3.6f, Seed: 2024, World: "gas_giant", Hud: false),
+        new StoreShot("11-gas-giant-storm", ShotSubject.Storm, Minutes: 60, Zoom: 2.8f, Seed: 2024, World: "gas_giant", Hud: false),
         new StoreShot("12-city-hud", ShotSubject.City, Minutes: 16, Zoom: 3.4f, Seed: 20260728),
         new StoreShot("13-colony-hud", ShotSubject.City, Minutes: 75, Zoom: 3.2f, Seed: 2024, World: "xeno"),
         new StoreShot("14-achievements", ShotSubject.Achievements, Minutes: 12, Zoom: 3.2f, Seed: 20260728),
@@ -154,6 +154,10 @@ public static class StoreShots
     /// <summary>Herní hodiny, za které se čeká na erupci nebo bouři, než se záběr vzdá.</summary>
     private const double HazardWaitHours = 6;
 
+    /// <summary>Plný den — žádná noc ani soumrak (záběry, které chtějí vidět město).</summary>
+    private static bool IsBroadDaylight(double timeOfDay01) =>
+        DayNightCycle.NightFactor(timeOfDay01) <= 0.01f && DayNightCycle.DuskFactor(timeOfDay01) <= 0.25f;
+
     /// <summary>Dotiká vypěstovaný svět do chvíle záběru a vrátí, kam se dívat.</summary>
     private static (Simulation Simulation, int FocusX, int FocusY) Settle(Simulation sim, GameContent content, StoreShot shot)
     {
@@ -197,7 +201,24 @@ public static class StoreShots
                 break;
 
             case ShotSubject.Storm:
-                TickUntil(sim, () => sim.StormActive, HazardWaitHours);
+                // Bouře ve dne a pás nad městem: v noci z ní zbyl tmavý šedý
+                // opar, a když pás zrovna míjel okraj, na snímku nebyl.
+                Func<bool> overCity = () => sim.StormActive && sim.CurrentHazard.Progress is >= 0.4 and <= 0.6;
+                if (!TickUntil(sim, () => overCity() && IsBroadDaylight(sim.TimeOfDay01), HazardWaitHours))
+                {
+                    TickUntil(sim, overCity, HazardWaitHours);
+                }
+
+                if (sim.StormActive)
+                {
+                    // Kamera na čelo pásu: polovina záběru v bouři, polovina
+                    // ještě za jasna — uprostřed pásu byla jen šedá plocha.
+                    var band = sim.CurrentHazard;
+                    var (moveX, moveY) = band.Movement;
+                    double ahead = band.BandOffset + band.BandTiles * 0.6;
+                    focus = ((int)Math.Round(band.CenterX + moveX * ahead), (int)Math.Round(band.CenterY + moveY * ahead));
+                }
+
                 break;
 
             case ShotSubject.Winter:
