@@ -32,10 +32,20 @@ public sealed class CloudSeaPainter
     /// <summary>Krytí skvrny nad krycím podkladem spodní vrstvy — rozmaže schody mezi dlaždicemi.</summary>
     private const float BaseSoftening = 0.8f;
 
+    /// <summary>
+    /// Pásy obra. Krémová, rez a jeden chladný šedomodrý: v teplém světle
+    /// (zlatá hodina) se teplé odstíny slijí do jedné oranžové, chladný pás
+    /// a tmavá rez drží kontrast.
+    /// </summary>
     private static readonly Rgba[] Bands =
     {
-        new(242, 230, 208), new(236, 200, 160), new(214, 170, 118), new(186, 122, 84), new(250, 244, 232),
+        new(246, 236, 214), new(222, 178, 128), new(158, 96, 70), new(244, 222, 190), new(150, 160, 178), new(200, 138, 92),
     };
+
+    /// <summary>Výška pásu v dlaždicích (spodní, horní vrstva). Užší než výřez — v záběru má být pásů víc.</summary>
+    private const float LowerBand = 4.5f;
+
+    private const float UpperBand = 7f;
 
     private static readonly Rgba Plate = new(150, 158, 170);
     private static readonly Rgba Seam = new(96, 102, 116);
@@ -65,15 +75,21 @@ public sealed class CloudSeaPainter
     /// <summary>Barva pásu mraků v bodě (vlnité pásy jako na Jupiteru).</summary>
     public static Rgba BandColor(float worldX, float worldY, int layer)
     {
-        float wave = MathF.Sin(worldX * 0.045f + layer * 1.7f) * 3.5f + MathF.Sin(worldX * 0.013f - layer) * 7f;
-        float band = (worldY + wave) / (layer == 0 ? 11f : 17f) + layer * 0.37f;
+        // Vlnění pásů: dlouhá vlna, kratší vír a jemné žíhání uvnitř pásu.
+        float wave = MathF.Sin(worldX * 0.045f + layer * 1.7f) * 1.6f + MathF.Sin(worldX * 0.013f - layer) * 3f
+            + MathF.Sin(worldX * 0.16f + worldY * 0.3f) * 0.5f;
+        float band = (worldY + wave) / (layer == 0 ? LowerBand : UpperBand) + layer * 0.37f;
         int index = (int)MathF.Floor(band);
         float blend = band - index;
         int count = Bands.Length;
         var a = Bands[((index % count) + count) % count];
         var b = Bands[(((index + 1) % count) + count) % count];
         float smooth = blend * blend * (3f - 2f * blend);
-        return Rgba.Lerp(a, b, smooth);
+        var color = Rgba.Lerp(a, b, smooth);
+
+        // Žíhání: tenké světlejší a tmavší proužky po délce pásu.
+        float streak = MathF.Sin((worldY + wave * 1.4f) * 2.1f) * 0.06f;
+        return streak >= 0f ? Rgba.Lerp(color, Rgba.White, streak) : Rgba.Lerp(color, Shadow, -streak);
     }
 
     /// <summary>Mraky a paluba ve výřezu.</summary>
@@ -116,7 +132,7 @@ public sealed class CloudSeaPainter
                     var color = BandColor(x + driftX, y + driftY, layer);
                     float puff = CloudNoise.DensityAt(
                         Mod((int)(x + driftX * 1.5f), PuffSize), Mod(y * 2 + (int)driftY, PuffSize), PuffSize, 0.35f, 0.45f, 7 + layer);
-                    color = layer == 1 ? Rgba.Lerp(color, Rgba.White, puff * 0.5f) : Rgba.Lerp(color, Shadow, (1f - puff) * 0.18f);
+                    color = layer == 1 ? Rgba.Lerp(color, Rgba.White, puff * 0.5f) : Rgba.Lerp(color, Shadow, (1f - puff) * 0.26f);
 
                     // Měkká skvrna přes okraj dlaždice: pásy a chuchvalce plynou,
                     // ne po čtvercích (zblízka byly mraky schodovité kostky).

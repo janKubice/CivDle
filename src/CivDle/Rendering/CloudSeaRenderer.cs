@@ -33,10 +33,20 @@ public sealed class CloudSeaRenderer
     private const int PuffSize = 128;
 
     /// <summary>Pásy obra: krémová, broskvová, okrová, rezavá, bílá (paleta z návrhu).</summary>
+    /// <summary>
+    /// Pásy obra. Krémová, rez a jeden chladný šedomodrý: v teplém světle
+    /// (zlatá hodina) se teplé odstíny slijí do jedné oranžové, chladný pás
+    /// a tmavá rez drží kontrast. Stejné jako Unity <c>CloudSeaPainter</c>.
+    /// </summary>
     private static readonly Color[] Bands =
     {
-        new(242, 230, 208), new(236, 200, 160), new(214, 170, 118), new(186, 122, 84), new(250, 244, 232),
+        new(246, 236, 214), new(222, 178, 128), new(158, 96, 70), new(244, 222, 190), new(150, 160, 178), new(200, 138, 92),
     };
+
+    /// <summary>Výška pásu v dlaždicích (spodní, horní vrstva). Užší než výřez — v záběru má být pásů víc.</summary>
+    private const float LowerBand = 4.5f;
+
+    private const float UpperBand = 7f;
 
     private static readonly Color Plate = new(150, 158, 170);
     private static readonly Color Seam = new(96, 102, 116);
@@ -75,14 +85,20 @@ public sealed class CloudSeaRenderer
     /// </summary>
     public static Color BandColor(float worldX, float worldY, int layer)
     {
-        float wave = MathF.Sin(worldX * 0.045f + layer * 1.7f) * 3.5f + MathF.Sin(worldX * 0.013f - layer) * 7f;
-        float band = (worldY + wave) / (layer == 0 ? 11f : 17f) + layer * 0.37f;
+        // Vlnění pásů: dlouhá vlna, kratší vír a jemné žíhání uvnitř pásu.
+        float wave = MathF.Sin(worldX * 0.045f + layer * 1.7f) * 1.6f + MathF.Sin(worldX * 0.013f - layer) * 3f
+            + MathF.Sin(worldX * 0.16f + worldY * 0.3f) * 0.5f;
+        float band = (worldY + wave) / (layer == 0 ? LowerBand : UpperBand) + layer * 0.37f;
         int index = (int)MathF.Floor(band);
         float blend = band - index;
         int count = Bands.Length;
         var a = Bands[((index % count) + count) % count];
         var b = Bands[(((index + 1) % count) + count) % count];
-        return Color.Lerp(a, b, MathHelper.SmoothStep(0f, 1f, blend));
+        var color = Color.Lerp(a, b, MathHelper.SmoothStep(0f, 1f, blend));
+
+        // Žíhání: tenké světlejší a tmavší proužky po délce pásu.
+        float streak = MathF.Sin((worldY + wave * 1.4f) * 2.1f) * 0.06f;
+        return streak >= 0f ? Color.Lerp(color, Color.White, streak) : Color.Lerp(color, Shadow, -streak);
     }
 
     /// <summary>Nakreslí oblaka, stíny palub a palubu ve výřezu.</summary>
@@ -125,7 +141,7 @@ public sealed class CloudSeaRenderer
                         Mod((int)(x + driftX * 1.5f), PuffSize), Mod(y * 2 + (int)driftY, PuffSize), PuffSize, 0.35f, 0.45f, 7 + layer);
                     color = layer == 1
                         ? Color.Lerp(color, Color.White, puff * 0.5f)
-                        : Color.Lerp(color, Shadow, (1f - puff) * 0.18f);
+                        : Color.Lerp(color, Shadow, (1f - puff) * 0.26f);
                     spriteBatch.Draw(_pixel, new Rectangle(x * TileSize, y * TileSize, TileSize * step, TileSize * step),
                         color * (layer == 1 ? alpha * (0.3f + puff) : alpha));
                 }
