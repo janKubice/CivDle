@@ -49,7 +49,7 @@
       "weight": 0,
       "durationSeconds": 50,
       "tint": "#4A4468",
-      "tintAlpha": 0.35,
+      "tintAlpha": 0.26,
       "particle": "rain"
     }
   ]

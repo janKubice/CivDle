@@ -29,6 +29,18 @@ public sealed class HazardPainter
     /// <summary>Kolik proužků má pás bouře.</summary>
     public const int Streaks = 260;
 
+    /// <summary>Rozteč chuchvalců pásu (× šířka pásu) — hustě, ať se slijí do jednoho mraku.</summary>
+    private const float BandPuffSpacing = 0.45f;
+
+    /// <summary>Krytí středu jednoho chuchvalce; překryvem sousedních dá pás asi polovinu.</summary>
+    private const float BandPuffOpacity = 0.16f;
+
+    /// <summary>Jak dlouho blesk svítí (podíl jeho cyklu ~1,1 s).</summary>
+    private const float BoltWindow = 0.1f;
+
+    /// <summary>Lomených úseků jednoho blesku.</summary>
+    private const int BoltSegments = 7;
+
     private const int TileSize = BuildingGeometry.TileSize;
 
     private static readonly Rgba Frost = new(196, 226, 255);
@@ -344,10 +356,28 @@ public sealed class HazardPainter
         float centerY = (view.CenterY + 0.5f) * TileSize + moveY * (float)(view.BandOffset * TileSize);
         float length = (float)(view.Radius * 2.2 * TileSize);
         float width = view.BandTiles * TileSize;
-        float rotation = MathF.Atan2(acrossY, acrossX);
+        // Tělo pásu: měkké chuchvalce podél pásu. Dřív dva otočené obdélníky —
+        // tvrdý okraj, na snímku z bouře zbyla šedá deska přes město.
+        int puffs = Math.Max(3, (int)(length / (width * BandPuffSpacing)));
+        for (int i = 0; i <= puffs; i++)
+        {
+            float along = (i / (float)puffs - 0.5f) * length;
+            float sway = (Hash(i, 21) - 0.5f) * width * 0.5f + MathF.Sin(time * 0.3f + i) * width * 0.08f;
+            float size = width * (1.4f + Hash(i, 22) * 0.6f);
+            float x = centerX + acrossX * along + moveX * sway;
+            float y = centerY + acrossY * along + moveY * sway;
+            sink.Sprite(FxImages.MistId, x - size * 0.5f, y - size * 0.5f, size, size, _mound * BandPuffOpacity);
+        }
 
-        sink.SpriteRotated(FxImages.PixelId, centerX, centerY, length, width * 1.4f, length * 0.5f, width * 0.7f, rotation, _mound * 0.18f);
-        sink.SpriteRotated(FxImages.PixelId, centerX, centerY, length, width, length * 0.5f, width * 0.5f, rotation, _mound * 0.28f);
+        // Jádro pásu tmavší — bouře má střed, ne jen závoj.
+        for (int i = 0; i < puffs; i++)
+        {
+            float along = ((i + 0.5f) / puffs - 0.5f) * length * 0.9f;
+            float size = width * (0.9f + Hash(i, 23) * 0.4f);
+            float x = centerX + acrossX * along;
+            float y = centerY + acrossY * along;
+            sink.Sprite(FxImages.MistId, x - size * 0.5f, y - size * 0.5f, size, size, _moundShade * BandPuffOpacity);
+        }
 
         if (_storm)
         {
@@ -377,21 +407,26 @@ public sealed class HazardPainter
         for (int b = 0; b < Bolts; b++)
         {
             float phase = (time * 0.9f + Hash(b, 11)) % 1f;
-            if (phase > 0.07f)
+            if (phase > BoltWindow)
             {
                 continue;
             }
 
-            float bright = 1f - phase / 0.07f;
+            float bright = 1f - phase / BoltWindow;
             float x = centerX + acrossX * ((Hash(b, 12) - 0.5f) * length) + moveX * ((Hash(b, 13) - 0.5f) * width);
             float y = centerY + acrossY * ((Hash(b, 12) - 0.5f) * length) + moveY * ((Hash(b, 13) - 0.5f) * width);
-            for (int segment = 0; segment < 5; segment++)
+
+            // Záblesk: mrak kolem blesku se na okamžik rozsvítí — bez něj byl
+            // blesk na snímku bílá nitka, kterou oko přehlédlo.
+            const float Flash = 96f;
+            sink.Sprite(FxImages.MistId, x - Flash * 0.5f, y - Flash * 0.3f, Flash, Flash, Lightning * (bright * 0.35f));
+            for (int segment = 0; segment < BoltSegments; segment++)
             {
-                float nextX = x + (Hash(b * 7 + segment, 14) - 0.5f) * 14f;
-                float nextY = y + 8f + Hash(b, segment) * 6f;
+                float nextX = x + (Hash(b * 7 + segment, 14) - 0.5f) * 18f;
+                float nextY = y + 10f + Hash(b, segment) * 8f;
                 float dx = nextX - x;
                 float dy = nextY - y;
-                sink.SpriteRotated(FxImages.PixelId, x, y, MathF.Sqrt(dx * dx + dy * dy), 1.5f, 0f, 0f, MathF.Atan2(dy, dx), Lightning * bright);
+                sink.SpriteRotated(FxImages.PixelId, x, y, MathF.Sqrt(dx * dx + dy * dy), 2f, 0f, 1f, MathF.Atan2(dy, dx), Lightning * bright);
                 x = nextX;
                 y = nextY;
             }
