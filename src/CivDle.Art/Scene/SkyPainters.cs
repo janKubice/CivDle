@@ -91,8 +91,13 @@ public static class GodRayPainter
     /// <summary>Kolik paprsků. Pár jich má být vidět jednotlivě, ne jako mříž.</summary>
     public const int RayCount = 6;
 
-    /// <summary>Nejvyšší jas jednoho paprsku. Nad tím se z rozbřesku stane přesvit.</summary>
-    public const float MaxIntensity = 0.16f;
+    /// <summary>
+    /// Nejvyšší jas jednoho paprsku. Nad tím se z rozbřesku stane přesvit.
+    /// Dřív 0,16 jako krytí: aditivní vrstva ho umocnila na druhou a po
+    /// převodu do lineárního prostoru zbyla tisícina — paprsky nebyly vidět.
+    /// Teď je to jas (<see cref="FxImages.Additive"/>), lineárně asi 5 %.
+    /// </summary>
+    public const float MaxIntensity = 0.24f;
 
     /// <summary>Sklon paprsků v radiánech — nízké slunce svítí šikmo.</summary>
     public const float Tilt = 0.42f;
@@ -127,7 +132,7 @@ public static class GodRayPainter
                 FxImages.BeamId,
                 view.X + x * toWorld, view.Y - length / 4 * toWorld,
                 length * toWorld, Math.Max(1, width) * toWorld,
-                0f, 0f, Tilt, light * intensity);
+                0f, 0f, Tilt, FxImages.Additive(light, intensity));
         }
     }
 }
@@ -144,6 +149,12 @@ public static class AuroraPainter
 
     /// <summary>Šířka jednoho svislého proužku v pixelech obrazovky.</summary>
     public const int StripPixels = 3;
+
+    /// <summary>
+    /// Jas nejjasnějšího pásu v plné noci. Aditivní vrstva počítá v lineárním
+    /// prostoru: 0,1 dávalo necelá 2 % a záře nad městem nebyla vidět.
+    /// </summary>
+    public const float AuroraStrength = 0.42f;
 
     /// <param name="view">Výřez v pixelech světa.</param>
     /// <param name="zoom">Přiblížení (pixely obrazovky na pixel světa).</param>
@@ -162,18 +173,23 @@ public static class AuroraPainter
         for (int band = 0; band < Bands.Length; band++)
         {
             float baseY = screenHeight * (0.12f + band * 0.09f);
-            float alpha = night * (0.10f - band * 0.02f);
+            // Jas pásu (lineárně do ~15 %): méně se v tmavé modři noci ztratí.
+            float alpha = night * (AuroraStrength - band * 0.08f);
             for (int x = 0; x < screenWidth; x += StripPixels)
             {
                 float wave = MathF.Sin(x * 0.006f + time * (0.25f + band * 0.07f) + band * 1.7f) * 38f
                     + MathF.Sin(x * 0.017f - time * 0.4f) * 12f;
                 float curtain = 0.6f + 0.4f * MathF.Sin(x * 0.03f + time * 0.9f + band);
                 int height = (int)(70 + 40 * curtain);
+
+                // Měkký proužek (mlha natažená do výšky), dvakrát širší než
+                // rozteč: sousední se slijí do opony s jemným žíháním a horní
+                // i dolní okraj vyhasne — z obdélníků byly vidět schody.
                 sink.Sprite(
-                    FxImages.PixelId,
-                    view.X + x * toWorld, view.Y + (int)(baseY + wave) * toWorld,
-                    StripPixels * toWorld, height * toWorld,
-                    Bands[band] * (alpha * curtain));
+                    FxImages.MistId,
+                    view.X + (x - StripPixels * 0.5f) * toWorld, view.Y + (int)(baseY + wave) * toWorld,
+                    StripPixels * 2f * toWorld, height * toWorld,
+                    FxImages.Additive(Bands[band], alpha * curtain));
             }
         }
     }

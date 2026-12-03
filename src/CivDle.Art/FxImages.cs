@@ -49,6 +49,19 @@ public static class FxImages
     /// <summary>Výška přechodu paprsku. Čím víc, tím měkčí okraj.</summary>
     public const int BeamHeight = 64;
 
+    /// <summary>
+    /// Barva pro aditivní vrstvy (záře, paprsky, polární záře): složky
+    /// ztlumené na jas, krytí plné. Aditivní materiál přičítá „barva × krytí"
+    /// (jako MonoGame <c>BlendState.Additive</c> nad předvynásobenými daty),
+    /// takže <c>barva * síla</c> by ztlumila i krytí a jas by se umocnil na
+    /// druhou — polární záře se silou 0,1 přičítala setinu a nebyla vidět.
+    /// </summary>
+    public static Rgba Additive(Rgba color, float strength)
+    {
+        strength = Math.Clamp(strength, 0f, 1f);
+        return new Rgba((int)(color.R * strength), (int)(color.G * strength), (int)(color.B * strength), 255);
+    }
+
     /// <summary>Obrázky, které se vzorkují bilineárně (ID, obrázek).</summary>
     public static IEnumerable<(string Id, SpriteImage Image)> Smooth()
     {

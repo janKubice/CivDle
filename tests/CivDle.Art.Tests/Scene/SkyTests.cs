@@ -69,6 +69,26 @@ public sealed class SkyTests
     }
 
     [Fact]
+    public void CloudsFadeAtNightAndDarkenInStorms()
+    {
+        // V noci nesvítí slunce, které by vrhalo stíny, a bílé chuchvalce přes
+        // rozsvícené město dělaly šedý závoj.
+        foreach (var layer in new[] { CloudLayers.Shadows, CloudLayers.OverCity })
+        {
+            float day = CloudLayers.Opacity(layer, 0.6f, night: 0f);
+            float deep = CloudLayers.Opacity(layer, 0.6f, night: 1f);
+            Assert.Equal(CloudLayers.Opacity(layer, 0.6f), day, precision: 5);
+            Assert.True(deep < day * 0.3f, $"v noci zbyde {deep} z {day}");
+        }
+
+        // Za jasna bílé, v bouři tmavé.
+        var clear = CloudLayers.ColorAt(CloudLayers.OverCity, CloudLayers.ClearCoverage);
+        var storm = CloudLayers.ColorAt(CloudLayers.OverCity, 1f);
+        Assert.Equal(CloudLayers.OverCity.Color, clear);
+        Assert.True(storm.R + storm.G + storm.B < (clear.R + clear.G + clear.B) / 2, "bouřkový mrak je tmavý");
+    }
+
+    [Fact]
     public void MistLiesInLowlandsAtDawnAndOnlyCloseUp()
     {
         var painter = new ValleyMistPainter();
@@ -111,6 +131,9 @@ public sealed class SkyTests
             Assert.Equal(FxImages.BeamId, ray.Id);
             Assert.True(ray.Width > diagonal, "paprsek je delší než úhlopříčka výřezu");
             Assert.Equal(GodRayPainter.Tilt, ray.Rotation);
+
+            // Aditivní vrstva násobí barvu krytím: jas patří do barvy, krytí plné.
+            Assert.Equal(255, ray.Tint.A);
         });
     }
 
@@ -127,6 +150,8 @@ public sealed class SkyTests
         int strips = (int)Math.Ceiling(view.Width * 2f / AuroraPainter.StripPixels);
         Assert.Equal(strips * AuroraPainter.Bands.Length, night.Sprites.Count);
         Assert.All(night.Sprites, strip => Assert.True(strip.Y < view.Y + view.Height / 2f, "záře je v horní části"));
+        Assert.All(night.Sprites, strip => Assert.Equal(255, strip.Tint.A)); // jinak se jas umocní na druhou a záře zmizí
+        Assert.Contains(night.Sprites, strip => strip.Tint.G >= 20); // opravdu svítí, ne setina jasu
     }
 
     [Fact]

@@ -145,8 +145,9 @@ namespace CivDle.World.Sky
             var center = new Vector2Int(tiles.xMin + tiles.width / 2, tiles.yMin + tiles.height / 2);
 
             float coverage = CloudLayers.Coverage(content, simulation.CurrentWeatherIndex);
-            ShadowOpacity = PresentClouds(_shadows, CloudLayers.Shadows, coverage, min.X, min.Y, width, height);
-            CloudOpacity = PresentClouds(_clouds, CloudLayers.OverCity, coverage, min.X, min.Y, width, height);
+            float night = DayNightCycle.NightFactor(timeOfDay);
+            ShadowOpacity = PresentClouds(_shadows, CloudLayers.Shadows, coverage, night, min.X, min.Y, width, height);
+            CloudOpacity = PresentClouds(_clouds, CloudLayers.OverCity, coverage, night, min.X, min.Y, width, height);
             PresentParchment(camera.Zoom, min.X, min.Y, width, height);
 
             var mist = _mist.Begin(center);
@@ -159,7 +160,6 @@ namespace CivDle.World.Sky
 
             PresentMotes(simulation, camera.Zoom, min.X, min.Y, max.X, max.Y, worldDeltaTime, center);
 
-            float night = DayNightCycle.NightFactor(timeOfDay);
             float dusk = DayNightCycle.DuskFactor(timeOfDay);
             bool aurora = content.Atmosphere.Aurora && night >= 0.05f;
             if (aurora || dusk > 0.02f)
@@ -207,9 +207,10 @@ namespace CivDle.World.Sky
             UnityObjects.Release(_root.gameObject);
         }
 
-        private float PresentClouds(TexturedQuad quad, CloudLayerSpec layer, float coverage, float minX, float minY, float width, float height)
+        private float PresentClouds(
+            TexturedQuad quad, CloudLayerSpec layer, float coverage, float night, float minX, float minY, float width, float height)
         {
-            float opacity = CloudLayers.Opacity(layer, coverage);
+            float opacity = CloudLayers.Opacity(layer, coverage, night);
             if (opacity <= 0f)
             {
                 quad.SetVisible(false);
@@ -219,7 +220,8 @@ namespace CivDle.World.Sky
             var window = CloudLayers.Window(layer, minX, minY, width, height, _time);
             Cover(quad, minX, minY, width, height);
             quad.SetUvs(new Vector2(window.U0, -window.V1), new Vector2(window.U1, -window.V0));
-            quad.SetColor(new Color32(layer.Color.R, layer.Color.G, layer.Color.B, (byte)Mathf.RoundToInt(opacity * 255f)));
+            var color = CloudLayers.ColorAt(layer, coverage);
+            quad.SetColor(new Color32(color.R, color.G, color.B, (byte)Mathf.RoundToInt(opacity * 255f)));
             quad.SetVisible(true);
             return opacity;
         }

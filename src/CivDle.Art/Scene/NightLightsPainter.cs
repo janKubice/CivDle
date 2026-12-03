@@ -30,7 +30,7 @@ namespace CivDle.Art.Scene;
 public sealed class NightLightsPainter
 {
     /// <summary>Teplá zář nad budovou.</summary>
-    public static readonly Rgba GlowColor = new(255, 190, 100);
+    public static readonly Rgba GlowColor = new(255, 168, 84);
 
     /// <summary>Rozsvícené okno.</summary>
     public static readonly Rgba WindowColor = new(255, 233, 168);
@@ -254,22 +254,22 @@ public sealed class NightLightsPainter
     }
 
     /// <summary>Jak široko (× půdorys) sahá louže světla kolem budovy.</summary>
-    private const float PoolSpread = 1.4f;
+    private const float PoolSpread = 1.15f;
 
     /// <summary>Kolik pixelů světa louže přesahuje i u nejmenší budovy.</summary>
-    private const float PoolMargin = 26f;
+    private const float PoolMargin = 16f;
 
     /// <summary>
     /// Jas středu louže (podíl barvy záře, gama). Louže sousedních domů se
     /// sčítají, proto je jedna slabá — ulice se má rozsvítit, ne rozpálit.
     /// </summary>
-    private const float PoolStrength = 0.21f;
+    private const float PoolStrength = 0.19f;
 
     /// <summary>O kolik je jádro záře větší než půdorys.</summary>
-    private const float CoreMargin = 10f;
+    private const float CoreMargin = 4f;
 
     /// <summary>Jas jádra nad budovou.</summary>
-    private const float CoreStrength = 0.10f;
+    private const float CoreStrength = 0.13f;
 
     /// <summary>
     /// Barva světla pro aditivní vrstvu: složky ztlumené na jas, krytí plné.
@@ -278,8 +278,7 @@ public sealed class NightLightsPainter
     /// umocnil na druhou a po převodu do lineárního prostoru zmizel (zář
     /// 0,07 dávala pár tisícin jasu).
     /// </summary>
-    private static Rgba Light(Rgba color, float strength) => new(
-        (int)(color.R * strength), (int)(color.G * strength), (int)(color.B * strength), 255);
+    private static Rgba Light(Rgba color, float strength) => FxImages.Additive(color, strength);
 
     /// <summary>Kruh světla o průměru <paramref name="diameter"/> se středem v bodě.</summary>
     private static void Pool(float centerX, float centerY, float diameter, Rgba light, IQuadSink sink) =>

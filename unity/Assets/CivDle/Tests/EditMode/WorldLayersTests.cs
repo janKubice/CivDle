@@ -243,6 +243,15 @@ namespace CivDle.Tests.EditMode
             sky.Present(sim, camera, 0.016f);
             Assert.That(sky.ShadowOpacity, Is.GreaterThan(0f), "i za jasna plují stíny mraků");
             Assert.That(sky.CloudOpacity, Is.GreaterThan(0f), "i za jasna jsou nad městem mraky");
+            float dayClouds = sky.CloudOpacity;
+            float dayShadows = sky.ShadowOpacity;
+            sim.DebugSetTimeOfDay(0.0);
+            sky.Present(sim, camera, 0.016f);
+            Assert.That(sky.CloudOpacity, Is.LessThan(dayClouds * 0.5f), "v noci mraky ustoupí — bílé chuchvalce přes světla byly šedý závoj");
+            Assert.That(sky.ShadowOpacity, Is.LessThan(dayShadows * 0.5f), "v noci nesvítí slunce, které by vrhalo stíny");
+
+            sim.DebugSetTimeOfDay(0.5);
+            sky.Present(sim, camera, 0.016f);
             Assert.AreEqual(0, sky.MistBlobs, "v poledne mlha není");
             Assert.AreEqual(0f, sky.ParchmentStrength, "zblízka žádný papír");
 

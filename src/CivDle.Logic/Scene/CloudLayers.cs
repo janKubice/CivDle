@@ -16,7 +16,9 @@ namespace CivDle.Logic.Scene;
 /// <param name="Threshold">Práh hustoty šumu (<see cref="CloudNoise.DensityAt"/>).</param>
 /// <param name="Softness">Šířka přechodu z jasna do zataženo.</param>
 /// <param name="Seed">Tvar. Vrstvy mají různý, aby stín neležel přesně pod mrakem.</param>
-/// <param name="Color">Barva vrstvy (přímá, bez krytí).</param>
+/// <param name="Color">Barva vrstvy za jasna (přímá, bez krytí).</param>
+/// <param name="OvercastColor">Barva při plném zatažení — bouřkový mrak je tmavý, ne bílý.</param>
+/// <param name="NightFade">Kolik krytí v hluboké noci ubude (0 = nic, 1 = vrstva zmizí).</param>
 public sealed record CloudLayerSpec(
     int TextureSize,
     float WorldSpan,
@@ -26,7 +28,9 @@ public sealed record CloudLayerSpec(
     float Threshold,
     float Softness,
     int Seed,
-    Rgba Color);
+    Rgba Color,
+    Rgba OvercastColor,
+    float NightFade);
 
 /// <summary>
 /// Výřez opakující se textury mraků pro aktuální pohled — v jednotkách
@@ -56,18 +60,32 @@ public readonly record struct CloudWindow(float U0, float V0, float U1, float V1
 /// </summary>
 public static class CloudLayers
 {
-    /// <summary>Stíny mraků na zemi.</summary>
+    /// <summary>
+    /// Stíny mraků na zemi. V noci nejsou (není slunce, které by je vrhalo)
+    /// a ani ve dne nejsou černé: nad tmavým mořem byla čtvrtina krytí
+    /// špinavá šmouha, ne stín.
+    /// </summary>
     public static readonly CloudLayerSpec Shadows = new(
-        TextureSize: 256, WorldSpan: 2400f, DriftSpeed: 14f, Parallax: 1f, MaxOpacity: 0.26f,
-        Threshold: 0.42f, Softness: 0.34f, Seed: 1, Color: new Rgba(38, 46, 62));
+        TextureSize: 256, WorldSpan: 2400f, DriftSpeed: 14f, Parallax: 1f, MaxOpacity: 0.2f,
+        Threshold: 0.42f, Softness: 0.34f, Seed: 1, Color: new Rgba(38, 46, 62),
+        OvercastColor: new Rgba(38, 46, 62), NightFade: 0.9f);
 
     /// <summary>
     /// Mraky nad městem: řidší (vyšší práh), rychlejší a nejvýš pod třetinu
-    /// krytí — víc by hráči zakrylo město, se kterým si hraje.
+    /// krytí — víc by hráči zakrylo město, se kterým si hraje. V noci se
+    /// skoro ztratí: bílé chuchvalce přes rozsvícené město byly šedý závoj
+    /// (polární noc, bouře), ne mraky.
     /// </summary>
     public static readonly CloudLayerSpec OverCity = new(
         TextureSize: 256, WorldSpan: 3200f, DriftSpeed: 22f, Parallax: 1.22f, MaxOpacity: 0.30f,
-        Threshold: 0.56f, Softness: 0.30f, Seed: 7, Color: new Rgba(232, 238, 248));
+        Threshold: 0.56f, Softness: 0.30f, Seed: 7, Color: new Rgba(232, 238, 248),
+        OvercastColor: new Rgba(104, 108, 128), NightFade: 0.8f);
+
+    /// <summary>Zatažení za jasna (<see cref="Coverage"/> bez závoje počasí).</summary>
+    public const float ClearCoverage = 0.35f;
+
+    /// <summary>O kolik nad jasno musí zatažení stoupnout, aby mraky měly barvu plného zatažení.</summary>
+    private const float OvercastSpan = 0.5f;
 
     /// <summary>
     /// Jak zataženo je (0–1): z počasí — čím hustší závoj v datech, tím víc
@@ -78,12 +96,23 @@ public static class CloudLayers
     {
         var weather = content.Weather;
         float overcast = weatherIndex >= 0 && weatherIndex < weather.Count ? (float)weather[weatherIndex].TintAlpha : 0f;
-        return Math.Clamp(0.35f + overcast, 0f, 1f);
+        return Math.Clamp(ClearCoverage + overcast, 0f, 1f);
     }
 
     /// <summary>Krytí vrstvy při daném zatažení; pod setinou se vrstva nekreslí.</summary>
     public static float Opacity(CloudLayerSpec layer, float coverage) =>
         coverage <= 0.01f ? 0f : layer.MaxOpacity * Math.Clamp(coverage, 0f, 1f);
+
+    /// <summary>Krytí vrstvy při zatažení a hloubce noci (<see cref="DayNightCycle.NightFactor"/>).</summary>
+    public static float Opacity(CloudLayerSpec layer, float coverage, float night) =>
+        Opacity(layer, coverage) * (1f - layer.NightFade * Math.Clamp(night, 0f, 1f));
+
+    /// <summary>
+    /// Barva vrstvy při zatažení: za jasna <see cref="CloudLayerSpec.Color"/>,
+    /// s hustším počasím tmavne k <see cref="CloudLayerSpec.OvercastColor"/>.
+    /// </summary>
+    public static Rgba ColorAt(CloudLayerSpec layer, float coverage) =>
+        Rgba.Lerp(layer.Color, layer.OvercastColor, Math.Clamp((coverage - ClearCoverage) / OvercastSpan, 0f, 1f));
 
     /// <summary>
     /// Výřez textury pro pohled. Mraky se posouvají ve <b>světě</b>, ne po
