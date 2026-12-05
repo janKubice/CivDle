@@ -6,6 +6,7 @@ using CivDle.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace CivDle.Tests.PlayMode
 {
@@ -13,7 +14,8 @@ namespace CivDle.Tests.PlayMode
     /// Snímek hry i s HUD do <c>dist/unity/logs/playmode-hud-*.png</c> — vizuální
     /// kontrola rozvržení HUD (testy textů neřeknou, jestli panel neleží přes
     /// jiný). Svět se vyrenderuje kamerou, UI do vlastní textury panelu
-    /// a obojí se složí na CPU.
+    /// a obojí se složí na CPU. Kromě snímku test ověří, že se hlavní panely
+    /// HUD nepřekrývají.
     /// </summary>
     public sealed class HudShotTests
     {
@@ -21,9 +23,19 @@ namespace CivDle.Tests.PlayMode
         [UnityTest]
         public IEnumerator TheHudLaysOutAtFullHd() => Shot(1920, 1080, "playmode-hud-1080.png");
 
-        /// <summary>Nízké okno: do 900 px se UI zvětší (HandheldBoost) a pravý sloupec se musí přeskládat.</summary>
+        /// <summary>Nízké okno: pod 1000 px se UI zmenší (GameSettings.ScreenFit) a pravý sloupec se musí přeskládat.</summary>
         [UnityTest]
         public IEnumerator TheHudLaysOutInALowWindow() => Shot(1600, 900, "playmode-hud-900.png");
+
+        /// <summary>
+        /// Notebook 1366×768 a okno 1280×720: tady odbočky dřív ležely přes
+        /// spodní lištu nástrojů a kliky na Silnice chytal jejich panel.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheHudLaysOutOnALaptop() => Shot(1366, 768, "playmode-hud-768.png");
+
+        [UnityTest]
+        public IEnumerator TheHudLaysOutAt720p() => Shot(1280, 720, "playmode-hud-720.png");
 
         private static IEnumerator Shot(int width, int height, string fileName)
         {
@@ -54,10 +66,65 @@ namespace CivDle.Tests.PlayMode
                 simulation.DebugBuildNearCity(house);
             }
 
+            // Víc budov odemkne silnice a další nástroje — lišta má plnou šířku.
+            for (int i = 0; i < 8; i++)
+            {
+                simulation.DebugBuildNearCity(house);
+            }
+
+            simulation.DebugCompleteConstruction();
+            yield return GameFlowTests.Frames(30);
             scene.Hud!.SetBuildMenuOpen(true);
             scene.Hud.Toasts.Add("Zpráva pro kontrolu rozvržení", Logic.Ui.UiPalette.Good);
             yield return GameFlowTests.Frames(90);
             Compose(scene, uiTarget, fileName);
+
+            // Odbočky (pravý sloupec) nesmí ležet přes lištu nástrojů, minimapu,
+            // stav světa, katalog budov ani zprávy — v nízkém okně to dřív dělaly.
+            var root = services.Ui!.Root;
+            foreach (var other in new[] { "tool-bar", "minimap", "world-info", "build-menu", "toasts", "objectives" })
+            {
+                AssertApart(root, "screen-buttons", other);
+            }
+
+            AssertApart(root, "build-menu", "objectives");
+            AssertApart(root, "tool-bar", "minimap");
+            AssertApart(root, "toasts", "minimap");
+
+            // Nastavení otevřené ve hře: panel musí krýt, co je pod ním, a popisky
+            // řádků se nesmí lézt pod ovládání.
+            scene.Hud.SetBuildMenuOpen(false);
+            services.UiContext!.Screens.Push(new SettingsScreen(services.UiContext));
+            yield return GameFlowTests.Frames(30);
+            Compose(scene, uiTarget, fileName.Replace("hud", "settings"));
+        }
+
+        /// <summary>Dva viditelné panely HUD se nesmí překrývat.</summary>
+        private static void AssertApart(VisualElement root, string first, string second)
+        {
+            var a = root.Q<VisualElement>(first);
+            var b = root.Q<VisualElement>(second);
+            if (a == null || b == null || !Shown(a) || !Shown(b))
+            {
+                return;
+            }
+
+            Assert.IsFalse(a.worldBound.Overlaps(b.worldBound),
+                $"{first} {a.worldBound} leží přes {second} {b.worldBound} (okno {Screen.width}×{Screen.height})");
+        }
+
+        private static bool Shown(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+            {
+                if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility == Visibility.Hidden)
+                {
+                    return false;
+                }
+            }
+
+            var bound = element.worldBound;
+            return bound.width > 1f && bound.height > 1f && !float.IsNaN(bound.width);
         }
 
         private static IEnumerator Cleanup(UiRig rig, RenderTexture uiTarget)

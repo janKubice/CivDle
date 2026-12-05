@@ -42,6 +42,17 @@ namespace CivDle.UI.Controls
             _panel.style.position = UnityEngine.UIElements.Position.Absolute;
             _panel.style.display = DisplayStyle.None;
             _layer.Add(_panel);
+
+            // Velikost bubliny je známá až po rozvržení. Při zobrazení se
+            // umisťovala podle staré (nebo žádné) velikosti a u pravého okraje
+            // vylezla z obrazovky — po změně rozměrů se proto umístí znovu.
+            _panel.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                if (_panel.style.display == DisplayStyle.Flex)
+                {
+                    PlaceAtPointer();
+                }
+            });
         }
 
         /// <summary>Připojí tooltip k prvku; <paramref name="text"/> se volá až při zobrazení.</summary>

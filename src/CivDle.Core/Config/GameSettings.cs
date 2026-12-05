@@ -109,23 +109,30 @@ public sealed record GameSettings
     public float SafeUiScale => Math.Clamp(UiScale, MinUiScale, MaxUiScale);
 
     /// <summary>
-    /// Zvětšení UI pro dané okno.
+    /// Zvětšení UI pro dané okno: hráčovo nastavení × přizpůsobení výšce okna.
     ///
-    /// <para>Na malé obrazovce se přidává samo. Steam Deck má 1280×800, tedy
-    /// méně pixelů než dnešní monitory, ale drží se sedm palců od očí —
-    /// rozhraní, které je na monitoru akorát, je na něm nečitelné. Myra sice
-    /// škáluje, ale podle okna, ne podle toho, jak daleko se hráč dívá.</para>
+    /// <para>HUD je navržený na monitor s 1080 řádky. V nižším okně se úměrně
+    /// zmenší (nejvýš na <see cref="MinScreenFit"/>), aby se panely vešly vedle
+    /// sebe. Dřív se pod 900 px naopak o čtvrtinu zvětšoval (kvůli Steam Decku)
+    /// a na notebooku s 1366×768 pak HUD zabral půl obrazovky a panely ležely
+    /// přes sebe i přes lištu nástrojů.</para>
     ///
-    /// <para>Hráčovo vlastní nastavení se tím <b>násobí</b>, ne přebíjí: kdo si
-    /// UI zmenšil, má ho menší i na Decku — jen ne tak, aby se do toho musel
-    /// trefovat.</para>
+    /// <para>Hráčovo vlastní nastavení se tím <b>násobí</b>, ne přebíjí: kdo
+    /// chce větší písmo, zvětší si UI v Nastavení (až na 160 %).</para>
     /// </summary>
     /// <param name="windowHeight">Výška okna v pixelech.</param>
-    public float UiScaleFor(int windowHeight) => SafeUiScale * HandheldBoost(windowHeight);
+    public float UiScaleFor(int windowHeight) => SafeUiScale * ScreenFit(windowHeight);
+
+    /// <summary>Nejmenší přizpůsobení výšce okna — pod ním by písmo HUDu nešlo číst.</summary>
+    public const float MinScreenFit = 0.8f;
+
+    /// <summary>Výška okna, od které se UI nezmenšuje (monitor 1080 i s rámečkem okna).</summary>
+    public const int FullSizeHeight = 1000;
 
     /// <summary>
-    /// O kolik se přidá na malé obrazovce. Práh je 900 pixelů: nad ním jsou
-    /// monitory, pod ním handheldy.
+    /// Přizpůsobení výšce okna: od <see cref="FullSizeHeight"/> výš 1, níž
+    /// úměrně menší, nejméně <see cref="MinScreenFit"/>.
     /// </summary>
-    public static float HandheldBoost(int windowHeight) => windowHeight <= 900 ? 1.25f : 1f;
+    public static float ScreenFit(int windowHeight) =>
+        Math.Clamp(windowHeight / (float)FullSizeHeight, MinScreenFit, 1f);
 }

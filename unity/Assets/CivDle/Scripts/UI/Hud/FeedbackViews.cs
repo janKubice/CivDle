@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using CivDle.Logic.Ui.Hud;
 using UnityEngine;
@@ -38,17 +39,34 @@ namespace CivDle.UI.Hud
             }
         }
 
-        /// <summary>Kde seznam začíná (pod panelem stavu světa) a jak daleko od pravého okraje.</summary>
-        public void Place(float top, float right)
+        /// <summary>Výška jednoho řádku zprávy i s mezerou (34 px + 5 px, viz hud.uss).</summary>
+        public const float RowHeight = 39f;
+
+        private int _maxRows = ToastFeed.MaxVisible;
+
+        /// <summary>
+        /// Kde seznam začíná (pod panelem stavu světa), jak daleko od pravého
+        /// okraje a kolik místa dolů má, než narazí na odbočky. Vejde-li se méně
+        /// řádků, ukážou se jen nejnovější zprávy (aspoň jedna) — dřív plný
+        /// seznam ležel přes odbočky i na 1080p.
+        /// </summary>
+        public void Place(float top, float right, float room)
         {
             _list.style.top = top;
             _list.style.right = right;
+            int rows = float.IsNaN(room) ? ToastFeed.MaxVisible : (int)(room / RowHeight);
+            rows = Math.Clamp(rows, 1, ToastFeed.MaxVisible);
+            if (rows != _maxRows)
+            {
+                _maxRows = rows;
+                _revision = -1; // překreslit řádky
+            }
         }
 
         public void Update()
         {
             var toasts = _feed.All;
-            int visible = _feed.VisibleCount;
+            int visible = Math.Min(_feed.VisibleCount, _maxRows);
             bool changed = _feed.Revision != _revision;
             _revision = _feed.Revision;
             for (int i = 0; i < _rows.Count; i++)

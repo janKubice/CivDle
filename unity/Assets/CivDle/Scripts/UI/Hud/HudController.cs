@@ -39,6 +39,16 @@ namespace CivDle.UI.Hud
         private readonly VisualElement _root;
         private readonly VisualElement _hudRoot;
         private readonly VisualElement _screenButtonsPanel;
+        private readonly VisualElement _toolBarPanel;
+
+        /// <summary>
+        /// Místo nad spodní lištou pro proužek stavu nástroje (silnice +/−,
+        /// dávky) — ten se ukazuje jen při práci, ale odbočky ho nesmí zakrýt.
+        /// </summary>
+        private const float StatusStripReserve = 56f;
+
+        /// <summary>Kolik řádků zpráv se pod stavem světa nechá volných: nejdřív tři, pak jeden, pak nic.</summary>
+        private static readonly int[] ToastRowsToKeep = { 3, 1, 0 };
         private readonly Label _photoHint;
         private readonly ResourceRates _rates;
         private readonly HudLayout _layout;
@@ -78,6 +88,7 @@ namespace CivDle.UI.Hud
             UiKit.Localize(_root, ui.Loc, ui.Tooltips);
             _hudRoot = _root.Q<VisualElement>("hud-root");
             _screenButtonsPanel = _root.Q<VisualElement>("screen-buttons");
+            _toolBarPanel = _root.Q<VisualElement>("tool-bar");
             _photoHint = _root.Q<Label>("photo-hint");
             _photoHint.style.display = DisplayStyle.None;
 
@@ -537,19 +548,31 @@ namespace CivDle.UI.Hud
 
             // Nejdřív plná minimapa a nejméně sloupců odboček; když se mezi stav
             // světa a minimapu nevejdou, víc sloupců (nižší blok), pak menší minimapa.
+            // Pod stavem světa se přitom nechá místo na zprávy (aspoň tři řádky,
+            // pak aspoň jeden), aby neležely přes odbočky; teprve když nejde ani
+            // to, se zprávy s odbočkami překryjí.
             float minimapScale = 0.7f;
             int columns = 8;
             bool fits = false;
-            foreach (float scale in MinimapScales)
+            foreach (int rows in ToastRowsToKeep)
             {
-                float reserve = MinimapView.OuterSize * scale + 18f;
-                foreach (int candidate in ColumnChoices)
+                float toasts = rows > 0 ? rows * ToastsView.RowHeight + gap : 0f;
+                foreach (float scale in MinimapScales)
                 {
-                    if (worldBottom + gap + _screenButtons.EstimateHeight(candidate) + reserve <= height)
+                    float reserve = MinimapView.OuterSize * scale + 18f;
+                    foreach (int candidate in ColumnChoices)
                     {
-                        minimapScale = scale;
-                        columns = candidate;
-                        fits = true;
+                        if (worldBottom + gap + toasts + _screenButtons.EstimateHeight(candidate) + reserve <= height)
+                        {
+                            minimapScale = scale;
+                            columns = candidate;
+                            fits = true;
+                            break;
+                        }
+                    }
+
+                    if (fits)
+                    {
                         break;
                     }
                 }
@@ -560,17 +583,44 @@ namespace CivDle.UI.Hud
                 }
             }
 
+            float minimapReserve = MinimapView.OuterSize * minimapScale + 18f;
+            float bottom = minimapReserve;
+            if (!fits)
+            {
+                // Nevejdou se nad minimapu: vedle ní, ale NAD spodní lištou
+                // nástrojů. Dřív šly až k dolnímu okraji v nejširší podobě
+                // a v nižším okně ležely přes lištu — kliky na Silnice a další
+                // nástroje chytal jejich panel a „nic se nedělo".
+                float barTop = _toolBarPanel.worldBound.yMin - _root.worldBound.yMin;
+                bottom = float.IsNaN(barTop) || barTop <= 0f || barTop > height
+                    ? 140f
+                    : height - barTop + StatusStripReserve;
+                columns = ColumnChoices[ColumnChoices.Length - 1];
+                foreach (int candidate in ColumnChoices)
+                {
+                    if (worldBottom + gap + _screenButtons.EstimateHeight(candidate) + bottom <= height)
+                    {
+                        columns = candidate;
+                        break;
+                    }
+                }
+            }
+
             _minimap.SetScale(minimapScale);
             _screenButtons.SetColumns(columns);
-            float minimapReserve = MinimapView.OuterSize * minimapScale + 18f;
-            bool buttonsAboveMinimap = fits;
-            _screenButtonsPanel.style.right = buttonsAboveMinimap ? 12f : 12f + MinimapView.OuterSize * minimapScale + 12f;
-            _screenButtonsPanel.style.bottom = buttonsAboveMinimap ? minimapReserve : 12f;
+            _screenButtonsPanel.style.right = fits ? 12f : 12f + MinimapView.OuterSize * minimapScale + 12f;
+            _screenButtonsPanel.style.bottom = bottom;
 
-            // Zprávy pod stavem světa u pravého okraje. Když je okno nízké, leží
-            // krátce přes odbočky (kreslí se nad nimi a myš jimi prochází) — odsunuté
-            // vlevo by ležely přes katalog budov uprostřed, a to je horší.
-            _toastsView.Place(worldBottom + gap, 10f);
+            // Zprávy pod stavem světa u pravého okraje, jen tolik řádků, kolik se
+            // vejde nad odbočky (odsunuté vlevo by ležely přes katalog budov).
+            float buttonsHeight = _screenButtonsPanel.layout.height;
+            if (float.IsNaN(buttonsHeight) || buttonsHeight <= 0f)
+            {
+                buttonsHeight = _screenButtons.EstimateHeight(columns);
+            }
+
+            float buttonsTop = height - bottom - buttonsHeight;
+            _toastsView.Place(worldBottom + gap, 10f, buttonsTop - gap - (worldBottom + gap));
         }
 
         private (bool Open, int Worlds) GalaxyShape() =>

@@ -25,8 +25,8 @@
     --civ-text: rgb(196, 200, 208);
     --civ-text-dim: rgb(148, 152, 162);
     --civ-text-faint: rgb(108, 112, 122);
-    --civ-panel: rgba(24, 28, 38, 0.996); /* gamma 0.92 */
-    --civ-panel-deep: rgba(16, 19, 26, 0.996); /* gamma 0.92 */
+    --civ-panel: rgb(24, 28, 38); /* plně krycí: průsvitný panel nechal prosvítat menu a popisky pod ním */
+    --civ-panel-deep: rgb(16, 19, 26);
     --civ-panel-accent: rgba(38, 78, 92, 0.94);
     --civ-panel-good: rgba(38, 72, 48, 0.94);
     --civ-panel-bad: rgba(78, 38, 42, 0.94);
@@ -254,7 +254,12 @@
 }
 
 .civ-row-label {
-    width: 200px;
+    /* Dlouhý popisek se zalomí, místo aby vlezl pod ovládání vedle
+       („Tilt-shift on photos (city as a model)" leželo pod tlačítkem <). */
+    width: 220px;
+    flex-shrink: 0;
+    padding-right: 10px;
+    white-space: normal;
     color: var(--civ-text);
 }
 
