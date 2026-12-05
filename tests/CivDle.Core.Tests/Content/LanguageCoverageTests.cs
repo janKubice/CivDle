@@ -66,6 +66,47 @@ public class LanguageCoverageTests
     }
 
     [Fact]
+    public void EveryNamedThingOfEveryWorldHasANameInEveryLanguage()
+    {
+        // Totéž co u zvěře pro všechno, co UI jmenuje: budovy, suroviny, výzkum,
+        // úkoly a hvězdy, události, počasí, biomy, vylepšení Vzestupu… na každém
+        // světě. Chybějící jméno se ukáže jako „~building.xyz~".
+        var home = TestData.LoadRealContent();
+        var galaxy = new CivDle.Core.Content.GalaxyContent(
+            TestData.RealDataDirectory, System.Array.Empty<CivDle.Core.Content.Mods.ModPackage>(), home);
+        var worlds = new[] { home }.Concat(galaxy.Catalog.Colonies.Select(world => galaxy.For(world.Id)));
+        var missing = new List<string>();
+        foreach (var world in worlds)
+        {
+            var keys = world.Buildings.All.Select(d => d.NameKey)
+                .Concat(world.Resources.All.Select(d => d.NameKey))
+                .Concat(world.Techs.All.Select(d => d.NameKey))
+                .Concat(world.Quests.All.Select(d => d.NameKey))
+                .Concat(world.Events.All.Select(d => d.NameKey))
+                .Concat(world.Weather.All.Select(d => d.NameKey))
+                .Concat(world.Biomes.All.Select(d => d.NameKey))
+                .Concat(world.PrestigeUpgrades.All.Select(d => d.NameKey))
+                .Concat(world.Achievements.All.Select(d => d.NameKey))
+                .Concat(world.Terraform.All.Select(d => d.NameKey))
+                .Concat(world.Eras.All.Select(d => d.NameKey))
+                .Concat(world.AscensionTiers.All.Select(d => d.NameKey))
+                .Distinct();
+            foreach (string key in keys)
+            {
+                foreach (var language in home.Languages.All)
+                {
+                    if (!language.Strings.ContainsKey(key))
+                    {
+                        missing.Add($"{world.World.Id}/{language.Id}: {key}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(missing.Count == 0, "Chybí jména: " + string.Join(", ", missing.Take(40)));
+    }
+
+    [Fact]
     public void EveryLanguageCanAnswerEveryKey()
     {
         // Po doplnění ze základního jazyka musí mít každý jazyk všechny klíče,
