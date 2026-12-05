@@ -221,8 +221,9 @@ zamítnutí, na které narazíš:
     vývojáře" zrušené a zveřejněné 5. 12. 2026
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
 [x] Workshop skrytý, mody ze hry i z popisu obchodu odstraněné (5. 12. 2026)
-[~] Build na větvi default (plná 27166274, demo 27166287 — 5. 12. 2026; demo
-    potvrzuje mobilní aplikace Steam) — ještě spustit z čisté Windows instalace
+[~] Build na větvi default (plná 27173464 aktivní; demo 27173487 nahrané,
+    aktivaci potvrzuje mobilní aplikace Steam — 5. 12. 2026) — ještě spustit
+    z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
 [ ] Věkové hodnocení vyplněné
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
