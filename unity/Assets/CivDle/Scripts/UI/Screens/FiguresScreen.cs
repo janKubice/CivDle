@@ -48,7 +48,7 @@ namespace CivDle.UI.Screens
             {
                 var def = catalog[living[i].FigureIndex];
                 int percent = (int)Math.Round(figures.LifeLeft(living[i], _simulation.TickCount) * 100);
-                Entry(list, def.Id, $"{loc["figures.alive"]} — {loc.Format("figures.lifeLeft", percent)}", UiPalette.Good);
+                Entry(list, def.Id, $"{loc["figures.alive"]} - {loc.Format("figures.lifeLeft", percent)}", UiPalette.Good);
             }
 
             // Mrtví zůstávají v seznamu: socha na mapě je jejich, a hráč má

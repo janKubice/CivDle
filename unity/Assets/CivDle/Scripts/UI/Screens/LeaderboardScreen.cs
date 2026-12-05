@@ -111,9 +111,9 @@ namespace CivDle.UI.Screens
             card.RegisterCallback<ClickEvent>(_ => Select(board));
             var row = Row(card);
             Cell(row, label, 300f, board.Id == _selected.Id ? UiPalette.Accent : UiPalette.TextBright);
-            Cell(row, current.HasValue ? Format(current.Value, board) : "—", 140f, atBest ? UiPalette.Good : UiPalette.Text);
-            Cell(row, best.HasValue ? Format(best.Value, board) : "—", 140f, UiPalette.TextBright);
-            Cell(row, top.Count > 0 ? Format(top[0].Score, board) : "—", 140f, UiPalette.Accent);
+            Cell(row, current.HasValue ? Format(current.Value, board) : "-", 140f, atBest ? UiPalette.Good : UiPalette.Text);
+            Cell(row, best.HasValue ? Format(best.Value, board) : "-", 140f, UiPalette.TextBright);
+            Cell(row, top.Count > 0 ? Format(top[0].Score, board) : "-", 140f, UiPalette.Accent);
         }
 
         /// <summary>Celá špička vybrané kategorie a hráčovo pořadí (i mimo první desítku).</summary>
