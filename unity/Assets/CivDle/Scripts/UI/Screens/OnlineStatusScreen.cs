@@ -32,7 +32,6 @@ namespace CivDle.UI.Screens
             // porovnání s ostatními by byla lež.
             Status(loc["online.leaderboards"], platform.HasOnlineLeaderboards,
                 platform.HasOnlineLeaderboards ? "online.leaderboards.on" : "online.leaderboards.off");
-            Status(loc["online.workshop"], platform.IsAvailable, platform.IsAvailable ? "online.workshop.on" : "online.workshop.off");
             Status(loc["online.friends"], platform.IsAvailable, platform.IsAvailable ? "online.friends.on" : "online.friends.off");
             Line(Body, loc.Format("online.playerName", platform.PlayerName), UiPalette.TextDim);
 

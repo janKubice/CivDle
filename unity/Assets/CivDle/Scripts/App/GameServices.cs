@@ -144,14 +144,8 @@ namespace CivDle.App
                 ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo, Platform)
             {
                 DataDirectory = Paths.DataDirectory,
-                ModsDirectory = Paths.ModsDirectory,
                 Sounds = Audio,
                 Images = new PanelImageExporter(ui),
-
-                // Publikovat mody jde jen přes Steam a jen v plné hře (demo mody nemá).
-                Workshop = Platform is CivDle.App.Platform.SteamPlatformServices && !Edition.IsDemo
-                    ? () => new CivDle.App.Platform.SteamWorkshopUpload(Edition.SteamAppId)
-                    : (System.Func<IWorkshopUpload>?)null,
             };
             Flow.Attach(UiContext);
         }

@@ -21,9 +21,7 @@ namespace CivDle.App.Platform
     /// nativní knihovna (jiná platforma), je to jen „Steam tu není".</para>
     ///
     /// <para><b>Sdílené žebříčky</b> jdou přes <see cref="SteamLeaderboards"/>
-    /// (asynchronně, mezipaměť); osobní rekord se dál drží i lokálně. S modem se
-    /// do sdílených žebříčků neposílá (<see cref="ModsActive"/>) — čísla
-    /// z upravených dat by je znehodnotila a zpětně se to vzít nedá.</para>
+    /// (asynchronně, mezipaměť); osobní rekord se dál drží i lokálně.</para>
     ///
     /// <para><b>Demo bez statistik</b> (<c>stats: false</c>): demo aplikace na
     /// Steamworks nemá achievementy ani statistiky a žebříčky má hra v demu
@@ -67,9 +65,6 @@ namespace CivDle.App.Platform
                 }
             });
         }
-
-        /// <summary>Běží mody? Pak se do sdílených žebříčků neposílá. Nastaví kořen po načtení obsahu.</summary>
-        public bool ModsActive { get; set; }
 
         /// <summary>Žebříčky hry (statické i výzev) — kořen je předá po načtení obsahu.</summary>
         public void DefineLeaderboards(IEnumerable<LeaderboardDef> definitions) => _boards.Define(definitions);
@@ -168,8 +163,8 @@ namespace CivDle.App.Platform
         /// <summary>Sdílené žebříčky Steamu — viz poznámka u třídy.</summary>
         public bool HasOnlineLeaderboards => !_disposed && _stats;
 
-        /// <summary>S modem ne: čísla z upravených dat by sdílené žebříčky znehodnotila. V demu ne vůbec.</summary>
-        public bool LeaderboardsAllowed => _stats && !ModsActive && _local.LeaderboardsAllowed;
+        /// <summary>V demu ne (demo aplikace žebříčky nemá).</summary>
+        public bool LeaderboardsAllowed => _stats && _local.LeaderboardsAllowed;
 
         /// <summary>Jméno ze Steamu; když se nepovede, zůstane lokální.</summary>
         public string PlayerName
@@ -311,35 +306,8 @@ namespace CivDle.App.Platform
 
         public IReadOnlyList<WorkshopItem> WorkshopItems() => _local.WorkshopItems();
 
-        /// <summary>
-        /// Složky odebraných modů z Workshopu — každá je jeden mod. Steam je
-        /// stahuje na pozadí a odpovídá synchronně, takže to jde rovnou.
-        /// </summary>
-        public IReadOnlyList<string> SubscribedModDirectories()
-        {
-            var directories = new List<string>(_local.SubscribedModDirectories());
-            Guarded(() =>
-            {
-                uint count = SteamUGC.GetNumSubscribedItems();
-                if (count == 0)
-                {
-                    return;
-                }
-
-                var ids = new PublishedFileId_t[count];
-                uint got = SteamUGC.GetSubscribedItems(ids, count);
-                for (uint i = 0; i < got; i++)
-                {
-                    if (SteamUGC.GetItemInstallInfo(ids[i], out _, out string folder, 1024, out _)
-                        && !string.IsNullOrWhiteSpace(folder))
-                    {
-                        directories.Add(folder);
-                    }
-                }
-            });
-
-            return directories;
-        }
+        /// <summary>Mody hra nenačítá (modování z vydané hry vypadlo) — Workshop se neprochází.</summary>
+        public IReadOnlyList<string> SubscribedModDirectories() => _local.SubscribedModDirectories();
 
         public void Flush()
         {

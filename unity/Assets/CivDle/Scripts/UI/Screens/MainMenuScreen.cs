@@ -83,9 +83,6 @@ namespace CivDle.UI.Screens
                     _buttons.Add(UiKit.MenuButton(loc["menu.online"], () => Ui.Screens.Push(new OnlineStatusScreen(Ui))));
                 }
 
-                _buttons.Add(Ui.IsDemo
-                    ? UiKit.DemoLockedButton(loc["hud.mods"], loc["demo.locked"], tips)
-                    : UiKit.MenuButton(loc["hud.mods"], () => Ui.Screens.Push(new ModManagerScreen(Ui))));
                 _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
 
                 // Konec kapitoly jde pustit znovu, až ho hráč jednou viděl — dřív

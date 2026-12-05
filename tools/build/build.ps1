@@ -354,12 +354,9 @@ foreach ($required in @($exe, (Join-Path $Out 'data\buildings.json'), (Join-Path
     }
 }
 
-if ($Edition -eq 'full' -and -not (Test-Path (Join-Path $Out 'mods'))) {
-    Fail 'Plná hra nemá složku mods.' $buildLog
-}
-
-if ($Edition -eq 'demo' -and (Test-Path (Join-Path $Out 'mods'))) {
-    Fail 'Demo nesmí přibalit mody.' $buildLog
+# Modování z vydané hry vypadlo (12/2026): složka mods nepatří do žádné edice.
+if (Test-Path (Join-Path $Out 'mods')) {
+    Fail 'Výstup obsahuje složku mods — hra mody nenačítá.' $buildLog
 }
 
 if ($Upload -and (Test-Path (Join-Path $Out 'steam_appid.txt'))) {

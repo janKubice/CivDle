@@ -125,8 +125,7 @@ namespace CivDle.App
                 // Co hráč odemkl mimo Steam, uvidí i ve Steamu.
                 _steam.CatchUp(_services.Profile.Current.UnlockedAchievements.Select(Core.Platform.PlatformCatalog.AchievementApiName));
 
-                // Žebříčky zakládá hra sama (řazení a zobrazení z definic); s modem se do nich neposílá.
-                _steam.ModsActive = _services.Content.Mods.Count > 0;
+                // Žebříčky zakládá hra sama (řazení a zobrazení z definic).
                 _steam.OverlayChanged += _services.NotifyOverlay;
                 if (!Edition.IsDemo)
                 {
@@ -219,10 +218,9 @@ namespace CivDle.App
         /// </param>
         public static GameServices CreateServices(ContentPaths paths, CommandLine commandLine, Platform.SteamPlatformServices? steam = null)
         {
-            // Demo mody nenačítá: ukázka má ukazovat hru tak, jak ji autor postavil.
-            IReadOnlyList<ModPackage> mods = Edition.IsDemo
-                ? Array.Empty<ModPackage>()
-                : ModCatalog.Discover(paths.ModsDirectory, steam?.SubscribedModDirectories());
+            // Hra mody nenačítá (modování z vydané hry vypadlo, 12/2026). Slévač
+            // modů v jádru zůstává — skládají se jím obsahy světů galaxie.
+            IReadOnlyList<ModPackage> mods = Array.Empty<ModPackage>();
             var content = new ContentLoader().LoadFrom(paths.DataDirectory, mods);
             if (Edition.IsDemo)
             {

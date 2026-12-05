@@ -37,10 +37,6 @@ namespace CivDle.Editor
             bool development = (report.summary.options & BuildOptions.Development) != 0;
 
             CopyDirectory(Path.Combine(root, "data"), Path.Combine(exeDirectory, "data"));
-            if (!demo)
-            {
-                CopyDirectory(Path.Combine(root, "mods"), Path.Combine(exeDirectory, "mods"));
-            }
 
             // Steam App ID jen pro vývoj: v distribuci ho Steam zná z toho, jak hru
             // spustil, a přibalený soubor by šel přepsat na cizí ID.

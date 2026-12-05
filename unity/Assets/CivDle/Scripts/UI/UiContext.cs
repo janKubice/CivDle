@@ -71,9 +71,6 @@ namespace CivDle.UI
         /// </summary>
         public string DataDirectory { get; set; } = System.IO.Path.Combine(System.AppContext.BaseDirectory, "data");
 
-        /// <summary>Složka s mody — tam, kde je hledá i loader při startu. Nastaví kompoziční kořen.</summary>
-        public string ModsDirectory { get; set; } = System.IO.Path.Combine(System.AppContext.BaseDirectory, "mods");
-
         /// <summary>
         /// Zvuky akcí (cinknutí výzkumu, tóny zvonohry). Nastaví kompoziční
         /// kořen; výchozí je ticho (testy UI bez zvuku).
@@ -85,13 +82,6 @@ namespace CivDle.UI
         /// <c>null</c> = obrázky se nenabízejí (testy UI bez panelu do textury).
         /// </summary>
         public Capture.IImageExporter? Images { get; set; }
-
-        /// <summary>
-        /// Založí nahrávání modu do Workshopu. Nastaví kompoziční kořen, jen když
-        /// běží Steam; <c>null</c> = publikovat se nedá a správce modů tlačítko
-        /// neukáže.
-        /// </summary>
-        public System.Func<IWorkshopUpload>? Workshop { get; set; }
 
         /// <summary>
         /// Platforma: achievementy, statistiky, žebříčky, mody z Workshopu —

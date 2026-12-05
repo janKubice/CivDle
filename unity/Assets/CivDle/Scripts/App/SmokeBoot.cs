@@ -50,14 +50,11 @@ namespace CivDle.App
             report.AppendLine($"runtime: {Environment.Version} ({System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription})");
             report.AppendLine($"edice: {(Edition.IsDemo ? "demo" : "plná")}");
             report.AppendLine($"data: {paths.DataDirectory}");
-            report.AppendLine($"mody: {paths.ModsDirectory}");
 
             try
             {
                 // 1) Obsah — JSON přes System.Text.Json v Mono.
-                IReadOnlyList<ModPackage> mods = Edition.IsDemo
-                    ? Array.Empty<ModPackage>()
-                    : ModCatalog.Discover(paths.ModsDirectory);
+                IReadOnlyList<ModPackage> mods = Array.Empty<ModPackage>();
                 var content = new ContentLoader().LoadFrom(paths.DataDirectory, mods);
                 if (Edition.IsDemo)
                 {

@@ -135,9 +135,6 @@ namespace CivDle.Tests.EditMode
                         Assert.IsNotEmpty(debug.Status, "poslední páka něco ohlásila");
                         return debug;
                     },
-                    () => new ModManagerScreen(ui),
-                    () => new ModEditorScreen(ui),
-                    () => new SpriteEditorScreen(ui, Path.Combine(Path.GetTempPath(), $"civdle-sprite-{Guid.NewGuid():N}.png")),
                     () => new NewGamePlusScreen(ui, sim),
                     () => new ArchiveScreen(ui),
                     () => new DemoFinaleScreen(ui, content, RunSummary.None),
@@ -537,102 +534,10 @@ namespace CivDle.Tests.EditMode
             }
         }
 
-        /// <summary>
-        /// Publikace modu do Workshopu (F6): tlačítko jen se Steamem, průběh
-        /// v procentech, po dokončení věta o pravidlech Workshopu.
-        /// </summary>
-        [Test]
-        public void AModIsPublishedToTheWorkshopOnlyWithSteam()
-        {
-            var content = new ContentLoader().LoadFrom(DataDirectory);
-            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
-            var atlas = new RuntimeSpriteAtlas(sprites);
-            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
-            string mods = Path.Combine(Path.GetTempPath(), $"civdle-mods-{Guid.NewGuid():N}");
-            string mod = Path.Combine(mods, "muj-mod");
-            Directory.CreateDirectory(mod);
-            File.WriteAllText(Path.Combine(mod, "mod.json"), "{ \"id\": \"muj-mod\", \"name\": \"Můj mod\" }");
-            File.WriteAllText(Path.Combine(mod, "resources.json"), "{}");
-            try
-            {
-                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
-                ui.ModsDirectory = mods;
-                string publish = ui.Loc["workshop.publish"];
-
-                // Bez Steamu se publikovat nedá a tlačítko se neukáže.
-                var withoutSteam = new ModManagerScreen(ui);
-                Assert.IsFalse(withoutSteam.Root.Query<Button>().ToList().Any(b => b.text == publish));
-                Assert.IsFalse(withoutSteam.Publish("muj-mod"));
-                withoutSteam.Dispose();
-
-                var upload = new ScriptedUpload();
-                ui.Workshop = () => upload;
-                var screen = new ModManagerScreen(ui);
-                ui.Screens.ReplaceAll(screen);
-                Assert.IsTrue(screen.Root.Query<Button>().ToList().Any(b => b.text == publish));
-
-                Assert.IsTrue(screen.Publish("muj-mod"));
-                Assert.AreEqual(mod, upload.Folder);
-                Assert.AreEqual("Můj mod", upload.Title);
-                Assert.IsFalse(screen.Root.Query<Button>().ToList().Any(b => b.text == publish), "během nahrávání tlačítko zmizí");
-
-                upload.Progress = 0.5;
-                screen.Update(0.1f);
-                StringAssert.Contains(ui.Loc.Format("workshop.uploading", 50), Texts(screen));
-
-                upload.Stage = UploadStage.Done;
-                upload.NeedsLegalAgreement = true;
-                screen.Update(0.1f);
-                StringAssert.Contains(ui.Loc["workshop.done"], Texts(screen));
-                StringAssert.Contains(ui.Loc["workshop.legalAgreement"], Texts(screen));
-                Assert.IsTrue(screen.Root.Query<Button>().ToList().Any(b => b.text == publish), "po dokončení jde publikovat znovu");
-            }
-            finally
-            {
-                atlas.Dispose();
-                File.Delete(savePath);
-                Directory.Delete(mods, recursive: true);
-            }
-        }
-
         private static string Texts(UiScreen screen) =>
             string.Join("\n", screen.Root.Query<Label>().ToList().Select(label => label.text));
 
         /// <summary>Nahrávání bez Steamu: test posouvá fáze ručně.</summary>
-        private sealed class ScriptedUpload : IWorkshopUpload
-        {
-            public string Folder { get; private set; } = string.Empty;
-
-            public string Title { get; private set; } = string.Empty;
-
-            public UploadStage Stage { get; set; }
-
-            public double Progress { get; set; }
-
-            public ulong PublishedId => 1;
-
-            public string Error => string.Empty;
-
-            public bool NeedsLegalAgreement { get; set; }
-
-            public bool IsRunning => Stage == UploadStage.Creating || Stage == UploadStage.Uploading;
-
-            public bool Begin(string folder, string title, string description, string previewFile)
-            {
-                Folder = folder;
-                Title = title;
-                Stage = UploadStage.Uploading;
-                return true;
-            }
-
-            public void Update()
-            {
-            }
-
-            public void Dispose()
-            {
-            }
-        }
 
         /// <summary>Zvuky bez zvukové karty: zapíše, co by zaznělo.</summary>
         private sealed class RecordingSounds : Logic.Audio.IGameSounds
