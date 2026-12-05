@@ -25,12 +25,20 @@ namespace CivDle.App.Platform
     /// do sdílených žebříčků neposílá (<see cref="ModsActive"/>) — čísla
     /// z upravených dat by je znehodnotila a zpětně se to vzít nedá.</para>
     ///
+    /// <para><b>Demo bez statistik</b> (<c>stats: false</c>): demo aplikace na
+    /// Steamworks nemá achievementy ani statistiky a žebříčky má hra v demu
+    /// zamčené. Dřív je demo přesto posílalo — <c>SetAchievement</c> tiše
+    /// selhával a <c>FindOrCreateLeaderboard</c> zakládal v demo aplikaci
+    /// žebříčky, které nikdo neuvidí. Teď jde všechno jen do lokálního profilu;
+    /// po koupi plné hry je <see cref="CatchUp"/> dožene do Steamu.</para>
+    ///
     /// <para>Vrstva: aplikace. Jádro a UI znají jen <see cref="IPlatformServices"/>
     /// a <see cref="ILeaderboardFeed"/>.</para>
     /// </summary>
     public sealed class SteamPlatformServices : IPlatformServices, ILeaderboardFeed, IRichPresence, IDisposable
     {
         private readonly IPlatformServices _local;
+        private readonly bool _stats;
         private readonly SteamLeaderboards _boards = new SteamLeaderboards();
         private Callback<GameOverlayActivated_t>? _overlay;
         private PresenceState _presence;
@@ -72,7 +80,7 @@ namespace CivDle.App.Platform
 
         public void Refresh(string leaderboardId)
         {
-            if (!_disposed)
+            if (!_disposed && _stats)
             {
                 Guarded(() => _boards.Refresh(leaderboardId));
             }
@@ -88,9 +96,10 @@ namespace CivDle.App.Platform
         private bool _statsReady;
         private bool _disposed;
 
-        private SteamPlatformServices(IPlatformServices local)
+        private SteamPlatformServices(IPlatformServices local, bool stats)
         {
             _local = local;
+            _stats = stats;
             _statsReceived = Callback<UserStatsReceived_t>.Create(OnStatsReceived);
             _overlay = Callback<GameOverlayActivated_t>.Create(result => OverlayChanged?.Invoke(result.m_bActive != 0));
         }
@@ -101,7 +110,10 @@ namespace CivDle.App.Platform
         /// nebo tu nativní knihovna vůbec není.
         /// </summary>
         /// <param name="local">Lokální implementace, do které se zapisuje souběžně.</param>
-        public static SteamPlatformServices? TryCreate(IPlatformServices local)
+        /// <param name="stats">
+        /// Achievementy, statistiky a žebříčky Steamu. Demo je nemá (viz poznámka u třídy).
+        /// </param>
+        public static SteamPlatformServices? TryCreate(IPlatformServices local, bool stats = true)
         {
             try
             {
@@ -129,9 +141,13 @@ namespace CivDle.App.Platform
 
             // SDK 1.60 drží achievementy a statistiky až po této žádosti; dřív
             // by SetAchievement tiše selhal (od 1.61 to Steam dělá sám).
-            SteamUserStats.RequestCurrentStats();
-            Debug.Log("CivDle: Steam připojen.");
-            return new SteamPlatformServices(local);
+            if (stats)
+            {
+                SteamUserStats.RequestCurrentStats();
+            }
+
+            Debug.Log(stats ? "CivDle: Steam připojen." : "CivDle: Steam připojen (bez achievementů a žebříčků — demo).");
+            return new SteamPlatformServices(local, stats);
         }
 
         /// <summary>
@@ -150,10 +166,10 @@ namespace CivDle.App.Platform
         public bool IsAvailable => !_disposed;
 
         /// <summary>Sdílené žebříčky Steamu — viz poznámka u třídy.</summary>
-        public bool HasOnlineLeaderboards => !_disposed;
+        public bool HasOnlineLeaderboards => !_disposed && _stats;
 
-        /// <summary>S modem ne: čísla z upravených dat by sdílené žebříčky znehodnotila.</summary>
-        public bool LeaderboardsAllowed => !ModsActive && _local.LeaderboardsAllowed;
+        /// <summary>S modem ne: čísla z upravených dat by sdílené žebříčky znehodnotila. V demu ne vůbec.</summary>
+        public bool LeaderboardsAllowed => _stats && !ModsActive && _local.LeaderboardsAllowed;
 
         /// <summary>Jméno ze Steamu; když se nepovede, zůstane lokální.</summary>
         public string PlayerName
@@ -169,6 +185,11 @@ namespace CivDle.App.Platform
         public void UnlockAchievement(string apiName)
         {
             _local.UnlockAchievement(apiName);
+            if (!_stats)
+            {
+                return;
+            }
+
             if (!_statsReady)
             {
                 _pending.Add(apiName);
@@ -189,6 +210,11 @@ namespace CivDle.App.Platform
         /// </summary>
         public void CatchUp(IEnumerable<string> apiNames)
         {
+            if (!_stats)
+            {
+                return;
+            }
+
             _pending.AddRange(apiNames);
             if (_statsReady)
             {
@@ -238,13 +264,19 @@ namespace CivDle.App.Platform
             // Statistika je tabulka na profilu, ne podklad pro výpočet —
             // „přes dvě miliardy" je pravdivější než přetečení.
             int clamped = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, value));
-            Guarded(() => SteamUserStats.SetStat(apiName, clamped));
+            if (_stats)
+            {
+                Guarded(() => SteamUserStats.SetStat(apiName, clamped));
+            }
         }
 
         public void SetStat(string apiName, double value)
         {
             _local.SetStat(apiName, value);
-            Guarded(() => SteamUserStats.SetStat(apiName, (float)value));
+            if (_stats)
+            {
+                Guarded(() => SteamUserStats.SetStat(apiName, (float)value));
+            }
         }
 
         public double GetStat(string apiName) => _local.GetStat(apiName);
@@ -312,7 +344,10 @@ namespace CivDle.App.Platform
         public void Flush()
         {
             _local.Flush();
-            Guarded(() => SteamUserStats.StoreStats());
+            if (_stats)
+            {
+                Guarded(() => SteamUserStats.StoreStats());
+            }
         }
 
         /// <summary>Řekne Steamu, že hra končí. Lokální data zůstanou.</summary>
@@ -323,7 +358,11 @@ namespace CivDle.App.Platform
                 return;
             }
 
-            Guarded(() => SteamUserStats.StoreStats());
+            if (_stats)
+            {
+                Guarded(() => SteamUserStats.StoreStats());
+            }
+
             _disposed = true;
             _statsReceived?.Dispose();
             _statsReceived = null;

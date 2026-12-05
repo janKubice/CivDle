@@ -153,6 +153,13 @@ public static class PlatformCatalog
     }
 
     /// <summary>
+    /// Odehraný čas hráče (reálný, součet všech her z profilu) do statistiky
+    /// platformy — celé sekundy. Volá se s ukládáním profilu, ne každý snímek.
+    /// </summary>
+    public static void PushPlaytime(IPlatformServices platform, double totalPlaySeconds) =>
+        platform.SetStat(StatPlaytimeSeconds, (long)Math.Floor(Math.Max(0, totalPlaySeconds)));
+
+    /// <summary>
     /// Přepíše aktuální stav světa do statistik platformy.
     ///
     /// <para>Volá se na nízké frekvenci (ne každý tik) — je to zápis ven ze hry,

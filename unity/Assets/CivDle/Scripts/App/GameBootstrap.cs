@@ -101,9 +101,11 @@ namespace CivDle.App
             // z Workshopu. V dávkovém režimu (testy, CI) a automatických bězích
             // se nezapíná — hráčův Steam by ukazoval „hraje CivDle" a overlay by
             // mohl vyskočit do snímků.
+            // Demo aplikace na Steamworks nemá achievementy, statistiky ani
+            // žebříčky (v demu jsou zamčené) — do Steamu se z dema neposílají.
             _steam = commandLine.IsAutomated || Application.isBatchMode
                 ? null
-                : Platform.SteamPlatformServices.TryCreate(GameServices.CreateLocalPlatform(paths));
+                : Platform.SteamPlatformServices.TryCreate(GameServices.CreateLocalPlatform(paths), stats: !Edition.IsDemo);
 
             try
             {
@@ -126,8 +128,11 @@ namespace CivDle.App
                 // Žebříčky zakládá hra sama (řazení a zobrazení z definic); s modem se do nich neposílá.
                 _steam.ModsActive = _services.Content.Mods.Count > 0;
                 _steam.OverlayChanged += _services.NotifyOverlay;
-                _steam.DefineLeaderboards(Core.Platform.PlatformCatalog.Leaderboards
-                    .Concat(Core.Platform.PlatformCatalog.ChallengeBoards(_services.Content.Scenarios)));
+                if (!Edition.IsDemo)
+                {
+                    _steam.DefineLeaderboards(Core.Platform.PlatformCatalog.Leaderboards
+                        .Concat(Core.Platform.PlatformCatalog.ChallengeBoards(_services.Content.Scenarios)));
+                }
             }
 
             DontDestroyOnLoad(gameObject);

@@ -173,6 +173,10 @@ namespace CivDle.UI.Hud
                 Profile.AddPlaytime(_unsavedPlaySeconds);
                 _unsavedPlaySeconds = 0;
                 changed = true;
+
+                // Statistika ve Steamworks existuje — bez tohohle zůstala všem na nule.
+                PlatformCatalog.PushPlaytime(_ui.Platform, Profile.TotalPlaySeconds);
+                _ui.Platform.Flush();
             }
 
             var biomes = _simulation.Content.Biomes;

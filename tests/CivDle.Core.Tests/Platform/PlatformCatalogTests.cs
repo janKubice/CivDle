@@ -226,6 +226,33 @@ public class PlatformCatalogTests
         }
     }
 
+    [Fact]
+    public void EveryListedStatIsActuallyWritten()
+    {
+        // Opačný směr: statistika zadaná ve Steamworks, kterou hra nikdy
+        // nezapíše, zůstane hráčům navždy na nule (tak dopadl odehraný čas).
+        var sim = new Simulation(TestContent.Build(), new UniformTerrain(1));
+        var platform = new RecordingPlatform();
+        PlatformCatalog.PushStats(platform, sim);
+        PlatformCatalog.PushAccount(platform, default);
+        PlatformCatalog.PushPlaytime(platform, 90);
+
+        foreach (var (apiName, _) in PlatformCatalog.Stats)
+        {
+            Assert.True(platform.Stats.ContainsKey(apiName), $"{apiName} se nikde nezapisuje");
+        }
+    }
+
+    [Fact]
+    public void PlaytimeGoesToItsStatInWholeSeconds()
+    {
+        var platform = new RecordingPlatform();
+
+        PlatformCatalog.PushPlaytime(platform, 3725.9);
+
+        Assert.Equal(3725L, platform.Stats[PlatformCatalog.StatPlaytimeSeconds]);
+    }
+
     /// <summary>Platforma, která si zapíše, co dostala.</summary>
     private sealed class RecordingPlatform : IPlatformServices
     {
