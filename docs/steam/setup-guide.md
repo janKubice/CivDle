@@ -216,12 +216,12 @@ zamítnutí, na které narazíš:
 [x] 100 achievementů naimportovaných (CSV + ikony, 5 jazyků) a PUBLIKOVANÝCH (31. 10. 2026)
 [x] 13 statistik zadaných podle stats.csv (publikováno 31. 10. 2026)
 [x] 21 žebříčků založených předem s anglickými názvy (hra je jinak založí sama)
-[~] Auto-Cloud nastavený (5 cest, 200 MB / 500 souborů) — zatím jen pro vývojáře;
-    otestovat na dvou strojích a pak zrušit „Povolit cloud pouze pro vývojáře"
+[x] Auto-Cloud pro všechny hráče (5 cest, 200 MB / 500 souborů) — omezení „jen pro
+    vývojáře" zrušené a zveřejněné 5. 12. 2026
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
 [~] Workshop zapnutý a zveřejněný (3. 11. 2026) — testovací mod nahrát a stáhnout zpět
-[~] Build na větvi default (plná 26411005, demo 26411030 — Unity port s opravou
-    světla) — ještě spustit z čisté Windows instalace
+[~] Build na větvi default (plná 27166274, demo 27166287 — 5. 12. 2026; demo
+    potvrzuje mobilní aplikace Steam) — ještě spustit z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
 [ ] Věkové hodnocení vyplněné
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
@@ -271,7 +271,7 @@ hra — tam se jen ignoruje.
 | Achievementy, statistiky | 100 + 13, publikováno | žádné — demo je do Steamu neposílá (`SteamPlatformServices`, `stats: false`); odemčené se drží v profilu a po koupi plné hry je `CatchUp` dožene |
 | Žebříčky | 21 | 10 starých, založených dřívějšími demo buildy (`FindOrCreateLeaderboard`); nové demo už je nezakládá ani neplní |
 | Rich Presence | 5 jazyků | 5 jazyků (stejný `rich-presence.vdf`, demo ho používá) |
-| Steam Cloud | Auto-Cloud, zatím jen pro vývojáře | žádný (profil a savy jsou na disku sdílené s plnou hrou) |
+| Steam Cloud | Auto-Cloud pro všechny hráče | žádný (profil a savy jsou na disku sdílené s plnou hrou) |
 | Platformy obchodu | jen Windows (Unity build je Win64) | jen Windows |
 | Jazyky obchodu | 5 × rozhraní (hra nemá mluvené slovo) | totéž |
 | Spouštění | `CivDle.exe`, Windows 64bit | totéž |
