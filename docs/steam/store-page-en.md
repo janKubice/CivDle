@@ -82,7 +82,6 @@ civilisation as a constellation across a dark landscape.
 [*]Daily challenges and contracts
 [*]A photo mode that renders the scene at full detail
 [*]Full terraforming — add and remove water, reshape the land under your city
-[*]Full gamepad and Steam Deck support
 [*]English, Czech, German, Polish, Spanish
 [/list]
 

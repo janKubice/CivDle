@@ -43,9 +43,8 @@ krajobrazie.
 [*]Dzielnice, które powstają same i dają synergie
 [*]Wiara i modlitwy z ryzykiem — sprowadź deszcz albo meteor
 [*]Kronika, wykresy i poklatkowy zapis całej rozgrywki
-[*]96 osiągnięć, dzienne wyzwania i zlecenia
+[*]100 osiągnięć, dzienne wyzwania i zlecenia
 [*]Tryb zdjęciowy renderujący scenę w pełnych detalach
-[*]Pełna obsługa gamepada i Steam Decka
 [*]Polski, angielski, czeski, niemiecki, hiszpański
 [/list]
 

@@ -84,7 +84,6 @@ civilizace jako souhvězdí v tmavé krajině.
 [*]Denní výzvy a zakázky
 [*]Fotorežim, který scénu vyrenderuje v plném detailu
 [*]Plná teraformace — přidávej a ubírej vodu, měň krajinu pod městem
-[*]Plná podpora gamepadu a Steam Decku
 [*]Čeština, angličtina, němčina, polština, španělština
 [/list]
 
@@ -97,9 +96,8 @@ na Workshopu.
 
 ## Krátký popis pro Steam Deck / kompatibilitu
 
-```
-Plně ovladatelné gamepadem, UI je čitelné na 1280×800.
-```
+Zatím nic: ovládání gamepadem a Steam Deck nejsou ověřené, proto je popis obchodu
+neslibuje (5. 12. 2026). Až projdou, doplní se sem i do popisu.
 
 ---
 

@@ -40,9 +40,8 @@ nahoru, změní se tvoje civilizace ve světelnou mapu v tmavé krajině.
 [*]Distrikty, které vzniknou samy a dají synergii
 [*]Víra a modlitby s rizikem — přivolej déšť, nebo meteor
 [*]Kronika, grafy a časosběr celé partie
-[*]96 achievementů, denní výzvy a zakázky
+[*]100 achievementů, denní výzvy a zakázky
 [*]Fotorežim, který scénu vyrenderuje v plném detailu
-[*]Plná podpora gamepadu a Steam Decku
 [*]Čeština, angličtina, němčina, polština, španělština
 [/list]
 
