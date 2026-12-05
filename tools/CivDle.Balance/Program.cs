@@ -32,6 +32,33 @@ public static class Program
                 return 0;
             }
 
+            if (args.Contains("--playthrough"))
+            {
+                int ascensions = (int)(Number(args, "--playthrough") ?? 4);
+                long firstSeed = (long)(Number(args, "--seed") ?? 101);
+                int seeds = (int)(Number(args, "--runs") ?? 2);
+                double maxHours = Number(args, "--max-hours") ?? 10;
+                var playthrough = new PlaythroughRun(content);
+                int failures = 0;
+                for (int i = 0; i < seeds; i++)
+                {
+                    var result = playthrough.Run(firstSeed + i, ascensions, maxHours);
+                    foreach (var step in result.Steps)
+                    {
+                        Console.WriteLine($"seed {firstSeed + i}, Vzestup {step.Ascension}: {step.Minutes:0} min, {step.Population:0} obyvatel, "
+                            + $"{step.Buildings} budov, éra {step.EraIndex}, koupeno {step.Purchases} vylepšení, zbývá {step.PointsLeft} bodů, nové měřítko {step.Scale}");
+                    }
+
+                    if (result.Stuck is not null)
+                    {
+                        failures++;
+                        Console.WriteLine($"seed {firstSeed + i}: ZASEKNUTO - {result.Stuck}");
+                    }
+                }
+
+                return failures == 0 ? 0 : 2;
+            }
+
             if (args.Contains("--stress"))
             {
                 var sizes = new[] { 100, 1_000, 10_000, 50_000, 250_000 };
@@ -121,6 +148,7 @@ public static class Program
               --csv SOUBOR  zapsat všechny odečty do CSV
               --data CESTA  složka s herními daty (výchozí data/ vedle binárky)
               --challenges [ID]  projede výzvy s náhradním hráčem (všechny, nebo jednu)
+              --playthrough [N]  průchod přes N Vzestupů s náhradním hráčem (výchozí 4; --seed, --runs, --max-hours)
 
             Smysl: balanc se dá MĚŘIT a porovnat před změnou a po ní, místo aby se
             odhadoval. Simulace je deterministická — stejný seed dá stejný výsledek.

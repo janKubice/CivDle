@@ -70,7 +70,7 @@ public sealed class ChallengeRun
             LandPercent(sim, content, startX, startY));
     }
 
-    private static List<(int X, int Y, int Resource)> NodesAround(Simulation sim, GameContent content, int x, int y)
+    internal static List<(int X, int Y, int Resource)> NodesAround(Simulation sim, GameContent content, int x, int y)
     {
         var nodes = new List<(int X, int Y, int Resource, int Distance)>();
         for (int dy = -25; dy <= 25; dy++)
@@ -88,7 +88,7 @@ public sealed class ChallengeRun
     }
 
     /// <summary>Tři kliky za sekundu na surovinu, které je poměrně nejméně.</summary>
-    private static void Click(Simulation sim, List<(int X, int Y, int Resource)> nodes)
+    internal static void Click(Simulation sim, List<(int X, int Y, int Resource)> nodes)
     {
         for (int click = 0; click < 3; click++)
         {
@@ -110,7 +110,7 @@ public sealed class ChallengeRun
         }
     }
 
-    private static void BuildOpening(Simulation sim, GameContent content, int x, int y, bool byHand)
+    internal static void BuildOpening(Simulation sim, GameContent content, int x, int y, bool byHand)
     {
         foreach (string id in Opening)
         {
@@ -167,7 +167,7 @@ public sealed class ChallengeRun
         }
     }
 
-    private static void ResearchCheapest(Simulation sim, GameContent content)
+    internal static void ResearchCheapest(Simulation sim, GameContent content)
     {
         int best = -1;
         double bestCost = double.MaxValue;
