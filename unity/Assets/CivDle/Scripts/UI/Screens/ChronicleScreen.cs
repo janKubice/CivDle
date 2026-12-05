@@ -32,7 +32,7 @@ namespace CivDle.UI.Screens
             KeyValue(list, loc["chronicle.bestSettlements"], Numbers.Format(profile.BestSettlements));
             KeyValue(list, loc["chronicle.bestAscension"], profile.BestAscension.ToString());
             KeyValue(list, loc["chronicle.bestEra"], BestEraName());
-            KeyValue(list, loc["chronicle.longestRun"], profile.LongestRunSeconds > 0 ? DurationFormat.Human(profile.LongestRunSeconds) : "—");
+            KeyValue(list, loc["chronicle.longestRun"], profile.LongestRunSeconds > 0 ? DurationFormat.Human(profile.LongestRunSeconds) : "-");
 
             // Souhrn napříč hrami: „co všechno už mám za sebou".
             Header(list, loc["chronicle.totals"]);
@@ -40,7 +40,7 @@ namespace CivDle.UI.Screens
             KeyValue(list, loc["chronicle.bestContracts"], Numbers.Format(profile.BestContracts));
             KeyValue(list, loc["chronicle.bestWonders"], Numbers.Format(profile.BestWonders));
             KeyValue(list, loc["chronicle.achievements"], $"{UnlockedAchievements(profile)} / {Ui.HomeContent.Achievements.Count}");
-            KeyValue(list, loc["chronicle.playtime"], profile.TotalPlaySeconds > 0 ? DurationFormat.Human(profile.TotalPlaySeconds) : "—");
+            KeyValue(list, loc["chronicle.playtime"], profile.TotalPlaySeconds > 0 ? DurationFormat.Human(profile.TotalPlaySeconds) : "-");
 
             int land = 0;
             for (int i = 0; i < biomes.Count; i++)
@@ -78,7 +78,7 @@ namespace CivDle.UI.Screens
         {
             string id = Ui.Profile.Current.BestEraId;
             return string.IsNullOrEmpty(id) || !Ui.Content.Eras.TryIndexOf(id, out int index)
-                ? "—"
+                ? "-"
                 : Ui.Loc[Ui.Content.Eras[index].NameKey];
         }
 

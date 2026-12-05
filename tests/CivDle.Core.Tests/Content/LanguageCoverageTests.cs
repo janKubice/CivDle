@@ -43,6 +43,29 @@ public class LanguageCoverageTests
     }
 
     [Fact]
+    public void EveryAnimalOfEveryWorldHasANameInEveryLanguage()
+    {
+        // Muzeum světů jmenuje viděnou zvěř (fauna.<id>). Jména chyběla skoro
+        // všem druhům a hráč viděl „~fauna.rabbit~".
+        var home = TestData.LoadRealContent();
+        var galaxy = new CivDle.Core.Content.GalaxyContent(
+            TestData.RealDataDirectory, System.Array.Empty<CivDle.Core.Content.Mods.ModPackage>(), home);
+        var worlds = new[] { home }.Concat(galaxy.Catalog.Colonies.Select(world => galaxy.For(world.Id)));
+        foreach (var world in worlds)
+        {
+            foreach (var species in world.Fauna)
+            {
+                foreach (var language in home.Languages.All)
+                {
+                    Assert.True(
+                        language.Strings.ContainsKey($"fauna.{species.Id}"),
+                        $"Zvíře '{species.Id}' ({world.World.Id}) nemá jméno v jazyce '{language.Id}'.");
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void EveryLanguageCanAnswerEveryKey()
     {
         // Po doplnění ze základního jazyka musí mít každý jazyk všechny klíče,

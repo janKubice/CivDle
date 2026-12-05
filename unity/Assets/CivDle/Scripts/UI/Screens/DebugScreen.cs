@@ -239,7 +239,7 @@ namespace CivDle.UI.Screens
         /// <summary>Řádek s přepínačem: popisek nese stav — jinak by autor hádal, proč se sklady samy plní.</summary>
         private void Toggle(VisualElement list, string labelKey, Func<bool> isOn, Action toggle)
         {
-            string Caption() => $"{Ui.Loc[labelKey]} — {Ui.Loc[isOn() ? "common.on" : "common.off"]}";
+            string Caption() => $"{Ui.Loc[labelKey]} - {Ui.Loc[isOn() ? "common.on" : "common.off"]}";
             Button? button = null;
             button = SmallButton(list, Caption(), () =>
             {
@@ -445,7 +445,7 @@ namespace CivDle.UI.Screens
             }
 
             _spawnGolden();
-            Report("zlatý úlovek je na cestě — zavři menu a hledej ho na obrazovce");
+            Report("zlatý úlovek je na cestě - zavři menu a hledej ho na obrazovce");
         }
 
         // ----- galaxie -----
@@ -461,7 +461,7 @@ namespace CivDle.UI.Screens
         {
             if (_simulation.IsGateOpened)
             {
-                Report("brána už je otevřená — galaxie je v Přehledech → Galaxie");
+                Report("brána už je otevřená - galaxie je v Přehledech → Galaxie");
                 return;
             }
 
@@ -471,7 +471,7 @@ namespace CivDle.UI.Screens
             }
 
             Galaxy?.State.Refresh(_simulation); // ať další páky vidí otevřenou galaxii hned
-            Report("brána je otevřená — zavři menu: průlet, konec kapitoly a pak Přehledy → Galaxie");
+            Report("brána je otevřená - zavři menu: průlet, konec kapitoly a pak Přehledy → Galaxie");
         }
 
         /// <summary>Světy za bránou bez hvězd (do načtení hry).</summary>
@@ -496,14 +496,14 @@ namespace CivDle.UI.Screens
 
             if (galaxy.State.ActiveWorldId != WorldScope.HomeId)
             {
-                Report("loď se staví na Domovině — přepni se na ni");
+                Report("loď se staví na Domovině - přepni se na ni");
                 return;
             }
 
             var world = galaxy.DebugReadyShip();
             Report(world == null
-                ? "žádný další svět není dostupný — zkus „Odemknout všechny světy“"
-                : $"loď k světu {Ui.Loc[world.NameKey]} je hotová — Přehledy → Galaxie → místo přistání");
+                ? "žádný další svět není dostupný - zkus „Odemknout všechny světy“"
+                : $"loď k světu {Ui.Loc[world.NameKey]} je hotová - Přehledy → Galaxie → místo přistání");
         }
 
         /// <summary>Souhvězdí hotové u města: po zavření menu průlet a epilog galaxie.</summary>
@@ -522,7 +522,7 @@ namespace CivDle.UI.Screens
 
             if (BuildProject("constellation", "Souhvězdí"))
             {
-                Report("Souhvězdí stojí — zavři menu: průlet a epilog galaxie");
+                Report("Souhvězdí stojí - zavři menu: průlet a epilog galaxie");
             }
         }
 
@@ -537,7 +537,7 @@ namespace CivDle.UI.Screens
 
             if (!galaxy.IsOpen)
             {
-                Report("napřed otevři Hvězdnou bránu — bez ní galaxie není");
+                Report("napřed otevři Hvězdnou bránu - bez ní galaxie není");
                 return null;
             }
 
@@ -550,7 +550,7 @@ namespace CivDle.UI.Screens
             var content = _simulation.Content;
             if (!content.Buildings.TryIndexOf(id, out int index))
             {
-                Report(content.World.IsHome ? $"{what} data neobsahují" : $"{what} jde postavit jen na Domovině — přepni se na ni");
+                Report(content.World.IsHome ? $"{what} data neobsahují" : $"{what} jde postavit jen na Domovině - přepni se na ni");
                 return false;
             }
 
