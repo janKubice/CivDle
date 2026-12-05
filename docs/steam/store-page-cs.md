@@ -77,7 +77,7 @@ civilizace jako souhvězdí v tmavé krajině.
 [*]Přes 90 budov od chatrče po orbitální prstenec
 [*]Sedm ér: od dřeva a kamene po fúzi a nanotechnologie
 [*]Souhvězdí technologií, které se odkrývá, jak zkoumáš
-[*]96 achievementů
+[*]100 achievementů
 [*]Distrikty, které vzniknou samy a dají synergii
 [*]Víra a modlitby s rizikem — přivolej déšť, nebo meteor
 [*]Kronika, grafy a časosběr celé partie
@@ -111,7 +111,7 @@ Plně ovladatelné gamepadem, UI je čitelné na 1280×800.
 | OS | Windows 10 64-bit |
 | Procesor | Dvoujádrový 2,4 GHz |
 | Paměť | 4 GB RAM |
-| Grafika | GPU s podporou OpenGL 3.0 / DirectX 11 |
+| Grafika | GPU s podporou DirectX 11 |
 | DirectX | Verze 11 |
 | Pevný disk | 500 MB volného místa |
 
@@ -121,12 +121,16 @@ Plně ovladatelné gamepadem, UI je čitelné na 1280×800.
 | OS | Windows 11 64-bit |
 | Procesor | Čtyřjádrový 3,0 GHz |
 | Paměť | 8 GB RAM |
-| Grafika | Dedikovaná GPU s 2 GB VRAM |
+| Grafika | GPU s podporou DirectX 12 a 2 GB VRAM |
+| DirectX | Verze 12 |
 | Pevný disk | 1 GB volného místa |
 
-> Hodnoty vycházejí z toho, že hra je 2D MonoGame nad .NET 8 a simulace běží
-> na agregátech, ne na jednotlivcích. Než je vyplníš do Steamworks, **změř si to
-> na svém nejslabším stroji** — Steam za ně ručíš ty, ne já.
+> Hodnoty vycházejí z toho, že hra je 2D Unity 6 (URP, Direct3D 12 se záložním
+> Direct3D 11, jen Windows 64-bit) a simulace běží na agregátech, ne na
+> jednotlivcích. Instalace má asi 110 MB, zbytek je místo na savy (save galaxie
+> nese snímky všech světů). **Změř si to na svém nejslabším stroji** — za
+> hodnoty ve Steamworks ručíš ty. Ve Steamworks jsou přesně tyhle (plná hra
+> i demo, 5. 12. 2026).
 
 ---
 

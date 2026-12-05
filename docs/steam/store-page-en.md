@@ -75,7 +75,7 @@ civilisation as a constellation across a dark landscape.
 [*]Over 90 buildings, from a hut to an orbital ring
 [*]Seven eras: from wood and stone to fusion and nanotech
 [*]A constellation of technologies that unfolds as you research
-[*]96 achievements
+[*]100 achievements
 [*]Districts that form on their own and grant synergy
 [*]Faith and prayers with real risk — call down rain, or a meteor
 [*]A chronicle, charts and a timelapse of your whole run
@@ -103,7 +103,7 @@ to the Workshop with one button.
 | OS | Windows 10 64-bit |
 | Processor | Dual-core 2.4 GHz |
 | Memory | 4 GB RAM |
-| Graphics | GPU with OpenGL 3.0 / DirectX 11 |
+| Graphics | DirectX 11 compatible GPU |
 | DirectX | Version 11 |
 | Storage | 500 MB available space |
 
@@ -113,9 +113,13 @@ to the Workshop with one button.
 | OS | Windows 11 64-bit |
 | Processor | Quad-core 3.0 GHz |
 | Memory | 8 GB RAM |
-| Graphics | Dedicated GPU with 2 GB VRAM |
+| Graphics | DirectX 12 compatible GPU with 2 GB VRAM |
+| DirectX | Version 12 |
 | Storage | 1 GB available space |
 
-> These follow from the game being 2D MonoGame on .NET 8, with the simulation
-> running on aggregates rather than individuals. **Measure on your weakest
-> machine before filling these in** — on Steam you are the one vouching for them.
+> These follow from the game being 2D Unity 6 (URP, Direct3D 12 with Direct3D 11
+> fallback, Windows 64-bit only), with the simulation running on aggregates
+> rather than individuals. The install is about 110 MB; the rest is room for
+> saves (a galaxy save carries snapshots of every world). **Measure on your
+> weakest machine** — on Steam you are the one vouching for them. Steamworks has
+> exactly these values (full game and demo, 5. 12. 2026).

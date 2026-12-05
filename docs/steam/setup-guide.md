@@ -229,34 +229,15 @@ zamítnutí, na které narazíš:
 
 ## Demoverze
 
-Demo je **samostatný build**, ne přepínač za běhu:
+Demo je **samostatný build** (samostatná aplikace 5262680), ne přepínač za
+běhu. Unity build: `tools\build\build.ps1 -Edition demo` → `dist\unity\win64-demo`
+(nebo dvojklik `tools\build\build-demo.cmd`).
 
-**Windows — dvojklik:**
-
-| Soubor | Co udělá |
-|---|---|
-| `publish-plna-hra.bat` | plná hra → `dist\win-x64` |
-| `publish-demo.bat` | demoverze → `dist\win-x64-demo` |
-
-Okno po dokončení **počká na klávesu**, takže je vidět i chyba. Obojí je jen
-zkratka na `publish.cmd`, kde je celá logika:
-
-```cmd
-publish.cmd                  :: win-x64, plná hra
-publish.cmd win-x64 demo     :: win-x64, demo
-```
-
-**macOS a Linux:**
-
-```bash
-./publish.sh win-x64 demo      # → dist/win-x64-demo
-./publish.sh linux-x64 demo
-```
-
-O edici rozhoduje překladová konstanta (`src/CivDle/Edition.cs`), takže se plná
-hra nemůže omylem tvářit jako demo ani naopak — na disku není nic, co by šlo
-přejmenovat nebo smazat a tím edici přepnout. Že běží demo, se pozná i z konzole
-(`edice: DEMO`).
+O edici rozhoduje překladová konstanta `DEMO`
+(`unity/Assets/CivDle/Scripts/App/Edition.cs`, v MonoGame `src/CivDle/Edition.cs`),
+takže se plná hra nemůže omylem tvářit jako demo ani naopak — na disku není nic,
+co by šlo přejmenovat nebo smazat a tím edici přepnout. Že běží demo, ukáže
+smoke běh (`edice: demo`).
 
 ### Co demo omezuje
 
@@ -265,8 +246,8 @@ přejmenovat nebo smazat a tím edici přepnout. Že běží demo, se pozná i z
 | Obyvatelé | strop z `data/gameplay.json` → `demo.populationCap` (výchozí 10 000) |
 | Vzestup | **první normální**, od druhého práh `demo.ascensionRequirement` |
 | Strom výzkumu | `demo.techFraction` dílu (výchozí 20 %), vždy souvislý výřez |
-| Mody | nenačítají se vůbec (ani sprity) |
-| Achievementy, žebříčky | zamčené |
+| Mody | nenačítají se vůbec (ani sprity), Workshop nejde |
+| Achievementy, žebříčky | zamčené v HUD; do Steamu se **neposílá nic** (viz níž) |
 
 Meze jsou v **datech**, ne v kódu: demo se ladí podle toho, jak dlouho má trvat,
 a překládat kvůli tomu hru je zbytečné. Blok `demo` v `gameplay.json` má i plná
@@ -283,3 +264,17 @@ hra — tam se jen ignoruje.
   teplá barva uzlu ve stromu, odznak „DEMO" v menu. Bez toho by hráč hledal ve
   hře cestu, která neexistuje.
 
+### Demo na Steamworks (kontrola 5. 12. 2026)
+
+| Věc | Plná hra 5045220 | Demo 5262680 |
+|---|---|---|
+| Achievementy, statistiky | 100 + 13, publikováno | žádné — demo je do Steamu neposílá (`SteamPlatformServices`, `stats: false`); odemčené se drží v profilu a po koupi plné hry je `CatchUp` dožene |
+| Žebříčky | 21 | 10 starých, založených dřívějšími demo buildy (`FindOrCreateLeaderboard`); nové demo už je nezakládá ani neplní |
+| Rich Presence | 5 jazyků | 5 jazyků (stejný `rich-presence.vdf`, demo ho používá) |
+| Steam Cloud | Auto-Cloud, zatím jen pro vývojáře | žádný (profil a savy jsou na disku sdílené s plnou hrou) |
+| Platformy obchodu | jen Windows (Unity build je Win64) | jen Windows |
+| Jazyky obchodu | 5 × rozhraní (hra nemá mluvené slovo) | totéž |
+| Spouštění | `CivDle.exe`, Windows 64bit | totéž |
+
+Při změně achievementů, statistik nebo Rich Presence: plná hra podle
+`docs/steam/generated/`, demu stačí Rich Presence.
