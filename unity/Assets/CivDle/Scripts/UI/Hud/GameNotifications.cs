@@ -179,6 +179,21 @@ namespace CivDle.UI.Hud
                 _ui.Platform.Flush();
             }
 
+            // Stav hlavního města pro menu (přehrát konec kapitoly / epilog galaxie):
+            // nabízí se jen to, co jde z uloženého města opravdu přehrát.
+            if (!_simulation.InScenario)
+            {
+                bool home = _simulation.Content.World.IsHome;
+                bool gateOpen = _session() is { IsOpen: true } || (home && _simulation.IsGateOpened);
+                bool united = home ? _simulation.IsGalaxyUnited : Profile.MainCityGalaxyUnited && gateOpen;
+                if (gateOpen != Profile.MainCityGateOpen || united != Profile.MainCityGalaxyUnited)
+                {
+                    Profile.MainCityGateOpen = gateOpen;
+                    Profile.MainCityGalaxyUnited = united;
+                    changed = true;
+                }
+            }
+
             var biomes = _simulation.Content.Biomes;
             for (int i = 0; i < biomes.Count; i++)
             {

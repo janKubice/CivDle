@@ -86,6 +86,17 @@ public sealed class PlayerProfile
     public bool GalaxyEndingSeen { get; set; }
 
     /// <summary>
+    /// Má hlavní město (poslední uložené mimo výzvy) otevřenou Hvězdnou bránu?
+    /// Konec kapitoly se přehrává z něj — menu ho nabídne jen tehdy, jinak
+    /// tlačítko vedlo na chybovou hlášku (konec viděný v jiné hře, nové město).
+    /// Zapisuje se s ukládáním.
+    /// </summary>
+    public bool MainCityGateOpen { get; set; }
+
+    /// <summary>Stojí v hlavním městě Souhvězdí (galaxie sjednocená)? Totéž pro epilog galaxie.</summary>
+    public bool MainCityGalaxyUnited { get; set; }
+
+    /// <summary>
     /// Galaktická sbírka po světech (ID světa → sbírka): obsah Muzea světů.
     /// Prázdná, dokud hráč neotevře bránu.
     /// </summary>

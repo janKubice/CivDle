@@ -86,25 +86,28 @@ namespace CivDle.UI.Screens
                 _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
 
                 // Konec kapitoly jde pustit znovu, až ho hráč jednou viděl — dřív
-                // by tlačítko prozradilo, že hra nějaký konec má.
-                if (Ui.Profile.Current.ChapterEndingSeen)
+                // by tlačítko prozradilo, že hra nějaký konec má. A jen když ho
+                // uložené město opravdu umí přehrát (brána v něm stojí otevřená):
+                // jinak tlačítko vedlo na chybovou hlášku. Demo bránu ani galaxii nemá.
+                var profile = Ui.Profile.Current;
+                if (!Ui.IsDemo && profile.ChapterEndingSeen && profile.MainCityGateOpen)
                 {
                     _buttons.Add(UiKit.MenuButton(loc["menu.ending"], ReplayEnding));
                 }
 
-                if (Ui.Profile.Current.GalaxyEndingSeen)
+                if (!Ui.IsDemo && profile.GalaxyEndingSeen && profile.MainCityGalaxyUnited)
                 {
                     _buttons.Add(UiKit.MenuButton(loc["menu.galaxyEnding"], ReplayGalaxyEnding));
                 }
 
                 // Muzeum světů, jakmile je v galaktické sbírce aspoň jeden svět.
-                if (Ui.Profile.Current.Galaxy.Count > 0)
+                if (!Ui.IsDemo && profile.Galaxy.Count > 0)
                 {
                     _buttons.Add(UiKit.MenuButton(loc["museum.title"], () => Ui.Screens.Push(new MuseumScreen(Ui))));
                 }
 
                 // Archiv měst (Nová hra+) jen tehdy, když v něm něco je.
-                if (Ui.Saves.ArchivedFiles().Count > 0)
+                if (!Ui.IsDemo && Ui.Saves.ArchivedFiles().Count > 0)
                 {
                     _buttons.Add(UiKit.MenuButton(loc["archive.title"], () => Ui.Screens.Push(new ArchiveScreen(Ui))));
                 }
