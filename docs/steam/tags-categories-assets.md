@@ -30,10 +30,12 @@ Pořadí od nejdůležitějšího:
 | 14 | `Relaxing` | Odpovídá „relaxační jádro" z návrhu. |
 | 15 | `Casual` | |
 | 16 | `Economy` | |
-| 17 | `Moddable` | Máš editor modů i Workshop — málokdo to má. |
-| 18 | `Colony Sim` | |
-| 19 | `Sandbox` | |
-| 20 | `Family Friendly` | |
+| 17 | `Colony Sim` | |
+| 18 | `Sandbox` | |
+| 19 | `Family Friendly` | |
+
+> `Moddable` vypadl 5. 12. 2026: modování je ze hry odstraněné (editor modů,
+> načítání modů i Workshop).
 
 ## 2. Kategorie (Steamworks → Application → Store Settings)
 
@@ -43,7 +45,6 @@ Zaškrtni:
 - **Steam Achievements**
 - **Steam Cloud** *(až budeš mít cloud nastavený — viz `setup-guide.md`)*
 - **Steam Leaderboards**
-- **Steam Workshop**
 - **Partial Controller Support** *(nebo **Full Controller Support**, pokud projde ověření — hra ovládání gamepadem má)*
 - **Stats**
 

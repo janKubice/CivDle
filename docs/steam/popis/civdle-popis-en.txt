@@ -1,6 +1,6 @@
 [h1]From one shack to a city of millions[/h1]
 
-You found a settlement, put up a sawmill — and then it takes off on its own.
+You found a settlement, put up a sawmill - and then it takes off on its own.
 The governor lays out districts along the roads, caravans do the rounds of your
 neighbours, and the population counter jumps from thousands to millions.
 
@@ -13,14 +13,14 @@ city that actually lives: cars on the roads, citizens with names and wishes,
 seasons turning, weather rolling across the land.
 
 [h2]It grows while you're away[/h2]
-The governor builds whatever is missing — out of housing, it puts up homes; out
+The governor builds whatever is missing - out of housing, it puts up homes; out
 of planks, it builds a sawmill. You decide whether it should spread the city out
 or improve what stands, and what it's allowed to build at all. Paint a zone and
 a district grows there by itself. Come back later and the game accounts for
 every minute you were gone.
 
 [h2]Hit the ceiling, start again[/h2]
-Ascension wipes the city but keeps your permanent upgrades — and the next
+Ascension wipes the city but keeps your permanent upgrades - and the next
 civilization grows many times faster. Above that sits [b]Legacy[/b]: a deeper
 reset that lets you carry over the things Ascension normally takes. Knowledge.
 The core of your city, roads and all. The wonders you spent longest on. In the
@@ -38,18 +38,12 @@ dark landscape.
 [*]Over 90 buildings, from a shack to an orbital ring
 [*]Seven eras: wood and stone through to fusion and nanotech
 [*]A constellation of technologies that unfolds as you research
-[*]Fog of war, scouts and foreign cities — trade with them or absorb them, buildings and all
+[*]Fog of war, scouts and foreign cities - trade with them or absorb them, buildings and all
 [*]Terraforming: add and drain water, reshape the land under your city
 [*]Districts that form on their own and grant synergies
-[*]Faith and prayers with a risk — call down rain, or a meteor
+[*]Faith and prayers with a risk - call down rain, or a meteor
 [*]A chronicle, graphs and a timelapse of the whole run
 [*]100 achievements, daily challenges and contracts
 [*]Photo mode that renders the scene in full detail
 [*]English, Czech, German, Polish, Spanish
 [/list]
-
-[h2]Rewrite any of it[/h2]
-All of the game's content lives in JSON — buildings, resources, research,
-events, biomes, weather. The mod editor is built in: make your own building or
-resource, draw its sprite, try it out on the spot, and push it to the Workshop
-with one button.

@@ -49,9 +49,3 @@ sobre un paisaje oscuro.
 [*]Modo foto que renderiza la escena con todo el detalle
 [*]Español, inglés, checo, alemán, polaco
 [/list]
-
-[h2]Todo se puede reescribir[/h2]
-Todo el contenido del juego vive en JSON: edificios, recursos, investigación,
-eventos, biomas, clima. El editor de mods viene incorporado: creas tu propio
-edificio o recurso, le dibujas el sprite, lo pruebas al momento y lo subes a la
-Workshop con un botón.

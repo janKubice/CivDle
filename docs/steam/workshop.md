@@ -1,5 +1,9 @@
 # Steam Workshop pro mody CivDle
 
+> **Zrušeno 5. 12. 2026.** Modování je ze hry odstraněné (editor modů,
+> načítání modů i nahrávání na Workshop) a Workshop je ve Steamworks skrytý.
+> Dokument níž je jen záznam, jak byl Workshop nastavený.
+
 Workshop je jediná část Steamu, která do hry sahá hlouběji než „odemkni
 achievement" — stahuje soubory, které pak hra načítá jako obsah. Proto je tady
 zvlášť.

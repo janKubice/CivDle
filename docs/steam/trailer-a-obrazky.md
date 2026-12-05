@@ -59,9 +59,8 @@ i bez zvuku, což je většina zhlédnutí.
 
 ### Co do traileru nedávat
 
-Strom výzkumu, editor modů a obrazovky se statistikami. Jsou to dobré
-screenshoty a špatné video — jsou statické a v pohybu vypadají jako menu.
-Editor modů dej na konec jako *poslední* věc před logem, nebo vůbec.
+Strom výzkumu a obrazovky se statistikami. Jsou to dobré screenshoty
+a špatné video — jsou statické a v pohybu vypadají jako menu.
 
 ---
 
@@ -148,7 +147,6 @@ nedokouká a Reddit ho zkomprimuje na kaši.
 | **Vzestup** | 4 s | ×N vyskočí, svět se restartuje a hned roste rychleji | Prestige publikum |
 | **Pobřeží** | 4 s | Odlesky na hladině, pěna, kouř z komínů | Čistě „koukejte, jak to vypadá" |
 | **Teraformace** | 5 s | Hráč přidá a ubere vodu, krajina se změní | Nejvíc „sdílitelná" mechanika |
-| **Editor modů** | 6 s | Nakreslí se sprite, budova se hned postaví ve hře | r/gamedev, Discord |
 
 Praktické:
 

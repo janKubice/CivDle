@@ -16,8 +16,8 @@ odemyká — přeskočit se nedají.
 4. Steam ti přidělí **App ID** (číslo jako `2345670`). Zapiš si ho, budeš ho
    potřebovat všude.
 
-> **Do App ID se nedá nic naprogramovat.** Steam achievementy, žebříčky ani
-> Workshop nejdou testovat bez něj — proto je hra postavená tak, že běží úplně
+> **Do App ID se nedá nic naprogramovat.** Steam achievementy ani žebříčky
+> nejdou testovat bez něj — proto je hra postavená tak, že běží úplně
 > bez Steamu a Steam se do ní zapojí až potom. Viz `platform-integration.md`.
 
 ---
@@ -184,8 +184,9 @@ Hra také **pozastaví hru, když hráč otevře Steam overlay** (Shift+Tab).
 ---
 ## 7. Workshop
 
-Viz samostatný `workshop.md` — má vlastní nastavení, typy položek a pravidla
-pro moderaci.
+**Vypnutý (5. 12. 2026).** Modování je ze hry odstraněné (editor modů,
+načítání modů, nahrávání na Workshop) a Workshop je ve Steamworks skrytý.
+`workshop.md` zůstává jen jako záznam, jak byl nastavený.
 
 ---
 
@@ -219,7 +220,7 @@ zamítnutí, na které narazíš:
 [x] Auto-Cloud pro všechny hráče (5 cest, 200 MB / 500 souborů) — omezení „jen pro
     vývojáře" zrušené a zveřejněné 5. 12. 2026
 [~] Rich Presence nahraná (5 jazyků) — ověřit u kamaráda
-[~] Workshop zapnutý a zveřejněný (3. 11. 2026) — testovací mod nahrát a stáhnout zpět
+[x] Workshop skrytý, mody ze hry i z popisu obchodu odstraněné (5. 12. 2026)
 [~] Build na větvi default (plná 27166274, demo 27166287 — 5. 12. 2026; demo
     potvrzuje mobilní aplikace Steam) — ještě spustit z čisté Windows instalace
 [ ] Cena nastavená ve všech měnách
@@ -246,7 +247,6 @@ smoke běh (`edice: demo`).
 | Obyvatelé | strop z `data/gameplay.json` → `demo.populationCap` (výchozí 10 000) |
 | Vzestup | **první normální**, od druhého práh `demo.ascensionRequirement` |
 | Strom výzkumu | `demo.techFraction` dílu (výchozí 20 %), vždy souvislý výřez |
-| Mody | nenačítají se vůbec (ani sprity), Workshop nejde |
 | Achievementy, žebříčky | zamčené v HUD; do Steamu se **neposílá nic** (viz níž) |
 
 Meze jsou v **datech**, ne v kódu: demo se ladí podle toho, jak dlouho má trvat,
