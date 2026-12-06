@@ -9,10 +9,10 @@ namespace CivDle.World.Audio
 {
     /// <summary>
     /// Zvuk hry v Unity (docs/unity/04-roadmapa.md F6) — engine část MonoGame
-    /// <c>GameSounds</c> a <c>AmbientMusic</c>: klipy ze syntézy
-    /// (<see cref="SoundSynth"/>, žádné audio assety), bazén hlasů pro zvuky akcí,
-    /// zvony zvonohry, hudební smyčka a smyčky na objednávku
-    /// (<see cref="CreateLoop"/>) pro kulisu a zvuk města.
+    /// <c>GameSounds</c>: klipy ze syntézy (<see cref="SoundSynth"/>), bazén
+    /// hlasů pro zvuky akcí, zvony zvonohry a smyčky na objednávku
+    /// (<see cref="CreateLoop"/>) pro kulisu a zvuk města. Hudbu hraje
+    /// <see cref="MusicPlayer"/> (skladby z dat).
     ///
     /// <para><b>Bazén hlasů:</b> pevný počet zdrojů po kruhu — klik nic
     /// nealokuje a když se zvuky nahrnou, přeruší se nejstarší. Hlasitost celé
@@ -35,7 +35,6 @@ namespace CivDle.World.Audio
         private readonly AudioClip?[] _bells = new AudioClip?[Carillon.Degrees];
         private readonly System.Random _random = new System.Random(0x50D);
         private CarillonConfig? _tuned;
-        private LoopVoice? _music;
         private int _nextVoice;
 
         public GameAudio()
@@ -62,9 +61,6 @@ namespace CivDle.World.Audio
             _place = Clip("place", SoundSynth.Thud(), SoundSynth.EffectGain);
             _chime = Clip("chime", SoundSynth.Chime(), SoundSynth.EffectGain);
         }
-
-        /// <summary>Hraje hudební smyčka?</summary>
-        public bool IsMusicPlaying => _music is { IsPlaying: true };
 
         /// <summary>Kolik hlasů bazénu právě zní (testy).</summary>
         public int PlayingVoices
@@ -120,17 +116,6 @@ namespace CivDle.World.Audio
             }
         }
 
-        /// <summary>Zapne nebo vypne klidnou hudební smyčku (hraje jen ve hře, ne v menu).</summary>
-        public void SetMusic(bool playing)
-        {
-            if (playing && _music == null)
-            {
-                _music = CreateLoop("music", SoundSynth.Pad(), SoundSynth.EffectGain);
-            }
-
-            _music?.Set(playing ? SoundSynth.MusicVolume : 0f, 0f);
-        }
-
         /// <summary>
         /// Nová smyčka (kulisa, zvuk budov): zdroj na vlastním objektu, potichu.
         /// Vlastník ji uvolní (<see cref="LoopVoice.Dispose"/>).
@@ -147,8 +132,6 @@ namespace CivDle.World.Audio
 
         public void Dispose()
         {
-            _music?.Dispose();
-            _music = null;
             foreach (var bell in _bells)
             {
                 UnityObjects.Release(bell);
@@ -189,7 +172,7 @@ namespace CivDle.World.Audio
     }
 
     /// <summary>
-    /// Jedna smyčka (kulisa, druh zvuku budov, hudba). Zticha se zastaví,
+    /// Jedna smyčka (kulisa, druh zvuku budov). Zticha se zastaví,
     /// ať nedrží hlas; po zesílení naběhne znovu.
     /// </summary>
     public sealed class LoopVoice : IDisposable

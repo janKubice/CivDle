@@ -247,6 +247,9 @@ namespace CivDle.App
             _time += dt;
             var ui = _services.UiContext;
             var simulation = _runner.Simulation;
+            _services.Music.SetContext(ui != null && ui.Screens.Contains<GalaxyScreen>()
+                ? MusicCatalog.GalaxyContext
+                : simulation.Content.World.Id);
             _launch?.Session?.Update();
             RefreshChallengeDay(dt);
             _profileSync?.AddPlayTime(dt);

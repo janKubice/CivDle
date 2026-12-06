@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Hudba hry: která skladba hraje v menu (menu), na mapě galaxie (galaxy) a na kterém světě (ID světa). Skladby jsou vlastní, syntetizované nástrojem tools/music/game_music.py (žádné cizí nahrávky). Mezi opakováními je náhodné ticho v rozsahu silenceSeconds, při změně místa se skladby prolnou za fadeSeconds. volume je hlasitost hudby před hráčovým nastavením Hudba.",
+  "volume": 0.55,
+  "fadeSeconds": 3,
+  "silenceSeconds": [ 25, 70 ],
+  "tracks": [
+    { "id": "menu", "file": "music/menu.ogg", "plays": "menu" },
+    { "id": "galaxy", "file": "music/galaxy.ogg", "plays": "galaxy" },
+    { "id": "home", "file": "music/home.ogg", "plays": "home" },
+    { "id": "dune", "file": "music/dune.ogg", "plays": "dune" },
+    { "id": "frost", "file": "music/frost.ogg", "plays": "frost" },
+    { "id": "archipelago", "file": "music/archipelago.ogg", "plays": "archipelago" },
+    { "id": "forge", "file": "music/forge.ogg", "plays": "forge" },
+    { "id": "gas_giant", "file": "music/gas_giant.ogg", "plays": "gas_giant" },
+    { "id": "xeno", "file": "music/xeno.ogg", "plays": "xeno" }
+  ]
+}

@@ -42,6 +42,15 @@ public sealed record GameSettings
     public float MasterVolume { get; init; } = 0.7f;
 
     /// <summary>
+    /// Hlasitost hudby 0–1, násobí se celkovou hlasitostí. Zvlášť, protože
+    /// hudbu chce každý jinak hlasitou než zvuky města (a někdo vůbec).
+    /// </summary>
+    public float MusicVolume { get; init; } = 0.6f;
+
+    /// <summary>Hlasitost hudby oříznutá do 0–1 (ochrana proti ručně upravenému souboru).</summary>
+    public float SafeMusicVolume => Math.Clamp(MusicVolume, 0f, 1f);
+
+    /// <summary>
     /// Zvětšení uživatelského rozhraní (1.0 = výchozí). HUD hry je hustý a na
     /// velkém rozlišení drobný — bez tohohle je pro slabozraké nečitelný.
     /// </summary>

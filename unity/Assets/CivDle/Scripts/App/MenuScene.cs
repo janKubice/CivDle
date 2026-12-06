@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections;
+using CivDle.Core.Content;
 using CivDle.Core.Sim;
 using CivDle.Logic.Scene;
 using CivDle.Logic.Ui;
@@ -72,6 +73,7 @@ namespace CivDle.App
             }
 
             float dt = Time.unscaledDeltaTime;
+            _services.Music.SetContext(MusicCatalog.MenuContext);
             _town.Update(dt);
             int ticks = _loop.Advance(dt);
             for (int i = 0; i < ticks; i++)

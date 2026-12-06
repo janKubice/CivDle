@@ -70,9 +70,6 @@ namespace CivDle.Tests.EditMode
                 Assert.AreEqual(0f, loop.Volume);
                 Assert.IsFalse(loop.IsPlaying);
 
-                audio.SetMusic(true);
-                audio.SetMusic(false);
-                Assert.IsFalse(audio.IsMusicPlaying);
                 loop.Dispose();
             }
             finally

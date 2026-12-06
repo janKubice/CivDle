@@ -2816,6 +2816,7 @@
     "settings.resolution": "Resolution:",
     "settings.shadows": "Building shadows",
     "settings.sound": "Volume:",
+    "settings.music": "Music:",
     "settings.title": "Settings",
     "settings.uiScale": "Interface size",
     "settings.vsync": "VSync:",

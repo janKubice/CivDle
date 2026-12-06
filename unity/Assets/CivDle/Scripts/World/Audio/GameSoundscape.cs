@@ -44,7 +44,6 @@ namespace CivDle.World.Audio
             Carillon = new CarillonPlayer(audio, content.Carillon.NoteSeconds);
             Carillon.Resync(simulation); // načtená hra nemá uvítat melodií za dávnou slavnost
             audio.TuneCarillon(content.Carillon);
-            audio.SetMusic(true);
         }
 
         /// <summary>Výběr a prolínání kulis.</summary>
@@ -104,7 +103,6 @@ namespace CivDle.World.Audio
 
         public void Dispose()
         {
-            _audio.SetMusic(false);
             foreach (var voice in _ambienceVoices)
             {
                 voice?.Dispose();

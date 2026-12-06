@@ -284,6 +284,7 @@ namespace CivDle.App
             }
 
             _services.Ui?.Update();
+            _services.Music.Update(Time.unscaledDeltaTime);
         }
 
         private void OnDestroy()

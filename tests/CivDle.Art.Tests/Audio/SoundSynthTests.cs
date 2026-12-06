@@ -21,7 +21,6 @@ public sealed class SoundSynthTests
             ("thud", SoundSynth.Thud()),
             ("chime", SoundSynth.Chime()),
             ("bell", SoundSynth.Bell(523.25f, 0.45f)),
-            ("pad", SoundSynth.Pad()),
         })
         {
             Assert.True(data.Length > SoundSynth.SampleRate / 20, $"{name} je moc krátký");
@@ -31,16 +30,8 @@ public sealed class SoundSynthTests
     }
 
     [Fact]
-    public void LoopsHaveWholeSecondsAndTheMusicJoinsWithoutAClick()
+    public void CityLoopsHaveWholeSeconds()
     {
-        var pad = SoundSynth.Pad();
-        Assert.Equal(SoundSynth.SampleRate * SoundSynth.PadLoopSeconds, pad.Length);
-
-        // Celý počet period za smyčku: konec plynule navazuje na začátek —
-        // skok je jen o jeden krok vlny, ne o kus amplitudy.
-        float seam = Math.Abs(pad[0] - pad[^1]);
-        Assert.True(seam < 0.02f, $"šev hudby skočí o {seam}");
-
         foreach (SoundLoop loop in Enum.GetValues<SoundLoop>())
         {
             Assert.Equal(SoundSynth.SampleRate * SoundSynth.CityLoopSeconds, SoundSynth.CityLoop(loop).Length);
@@ -79,6 +70,31 @@ public sealed class SoundSynthTests
             Assert.Equal(data, SoundSynth.Ambience(def));
             Assert.All(data, sample => Assert.InRange(sample, -1f, 1f));
         }
+    }
+
+    [Fact]
+    public void AmbienceIsAQuietHumNotAHiss()
+    {
+        // Hráč slyšel „pořád nějaké šumění". Měřítko syčení: jak rychle se
+        // signál mění ze vzorku na vzorek proti jeho síle (výšky = rychlé změny).
+        // Dřívější vyhlazení (0,08) dávalo kolem 0,4; tiché hučení je pod 0,32.
+        var content = new ContentLoader().LoadFrom(Path.Combine(AppContext.BaseDirectory, "data"));
+        foreach (var def in content.Ambience)
+        {
+            var data = SoundSynth.Ambience(def);
+            double power = 0, change = 0;
+            for (int i = 1; i < data.Length; i++)
+            {
+                power += data[i] * (double)data[i];
+                double step = data[i] - data[i - 1];
+                change += step * step;
+            }
+
+            double hiss = Math.Sqrt(change / power);
+            Assert.True(hiss < 0.32, $"kulisa {def.Id} syčí ({hiss:0.00})");
+        }
+
+        Assert.True(SoundSynth.AmbienceGain <= 0.3f, "kulisa je pozadí, ne popředí");
     }
 
     [Fact]

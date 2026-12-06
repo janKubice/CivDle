@@ -48,6 +48,7 @@ namespace CivDle.UI.Screens
         private int _windowMode;
         private bool _vsync;
         private int _volume;
+        private int _music;
         private int _uiScale;
         private bool _reduceMotion;
         private bool _colorCues;
@@ -73,6 +74,7 @@ namespace CivDle.UI.Screens
             _windowMode = (int)settings.WindowMode;
             _vsync = settings.VSync;
             _volume = Math.Max(0, Math.Min(10, (int)Math.Round(settings.MasterVolume * 10f)));
+            _music = Math.Max(0, Math.Min(10, (int)Math.Round(settings.SafeMusicVolume * 10f)));
             _uiScale = NearestUiScale(settings.SafeUiScale);
             _reduceMotion = settings.ReduceMotion;
             _colorCues = settings.ColorCues;
@@ -103,6 +105,7 @@ namespace CivDle.UI.Screens
             Row(rows, "settings.windowMode", new CycleSelector(WindowModeKeys.Length, _windowMode, i => loc[WindowModeKeys[i]]), i => _windowMode = i);
             Row(rows, "settings.vsync", OnOff(_vsync), i => _vsync = i == 0);
             Row(rows, "settings.sound", new CycleSelector(11, _volume, i => i == 0 ? loc["common.off"] : $"{i * 10} %"), i => _volume = i);
+            Row(rows, "settings.music", new CycleSelector(11, _music, i => i == 0 ? loc["common.off"] : $"{i * 10} %"), i => _music = i);
 
             var detailHint = UiKit.Label(loc[DetailHintKey(_detail)], "civ-wrap");
             detailHint.AddToClassList("civ-hint");
@@ -159,6 +162,7 @@ namespace CivDle.UI.Screens
                 WindowMode = (WindowMode)_windowMode,
                 VSync = _vsync,
                 MasterVolume = _volume / 10f,
+                MusicVolume = _music / 10f,
                 UiScale = UiScales[_uiScale],
                 ReduceMotion = _reduceMotion,
                 ColorCues = _colorCues,

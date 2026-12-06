@@ -18,29 +18,33 @@ public static class SoundSynth
     /// <summary>Vzorkovací kmitočet všech zvuků.</summary>
     public const int SampleRate = 22050;
 
-    /// <summary>Délka hudební smyčky (frekvence jsou násobky 1/8 Hz → bezešvé).</summary>
-    public const int PadLoopSeconds = 8;
-
     /// <summary>Délka smyčky kulisy (vlnobití je násobek 0,125 Hz → bezešvé).</summary>
     public const int AmbienceLoopSeconds = 4;
 
     /// <summary>Délka smyčky zvuku budov (celé sekundy, aby konce navazovaly bez lupnutí).</summary>
     public const int CityLoopSeconds = 2;
 
-    /// <summary>Zesílení zvuků akcí a hudby na výstupu (jako převod do PCM v MonoGame).</summary>
+    /// <summary>Zesílení zvuků akcí na výstupu (jako převod do PCM v MonoGame).</summary>
     public const float EffectGain = 0.8f;
 
-    /// <summary>Zesílení kulis — šum má být pozadí, ne popředí.</summary>
-    public const float AmbienceGain = 0.6f;
+    /// <summary>
+    /// Zesílení kulis — šum má být pozadí, ne popředí. Hráči vadilo „pořád
+    /// nějaké šumění": kulisa je proto výrazně tišší než dřív (0,6) a o hudbu
+    /// se stará skutečná hudba (data/music.json), ne táhlý šum.
+    /// </summary>
+    public const float AmbienceGain = 0.25f;
+
+    /// <summary>
+    /// Vyhlazení šumu kulis (jednopólová dolní propust, ~140 Hz při 22 kHz):
+    /// vítr a příboj zní jako tiché hučení, ne jako syčení rádia.
+    /// </summary>
+    public const float AmbienceSmoothing = 0.04f;
 
     /// <summary>Zesílení zvuků budov.</summary>
     public const float CityGain = 0.7f;
 
     /// <summary>Hlasitosti zvuků akcí (MonoGame <c>GameSounds</c>).</summary>
     public const float ChopVolume = 0.35f, PlaceVolume = 0.5f, ChimeVolume = 0.4f, BellVolume = 0.35f;
-
-    /// <summary>Hlasitost hudební smyčky.</summary>
-    public const float MusicVolume = 0.55f;
 
     /// <summary>Rozptyl ladění zvuků akcí v oktávách (±): sto stejných seknutí zní jako stroj.</summary>
     public const float PitchSpread = 0.24f;
@@ -155,33 +159,6 @@ public static class SoundSynth
     }
 
     /// <summary>
-    /// Klidná hudební smyčka: tichý táhlý akord a-moll s pomalým vlnobitím.
-    /// Bezešvá — všechny tóny i vlnobití mají celý počet cyklů za smyčku.
-    /// </summary>
-    public static float[] Pad()
-    {
-        int samples = SampleRate * PadLoopSeconds;
-        var data = new float[samples];
-        float[] freqs = { 110f, 130.5f, 164.75f }; // A2, C3, E3 na mřížce 1/8 Hz
-        const float lfoHz = 0.125f;
-        for (int i = 0; i < samples; i++)
-        {
-            float t = (float)i / SampleRate;
-            float chord = 0f;
-            for (int n = 0; n < freqs.Length; n++)
-            {
-                chord += MathF.Sin(2f * MathF.PI * freqs[n] * t) + 0.35f * MathF.Sin(2f * MathF.PI * 2f * freqs[n] * t);
-            }
-
-            chord /= freqs.Length;
-            float swell = 0.72f + 0.28f * MathF.Sin(2f * MathF.PI * lfoHz * t);
-            data[i] = chord * swell * 0.20f;
-        }
-
-        return data;
-    }
-
-    /// <summary>
     /// Kulisa z dat: filtrovaný šum (vítr, déšť, příboj) plus táhlý tón pod
     /// pomalým vlnobitím; konec se prolne do začátku, protože šum sám bezešvý
     /// není. Syrový bílý šum zní jako porucha, ne jako příroda — proto dolní propust.
@@ -196,7 +173,7 @@ public static class SoundSynth
         {
             double time = i / (double)SampleRate;
             float white = (float)(random.NextDouble() * 2 - 1);
-            smoothed += (white - smoothed) * 0.08f;
+            smoothed += (white - smoothed) * AmbienceSmoothing;
             double value = smoothed * def.NoiseLevel;
             if (def.ToneHz > 0)
             {

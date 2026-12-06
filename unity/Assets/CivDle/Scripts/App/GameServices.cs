@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using CivDle.Art;
 using CivDle.Core.Content;
 using CivDle.Core.Platform;
@@ -43,6 +44,13 @@ namespace CivDle.App
             Platform = platform ?? CreateLocalPlatform(paths);
             Friends = friends ?? FriendRoster.Empty;
             Audio = new GameAudio();
+            Music = new MusicPlayer(
+                MusicCatalog.Load(paths.DataDirectory, galaxy.Catalog.Worlds.Select(world => world.Id)),
+                paths.DataDirectory)
+            {
+                Volume = Settings.Current.SafeMusicVolume,
+            };
+            Settings.Changed += settings => Music.Volume = settings.SafeMusicVolume;
             Flow = new GameFlow(this);
         }
 
@@ -64,6 +72,9 @@ namespace CivDle.App
 
         /// <summary>Zvuk hry (zvuky akcí, zvonohra, hudba, smyčky kulis) — jeden posluchač na celou hru.</summary>
         public GameAudio Audio { get; }
+
+        /// <summary>Hudba (skladby z data/music.json) - jiná v menu, v galaxii a na každém světě.</summary>
+        public MusicPlayer Music { get; }
 
         /// <summary>Kde leží data, mody a profil.</summary>
         public ContentPaths Paths { get; }
@@ -154,6 +165,7 @@ namespace CivDle.App
         public void Dispose()
         {
             Ui?.Dispose();
+            Music.Dispose();
             Audio.Dispose();
             Materials.Dispose();
             Atlas.Dispose();

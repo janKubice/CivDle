@@ -87,6 +87,20 @@ namespace CivDle.UI
         /// <summary>Je obrazovka typu <typeparamref name="T"/> nahoře?</summary>
         public bool IsTop<T>() where T : IUiScreen => Top is T;
 
+        /// <summary>Je obrazovka typu <typeparamref name="T"/> kdekoli v zásobníku (třeba pod dialogem)?</summary>
+        public bool Contains<T>() where T : IUiScreen
+        {
+            for (int i = 0; i < _screens.Count; i++)
+            {
+                if (_screens[i] is T)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Snímek: Escape a obnova vrchní obrazovky. Vrací, jestli nějaká obrazovka vstup vzala.</summary>
         public bool Update(float deltaTime)
         {
