@@ -229,9 +229,10 @@ zamítnutí, na které narazíš:
 [x] Dotazník obsahu vyplněný, hodnocení „všechny věkové kategorie“ zveřejněné
 [x] Podporované OS: Windows 64 bit ve Steamworks, depotu i obchodě; žádné
     redistributables (build nic z VC++/DirectX nepotřebuje) — 6. 12. 2026
-[ ] Trailer „CivDle Trailer“ (promo/video/civdle-trailer.mp4) nahrát přetažením,
-    kategorie „Ukázka ze hry“, pak zveřejnit stránku obchodu
-[ ] Hrát přes Steam aspoň 5 minut (splní i „soubory ve Steam Cloud“)
+[x] Trailer „CivDle Trailer“ (promo/video/civdle-trailer.mp4) nahraný, kategorie
+    „Ukázka ze hry“, stránka obchodu zveřejněná (revize 6, 6. 12. 2026)
+[x] Ikona aplikace a zástupce = emblém (tools/civdle_logo.py), zveřejněno 6. 12. 2026
+[x] Checklist buildu kompletní (5 minut přes Steam, soubory ve Steam Cloud)
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
 ```
 
