@@ -224,8 +224,14 @@ zamítnutí, na které narazíš:
 [~] Build na větvi default (plná 27173464 aktivní; demo 27173487 nahrané,
     aktivaci potvrzuje mobilní aplikace Steam — 5. 12. 2026) — ještě spustit
     z čisté Windows instalace
-[ ] Cena nastavená ve všech měnách
-[ ] Věkové hodnocení vyplněné
+[x] Cena 9,99 $ / 9,99 € (ostatní měny podle doporučení Valve) a sleva k vydání
+    −40 % na 7 dní (Steam víc než 40 % nedovolí) — 6. 12. 2026
+[x] Dotazník obsahu vyplněný, hodnocení „všechny věkové kategorie“ zveřejněné
+[x] Podporované OS: Windows 64 bit ve Steamworks, depotu i obchodě; žádné
+    redistributables (build nic z VC++/DirectX nepotřebuje) — 6. 12. 2026
+[ ] Trailer „CivDle Trailer“ (promo/video/civdle-trailer.mp4) nahrát přetažením,
+    kategorie „Ukázka ze hry“, pak zveřejnit stránku obchodu
+[ ] Hrát přes Steam aspoň 5 minut (splní i „soubory ve Steam Cloud“)
 [ ] Review odeslaná ≥ 2 týdny před plánovaným vydáním
 ```
 
