@@ -38,16 +38,15 @@ public static class Program
                 long firstSeed = (long)(Number(args, "--seed") ?? 101);
                 int seeds = (int)(Number(args, "--runs") ?? 2);
                 double maxHours = Number(args, "--max-hours") ?? 10;
-                var playthrough = new PlaythroughRun(content);
+                var playthrough = new PlaythroughRun(content) { GovernorResearches = args.Contains("--governor-research") };
                 int failures = 0;
                 for (int i = 0; i < seeds; i++)
                 {
-                    var result = playthrough.Run(firstSeed + i, ascensions, maxHours);
-                    foreach (var step in result.Steps)
-                    {
-                        Console.WriteLine($"seed {firstSeed + i}, Vzestup {step.Ascension}: {step.Minutes:0} min, {step.Population:0} obyvatel, "
-                            + $"{step.Buildings} budov, éra {step.EraIndex}, koupeno {step.Purchases} vylepšení, zbývá {step.PointsLeft} bodů, nové měřítko {step.Scale}");
-                    }
+                    long runSeed = firstSeed + i;
+                    var result = playthrough.Run(runSeed, ascensions, maxHours,
+                        step => Console.WriteLine($"seed {runSeed}, Vzestup {step.Ascension}: {step.Minutes:0} min, {step.Population:0} obyvatel, "
+                            + $"{step.Buildings} budov, éra {step.EraIndex}, koupeno {step.Purchases} vylepšení, zbývá {step.PointsLeft} bodů, nové měřítko {step.Scale}"),
+                        Console.WriteLine);
 
                     if (result.Stuck is not null)
                     {
@@ -148,7 +147,7 @@ public static class Program
               --csv SOUBOR  zapsat všechny odečty do CSV
               --data CESTA  složka s herními daty (výchozí data/ vedle binárky)
               --challenges [ID]  projede výzvy s náhradním hráčem (všechny, nebo jednu)
-              --playthrough [N]  průchod přes N Vzestupů s náhradním hráčem (výchozí 4; --seed, --runs, --max-hours)
+              --playthrough [N]  průchod přes N Vzestupů s náhradním hráčem (výchozí 4; --seed, --runs, --max-hours, --governor-research)
 
             Smysl: balanc se dá MĚŘIT a porovnat před změnou a po ní, místo aby se
             odhadoval. Simulace je deterministická — stejný seed dá stejný výsledek.
