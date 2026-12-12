@@ -348,6 +348,93 @@ public sealed class PixelCanvas
         }
     }
 
+    /// <summary>
+    /// Objem pro drobné kresby (zvěř): horní hrana siluety o stupeň světlejší,
+    /// spodní a pravá tmavší — světlo zleva shora jako u budov.
+    ///
+    /// <para>Proč: zvířata se kreslí plnými barvami srsti a na pár pixelech
+    /// z nich byly ploché obdélníky („nálepky"). Plný obrys by malé tělo
+    /// skoro celé ztmavil, tohle dá tvar a nesebere barvu.</para>
+    /// </summary>
+    public void ShadeVolume()
+    {
+        var source = (Rgba[])_pixels.Clone();
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int i = y * Width + x;
+                if (source[i].A < Solid)
+                {
+                    continue;
+                }
+
+                bool topOpen = y == 0 || source[i - Width].A < Solid;
+                bool bottomOpen = y == Height - 1 || source[i + Width].A < Solid;
+                bool rightOpen = x == Width - 1 || source[i + 1].A < Solid;
+                float factor = topOpen ? 1.22f : bottomOpen ? 0.68f : rightOpen ? 0.84f : 1f;
+                if (factor == 1f)
+                {
+                    continue;
+                }
+
+                var c = source[i];
+                _pixels[i] = new Rgba(
+                    Math.Min(255, (int)(c.R * factor + (factor > 1f ? 8 : 0))),
+                    Math.Min(255, (int)(c.G * factor + (factor > 1f ? 8 : 0))),
+                    Math.Min(255, (int)(c.B * factor + (factor > 1f ? 8 : 0))),
+                    c.A);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Dokončení ikony rozhraní: tmavý obrys kolem siluety (vně kresby, ne přes
+    /// ni) a jemný stín o pixel dolů a doprava. Ploché ikony bez obrysu se na
+    /// tmavém i světlém panelu rozpíjely; obrys dá tvar čitelný na čemkoli
+    /// a stín je „zvedne" nad tlačítko.
+    /// </summary>
+    /// <param name="ink">Barva obrysu (tmavá modrošedá - ladí s panely).</param>
+    public void FinishIcon(Rgba ink)
+    {
+        var source = (Rgba[])_pixels.Clone();
+        var shadow = new Rgba((int)ink.R, ink.G, ink.B, 110);
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                if (source[y * Width + x].A >= Solid)
+                {
+                    continue;
+                }
+
+                bool rim = false, below = false;
+                for (int dy = -1; dy <= 1 && !rim; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if ((dx != 0 || dy != 0) && !IsEmpty(source, x + dx, y + dy))
+                        {
+                            rim = true;
+                            break;
+                        }
+                    }
+                }
+
+                // Stín: pixel, nad kterým (o jeden vlevo a nahoru, za obrysem) leží kresba.
+                below = !IsEmpty(source, x - 2, y - 2) || !IsEmpty(source, x - 1, y - 2) || !IsEmpty(source, x - 2, y - 1);
+                if (rim)
+                {
+                    _pixels[y * Width + x] = ink;
+                }
+                else if (below)
+                {
+                    _pixels[y * Width + x] = shadow;
+                }
+            }
+        }
+    }
+
     /// <summary>Od jaké krytí se pixel počítá za tělo kresby, ne za stín či závoj.</summary>
     private const byte Solid = 200;
 

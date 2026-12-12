@@ -829,19 +829,23 @@ public static class FaunaSprites
         int w = c.Width;
         int h = c.Height;
 
-        Shadow(c, w * 0.5f, h - 1, w * 0.38f);
+        Shadow(c, w * 0.5f, h - 1, w * 0.4f);
 
-        c.FillRect(1, h - 3, w - 2, 2, p.Coat);   // trup u země
-        c.FillRect(2, h - 4, w - 4, 1, p.Coat);
-        c.FillRect(1, h - 2, w - 2, 1, p.Shade);
-        c.FillRect(0, h - 3, 2, 2, p.Shade);      // skrčené zadní stehno
+        // Přikrčené tělo jako kopeček, zadní stehno vystouplé, přední nožka
+        // a dvě oči na temeni. Dřív zelený váleček bez tvaru.
+        c.PaintRect(1, h - 3, w - 2, 2, p.Coat);
+        c.PaintRect(2, h - 4, w - 4, 1, p.Coat);
+        c.PaintRect(3, h - 4, w - 6, 1, p.Light);    // hřbet na světle
+        c.PaintRect(1, h - 2, w - 2, 1, p.Shade);    // břicho ve stínu
+        c.PaintRect(0, h - 3, 2, 2, p.Shade);        // zadní stehno
+        c.Paint(0, h - 1, p.Shade);                  // zadní chodidlo
+        c.Paint(w - 2, h - 1, p.Shade);              // přední nožka
 
-        // Oči na temeni. Žába se pozná podle nich dřív než podle těla — bez
-        // nich je to zelený váleček.
-        c.Blend(w - 3, h - 5, p.Light);
-        c.Blend(w - 2, h - 5, p.Light);
-        c.Blend(w - 3, h - 5, Ink);
-        c.Blend(w - 1, h - 4, p.Shade);           // tlama
+        c.Paint(w - 4, h - 5, p.Light);              // oči na temeni
+        c.Paint(w - 2, h - 5, p.Light);
+        c.Paint(w - 2, h - 5, Ink);
+        c.Paint(w - 4, h - 5, Mix(p.Light, Ink, 0.5f));
+        c.Paint(w - 1, h - 3, p.Shade);              // tlama
     }
 
     private static void Monkey(PixelCanvas c, Pelt p)
@@ -1057,17 +1061,24 @@ public static class FaunaSprites
         // sasanky byl hřib. Zvon je proto sytější, než jaká je barva v datech.
         var bell = Mix(p.Coat, new Rgba(145, 96, 184), 0.55f);
 
+        // Zaoblený zvon (užší nahoře) s leskem vlevo nahoře.
+        c.PaintRect(2, 0, w - 4, 1, new Rgba(bell.R, bell.G, bell.B, (byte)215));
         c.PaintRect(1, 1, w - 2, 2, new Rgba(bell.R, bell.G, bell.B, (byte)225));
-        c.PaintRect(2, 0, w - 4, 1, Mix(bell, Rgba.White, 0.45f));
-        c.PaintRect(0, 2, w, 1, new Rgba(bell.R, bell.G, bell.B, (byte)205));
-        c.PaintRect(1, 3, w - 2, 1, new Rgba(bell.R, bell.G, bell.B, (byte)165));
+        c.PaintRect(0, 3, w, 1, new Rgba(bell.R, bell.G, bell.B, (byte)190));
+        c.Paint(2, 1, Mix(bell, Rgba.White, 0.55f));
+        c.Paint(3, 1, Mix(bell, Rgba.White, 0.35f));
 
-        // Chapadla: tenká, různě dlouhá a průsvitná. Tři tlusté sloupky
-        // vypadaly jako nohy stolu.
-        var tentacle = new Rgba(bell.R, bell.G, bell.B, (byte)140);
+        // Chapadla: tenká, vlnitá (střídavě o pixel vedle) a průsvitná —
+        // rovné sloupky vypadaly jako nohy stolu.
+        var tentacle = new Rgba(bell.R, bell.G, bell.B, (byte)130);
         for (int x = 1; x < w - 1; x += 2)
         {
-            c.PaintRect(x, 4, 1, 2 + (x % 3) + (h - 7), tentacle);
+            int length = 2 + (x % 3) + (h - 7);
+            for (int i = 0; i < length; i++)
+            {
+                int wave = ((i + x) / 2) % 2;
+                c.Paint(Math.Min(w - 1, x + wave), 4 + i, tentacle);
+            }
         }
     }
 

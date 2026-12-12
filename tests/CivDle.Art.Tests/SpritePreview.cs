@@ -124,6 +124,11 @@ public sealed class SpritePreview
                             {
                                 int px = left + x * scale + sx;
                                 int py = top + y * scale + sy;
+                                if (px < ox || py < oy || px >= ox + cell || py >= oy + cell)
+                                {
+                                    continue; // větší než buňka (logo): oříznout, ne spadnout
+                                }
+
                                 int at = py * width + px;
                                 pixels[at] = Over(pixels[at], c);
                             }

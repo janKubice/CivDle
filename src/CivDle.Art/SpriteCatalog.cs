@@ -154,6 +154,16 @@ public sealed class SpriteCatalog
         Add("ui.trophy", IconSize, UiTrophy);
         Add("ui.chronicle", IconSize, UiChronicle);
         Add("ui.vote", IconSize, UiVote);
+        Add("ui.leaderboard", IconSize, UiLeaderboard);
+        Add("ui.online", IconSize, UiOnline);
+        Add("ui.population", IconSize, UiPopulation);
+        Add("ui.mood.happy", IconSize, c => UiFace(c, mouth: 1));
+        Add("ui.mood.neutral", IconSize, c => UiFace(c, mouth: 0));
+        Add("ui.mood.sad", IconSize, c => UiFace(c, mouth: -1));
+        Add("ui.season.spring", IconSize, UiSpring);
+        Add("ui.season.summer", IconSize, UiSummer);
+        Add("ui.season.autumn", IconSize, UiAutumn);
+        Add("ui.season.winter", IconSize, UiWinter);
         Add("ui.play", IconSize, UiPlay);
         Add("ui.pause", IconSize, UiPause);
         Add("ui.fast", IconSize, UiFast);
@@ -708,11 +718,25 @@ public sealed class SpriteCatalog
     {
         // Budovy, místa, dekorace, uzly a ikony se stínují automaticky
         // (PixelCanvas.AutoShade); drobní agenti a zvěř mají vlastní rampy.
+        bool uiIcon = id.StartsWith("ui.", StringComparison.Ordinal) && id != "ui.logo";
         var canvas = new PixelCanvas(width, height)
         {
-            AutoShade = ShadedPrefixes.Any(prefix => id.StartsWith(prefix, StringComparison.Ordinal)),
+            AutoShade = uiIcon || ShadedPrefixes.Any(prefix => id.StartsWith(prefix, StringComparison.Ordinal)),
         };
         draw(canvas);
+
+        // Ikony rozhraní dostanou obrys a stín (dřív ploché výplně bez hrany,
+        // které na tlačítku působily jako nedokreslené).
+        if (uiIcon)
+        {
+            canvas.FinishIcon(UiOutline);
+        }
+
+        // Zvěř: světlá horní a tmavší spodní hrana — tělo místo ploché nálepky.
+        if (id.StartsWith("fauna.", StringComparison.Ordinal) && Math.Max(width, height) >= 7)
+        {
+            canvas.ShadeVolume();
+        }
 
         // Obrys se zapeče do obrázku, ne kreslí za běhu: obtáhnout siluetu
         // čtyřmi kresbami navíc by v husté zástavbě bylo cítit, takhle to
@@ -1982,6 +2006,150 @@ public sealed class SpriteCatalog
         c.FillTriangle(11f, 4f, 21f, 12f, 11f, 20f, new Rgba(150, 220, 190));
     }
 
+    /// <summary>Obrys ikon rozhraní: tmavá modrošedá jako panely, ne černá.</summary>
+    private static readonly Rgba UiOutline = new(14, 18, 28);
+
+    /// <summary>Žebříček: stupně vítězů (zlato uprostřed) - dřív stejný sloupcový graf jako statistiky.</summary>
+    private static void UiLeaderboard(PixelCanvas c)
+    {
+        c.FillRect(8, 9, 8, 13, new Rgba(246, 206, 110)); // 1.
+        c.FillRect(2, 13, 6, 9, new Rgba(196, 204, 216)); // 2.
+        c.FillRect(16, 16, 6, 6, new Rgba(214, 150, 96)); // 3.
+        c.FillTriangle(12f, 2f, 14.6f, 7f, 9.4f, 7f, new Rgba(255, 232, 150)); // hvězda nad vítězem
+        c.FillTriangle(9.4f, 4.6f, 14.6f, 4.6f, 12f, 8.2f, new Rgba(255, 232, 150));
+        c.FillRect(11, 12, 2, 6, new Rgba(150, 112, 50)); // „1"
+    }
+
+    /// <summary>Online služby: zeměkoule s poledníky.</summary>
+    private static void UiOnline(PixelCanvas c)
+    {
+        c.FillCircle(12f, 12f, 9.5f, new Rgba(96, 156, 214));
+        var land = new Rgba(120, 190, 120);
+        c.FillCircle(9f, 9f, 3.6f, land);
+        c.FillCircle(15f, 15.5f, 3.2f, land);
+        c.FillCircle(16f, 7.5f, 1.8f, land);
+        var line = new Rgba(200, 226, 250, 150);
+        for (int y = 3; y <= 21; y++)
+        {
+            c.Blend(12, y, line);
+        }
+
+        for (int x = 3; x <= 21; x++)
+        {
+            c.Blend(x, 12, line);
+        }
+    }
+
+    /// <summary>Obyvatelé: dvě postavy, zadní tlumenější.</summary>
+    private static void UiPopulation(PixelCanvas c)
+    {
+        c.FillCircle(15.5f, 6.5f, 3.2f, new Rgba(214, 186, 150));
+        c.FillCircle(15.5f, 15f, 5.2f, new Rgba(120, 150, 200));
+        c.FillRect(10, 15, 11, 7, new Rgba(120, 150, 200));
+        c.FillCircle(8.5f, 9f, 3.6f, new Rgba(236, 206, 166));
+        c.FillCircle(8.5f, 18f, 5.6f, new Rgba(226, 176, 96));
+        c.FillRect(3, 18, 11, 5, new Rgba(226, 176, 96));
+    }
+
+    /// <summary>Tvář nálady: úsměv (1), rovná pusa (0), mračení (−1).</summary>
+    private static void UiFace(PixelCanvas c, int mouth)
+    {
+        var skin = mouth > 0 ? new Rgba(250, 214, 92) : mouth == 0 ? new Rgba(240, 200, 110) : new Rgba(236, 150, 104);
+        var ink = new Rgba(70, 46, 30);
+        c.FillCircle(12f, 12f, 9.6f, skin);
+        c.PaintRect(8, 8, 2, 3, ink);
+        c.PaintRect(14, 8, 2, 3, ink);
+        if (mouth > 0)
+        {
+            int[] ys = { 14, 15, 16, 16, 17, 17, 16, 16, 15, 14 };
+            for (int i = 0; i < ys.Length; i++)
+            {
+                c.Paint(7 + i, ys[i], ink);
+            }
+
+            c.Blend(5, 13, new Rgba(240, 120, 100, 120)); // tváře
+            c.Blend(18, 13, new Rgba(240, 120, 100, 120));
+        }
+        else if (mouth == 0)
+        {
+            c.PaintRect(8, 15, 8, 2, ink);
+        }
+        else
+        {
+            int[] ys = { 17, 16, 15, 15, 14, 14, 15, 15, 16, 17 };
+            for (int i = 0; i < ys.Length; i++)
+            {
+                c.Paint(7 + i, ys[i], ink);
+            }
+        }
+    }
+
+    /// <summary>Jaro: rozkvetlý květ na stonku.</summary>
+    private static void UiSpring(PixelCanvas c)
+    {
+        c.FillRect(11, 12, 2, 10, new Rgba(96, 168, 86));
+        c.FillTriangle(12f, 18f, 19f, 14f, 17f, 19f, new Rgba(120, 190, 96));
+        var petal = new Rgba(244, 164, 196);
+        for (int i = 0; i < 5; i++)
+        {
+            double a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+            c.FillCircle(12f + (float)Math.Cos(a) * 4.2f, 8f + (float)Math.Sin(a) * 4.2f, 3.1f, petal);
+        }
+
+        c.FillCircle(12f, 8f, 2.2f, new Rgba(252, 220, 110));
+    }
+
+    /// <summary>Léto: slunce s paprsky.</summary>
+    private static void UiSummer(PixelCanvas c)
+    {
+        var ray = new Rgba(252, 196, 80);
+        for (int i = 0; i < 8; i++)
+        {
+            double a = i * Math.PI / 4;
+            float x = 12f + (float)Math.Cos(a) * 8.6f, y = 12f + (float)Math.Sin(a) * 8.6f;
+            c.FillCircle(x, y, 1.5f, ray);
+        }
+
+        c.FillCircle(12f, 12f, 5.8f, new Rgba(255, 214, 96));
+    }
+
+    /// <summary>Podzim: javorový list v oranžové.</summary>
+    private static void UiAutumn(PixelCanvas c)
+    {
+        var leaf = new Rgba(226, 120, 56);
+        c.FillTriangle(12f, 2f, 17f, 11f, 7f, 11f, leaf);
+        c.FillTriangle(2f, 8f, 12f, 11f, 8f, 17f, leaf);
+        c.FillTriangle(22f, 8f, 16f, 17f, 12f, 11f, leaf);
+        c.FillTriangle(7f, 11f, 17f, 11f, 12f, 19f, new Rgba(214, 96, 48));
+        c.FillRect(11, 17, 2, 5, new Rgba(140, 86, 48));
+        c.Paint(12, 6, new Rgba(252, 176, 96));
+        c.Paint(12, 9, new Rgba(252, 176, 96));
+    }
+
+    /// <summary>Zima: sněhová vločka.</summary>
+    private static void UiWinter(PixelCanvas c)
+    {
+        var ice = new Rgba(214, 234, 255);
+        c.PaintRect(11, 3, 2, 18, ice);
+        c.PaintRect(3, 11, 18, 2, ice);
+        for (int i = -7; i <= 7; i++)
+        {
+            c.Paint(12 + i, 12 + i, ice);
+            c.Paint(11 + i, 12 + i, ice);
+            c.Paint(12 + i, 12 - i, ice);
+            c.Paint(11 + i, 12 - i, ice);
+        }
+
+        // Větvičky na koncích ramen.
+        foreach (var (x, y) in new[] { (12, 5), (12, 19), (5, 12), (19, 12) })
+        {
+            c.Paint(x - 2, y - (y == 12 ? 2 : 0), ice);
+            c.Paint(x + 1, y + (y == 12 ? 2 : 0), ice);
+        }
+
+        c.FillCircle(12f, 12f, 2.2f, new Rgba(236, 246, 255));
+    }
+
     // ----- výrazná místa na mapě (32×32) -----
 
     /// <summary>Vrak lodi: nakloněný trup, zlomený stěžeň, cáry plachty.</summary>
@@ -2005,27 +2173,133 @@ public sealed class SpriteCatalog
     /// <summary>Ruiny: zbytky sloupů a padlý překlad.</summary>
     private static void Ruins(PixelCanvas c)
     {
-        var stone = new Rgba(178, 168, 146);
-        var shade = new Rgba(146, 136, 116);
+        // Rozbitá dlažba chrámu, jeden celý sloup s hlavicí, ulomený sloup,
+        // padlý sloup v článcích, suť a břečťan.
+        var slab = new Rgba(176, 168, 146);
+        var gap = new Rgba(132, 124, 104);
+        LandEllipse(c, 16f, 25f, 14.5f, 6f, new Rgba(128, 120, 96));
+        for (int y = 21; y < 30; y += 3)
+        {
+            for (int x = 3; x < 29; x += 5)
+            {
+                if ((x * 7 + y * 3) % 11 == 2)
+                {
+                    continue; // chybějící deska
+                }
 
-        c.FillRect(7, 12, 4, 17, stone);   // stojící sloup
-        c.FillRect(7, 10, 6, 2, shade);    // hlavice
-        c.FillRect(15, 17, 4, 12, stone);  // ulomený sloup
-        c.FillRect(23, 21, 4, 8, shade);   // pahýl
-        c.FillRect(6, 28, 22, 2, shade);   // základ
-        c.FillRect(19, 14, 9, 2, stone);   // padlý překlad
+                c.FillRect(x + (y % 2) * 2, y, 4, 2, slab);
+            }
+        }
+
+        var column = new Rgba(206, 198, 176);
+        var flute = new Rgba(170, 162, 140);
+        c.FillRect(5, 4, 8, 2, column);          // hlavice
+        c.FillRect(6, 6, 6, 1, flute);
+        c.FillRect(6, 7, 6, 17, column);         // dřík
+        c.FillRect(8, 8, 1, 15, flute);
+        c.FillRect(10, 8, 1, 15, flute);
+        c.FillRect(5, 24, 8, 2, gap);            // patka
+        c.Paint(6, 10, new Rgba(86, 128, 64));   // břečťan
+        c.Paint(7, 12, new Rgba(86, 128, 64));
+        c.Paint(6, 13, new Rgba(70, 112, 56));
+        c.Paint(7, 15, new Rgba(86, 128, 64));
+
+        c.FillRect(20, 13, 6, 11, column);       // ulomený sloup
+        c.FillRect(22, 14, 1, 9, flute);
+        c.Paint(20, 13, Rgba.Transparent);
+        c.Paint(21, 13, Rgba.Transparent);
+        c.Paint(25, 13, Rgba.Transparent);
+        c.FillRect(19, 24, 8, 2, gap);
+
+        for (int i = 0; i < 3; i++)              // padlý sloup v článcích
+        {
+            c.FillRect(12 + i * 5, 26, 4, 4, column);
+        }
+
+        c.FillCircle(27f, 28f, 1.5f, flute);     // suť
+        c.FillCircle(4f, 28f, 1.2f, flute);
     }
 
     /// <summary>Kamenný kruh: menhiry v půlkruhu.</summary>
     private static void StoneCircle(PixelCanvas c)
     {
-        var stone = new Rgba(150, 148, 142);
-        var shade = new Rgba(120, 118, 112);
-        c.FillRect(5, 16, 4, 12, stone);
-        c.FillRect(12, 13, 4, 15, shade);
-        c.FillRect(19, 13, 4, 15, stone);
-        c.FillRect(26, 16, 4, 12, shade);
-        c.FillRect(4, 28, 26, 2, new Rgba(104, 102, 96));
+        // Ušlapaný kruh v trávě, za ním trilit (dva kameny s překladem),
+        // po stranách menhiry a vpředu dva vyšší; uprostřed plochý oltář.
+        LandEllipse(c, 16f, 23f, 14.5f, 7.5f, new Rgba(92, 116, 62));
+        LandEllipse(c, 16f, 23f, 11.5f, 5.2f, new Rgba(140, 124, 92));
+        LandEllipse(c, 16f, 23f, 8.5f, 3.4f, new Rgba(104, 128, 68));
+
+        var stone = new Rgba(158, 156, 148);
+        var dark = new Rgba(122, 120, 114);
+        Menhir(c, 12, 19, 3, 8, stone);
+        Menhir(c, 18, 19, 3, 8, stone);
+        c.FillRect(11, 10, 11, 2, dark);         // překlad trilitu
+        Menhir(c, 6, 21, 3, 7, dark);
+        Menhir(c, 24, 21, 3, 7, dark);
+        c.FillRect(13, 22, 7, 2, new Rgba(136, 132, 124)); // oltář
+        Menhir(c, 3, 26, 3, 8, stone);
+        Menhir(c, 27, 26, 3, 8, stone);
+        Menhir(c, 9, 29, 4, 10, stone);
+        Menhir(c, 20, 29, 4, 10, stone);
+    }
+
+    /// <summary>Menhir: kámen se zaobleným vrškem a mechem nahoře.</summary>
+    private static void Menhir(PixelCanvas c, int x, int baseY, int w, int h, Rgba stone)
+    {
+        c.FillRect(x, baseY - h, w, h, stone);
+        c.Paint(x, baseY - h, Rgba.Transparent);
+        c.Paint(x + w - 1, baseY - h, Rgba.Transparent);
+        c.Paint(x + 1, baseY - h, new Rgba(104, 136, 70)); // mech
+        if (w > 3)
+        {
+            c.Paint(x + 1, baseY - h + 1, new Rgba(92, 122, 62));
+        }
+    }
+
+    /// <summary>Plochá elipsa (zem pod místem) — bez stínování, leží na zemi.</summary>
+    private static void LandEllipse(PixelCanvas c, float cx, float cy, float rx, float ry, Rgba color)
+    {
+        for (int y = 0; y < c.Height; y++)
+        {
+            for (int x = 0; x < c.Width; x++)
+            {
+                float dx = (x + 0.5f - cx) / rx;
+                float dy = (y + 0.5f - cy) / ry;
+                if (dx * dx + dy * dy <= 1f)
+                {
+                    c.Blend(x, y, color);
+                }
+            }
+        }
+    }
+
+    /// <summary>Čára po pixelech (Bresenham), barva přes <see cref="PixelCanvas.Blend"/>.</summary>
+    private static void PixelLine(PixelCanvas c, int x0, int y0, int x1, int y1, Rgba color)
+    {
+        int dx = Math.Abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        int dy = -Math.Abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        int err = dx + dy;
+        while (true)
+        {
+            c.Blend(x0, y0, color);
+            if (x0 == x1 && y0 == y1)
+            {
+                break;
+            }
+
+            int e2 = 2 * err;
+            if (e2 >= dy)
+            {
+                err += dy;
+                x0 += sx;
+            }
+
+            if (e2 <= dx)
+            {
+                err += dx;
+                y0 += sy;
+            }
+        }
     }
 
     /// <summary>Kosti: žebra a kel trčící ze země.</summary>
@@ -2075,13 +2349,45 @@ public sealed class SpriteCatalog
     /// <summary>Oáza: tůň a dvě palmy.</summary>
     private static void Oasis(PixelCanvas c)
     {
-        c.FillCircle(16f, 23f, 9f, new Rgba(58, 140, 170));
-        c.FillCircle(16f, 23f, 6f, new Rgba(84, 176, 200));
+        // Písečný lem, zelený prstenec, tyrkysová tůň s odleskem a dvě palmy.
+        LandEllipse(c, 16f, 22f, 14.5f, 8.5f, new Rgba(214, 190, 138));
+        LandEllipse(c, 16f, 22f, 12f, 6.8f, new Rgba(104, 148, 70));
+        LandEllipse(c, 16f, 23f, 9f, 4.6f, new Rgba(52, 132, 164));
+        LandEllipse(c, 15.5f, 22.5f, 7f, 3.2f, new Rgba(80, 178, 200));
+        c.Paint(12, 21, new Rgba(196, 238, 246));
+        c.Paint(13, 21, new Rgba(196, 238, 246));
+        c.Paint(18, 24, new Rgba(160, 222, 236));
+        Palm(c, 7, 22, 9, 7);
+        Palm(c, 26, 21, 23, 9);
+        c.FillCircle(21f, 18f, 2f, new Rgba(76, 128, 58));   // keř
+        c.FillCircle(10f, 26f, 1.8f, new Rgba(70, 120, 54));
+    }
 
-        c.FillRect(8, 8, 2, 12, new Rgba(104, 76, 50));
-        c.FillCircle(9f, 8f, 4f, new Rgba(56, 128, 60));
-        c.FillRect(23, 10, 2, 10, new Rgba(104, 76, 50));
-        c.FillCircle(24f, 10f, 3.5f, new Rgba(46, 112, 52));
+    /// <summary>Palma: prohnutý kmen s prstenci a vějíř listů.</summary>
+    private static void Palm(PixelCanvas c, int baseX, int baseY, int topX, int topY)
+    {
+        var trunk = new Rgba(136, 100, 64);
+        var ring = new Rgba(108, 78, 50);
+        int steps = baseY - topY;
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = i / (float)steps;
+            int x = (int)MathF.Round(baseX + (topX - baseX) * t * t);
+            int y = baseY - i;
+            c.Paint(x, y, i % 3 == 0 ? ring : trunk);
+            c.Paint(x + 1, y, ring);
+        }
+
+        var leaf = new Rgba(62, 140, 66);
+        var leafDark = new Rgba(44, 108, 52);
+        PixelLine(c, topX, topY, topX - 6, topY + 3, leaf);
+        PixelLine(c, topX, topY, topX + 7, topY + 3, leaf);
+        PixelLine(c, topX, topY, topX - 4, topY - 3, leafDark);
+        PixelLine(c, topX, topY, topX + 5, topY - 3, leafDark);
+        PixelLine(c, topX, topY + 1, topX - 5, topY + 5, leafDark);
+        PixelLine(c, topX + 1, topY + 1, topX + 6, topY + 5, leafDark);
+        c.Paint(topX, topY - 1, leaf);
+        c.Paint(topX + 1, topY + 1, new Rgba(120, 84, 48)); // kokosy
     }
 
     /// <summary>Prastarý strom: mohutný kmen a široká koruna.</summary>
@@ -2124,13 +2430,40 @@ public sealed class SpriteCatalog
     /// <summary>Hejno ryb.</summary>
     private static void Shoal(PixelCanvas c)
     {
-        for (int i = 0; i < 5; i++)
+        // Hejno pod hladinou: tmavé siluety ryb, kruhy na vodě a odlesky.
+        var ripple = new Rgba(208, 238, 246, 170);
+        for (int i = 0; i < 3; i++)
         {
-            float x = 6f + (i % 3) * 9f;
-            float y = 10f + (i / 3) * 10f + (i % 2) * 4f;
-            c.FillCircle(x, y, 3f, new Rgba(120, 190, 210));
-            c.FillTriangle(x - 3f, y, x - 6f, y - 2.5f, x - 6f, y + 2.5f, new Rgba(96, 165, 190));
+            float r = 5f + i * 4f;
+            for (int a = 0; a < 40; a++)
+            {
+                if (a % 3 == 0)
+                {
+                    continue;
+                }
+
+                float angle = a / 40f * MathF.PI * 2f;
+                c.Blend((int)(16f + MathF.Cos(angle) * r), (int)(18f + MathF.Sin(angle) * r * 0.5f), ripple);
+            }
         }
+
+        int[] fish = { 9, 14, 1, 20, 12, -1, 14, 21, 1, 22, 20, -1, 15, 26, 1 };
+        var body = new Rgba(36, 70, 98, 210);
+        for (int i = 0; i + 2 < fish.Length; i += 3)
+        {
+            int x = fish[i], y = fish[i + 1], dir = fish[i + 2];
+            c.Blend(x, y, body);
+            c.Blend(x + 1, y, body);
+            c.Blend(x - 1, y, body);
+            c.Blend(x + 2 * dir, y, body);
+            c.Blend(x, y - 1, body);
+            c.Blend(x - 2 * dir, y - 1, body); // ocas
+            c.Blend(x - 2 * dir, y + 1, body);
+        }
+
+        c.Paint(7, 10, new Rgba(255, 255, 255));
+        c.Paint(24, 15, new Rgba(255, 255, 255));
+        c.Paint(18, 9, new Rgba(230, 248, 255));
     }
 
     /// <summary>Rudná žíla: kámen s lesklými zrny.</summary>
@@ -2146,11 +2479,29 @@ public sealed class SpriteCatalog
     /// <summary>Sráz / mesa: stupňovitá skála.</summary>
     private static void Cliff(PixelCanvas c)
     {
-        c.FillRect(4, 18, 24, 13, new Rgba(146, 106, 76));
-        c.FillRect(7, 12, 18, 6, new Rgba(168, 124, 88));
-        c.FillRect(11, 7, 10, 5, new Rgba(186, 140, 100));
-        c.FillRect(4, 18, 24, 2, new Rgba(120, 86, 62)); // vrstva
-        c.FillRect(7, 12, 18, 2, new Rgba(140, 102, 72));
+        // Stolová hora: lichoběžník s vrstvami pískovce, světlá plochá
+        // temena, stinná pravá strana a svislé pukliny.
+        Rgba[] strata = { new(190, 128, 88), new(170, 108, 74), new(202, 142, 98), new(158, 98, 68) };
+        for (int y = 9; y < 31; y++)
+        {
+            float t = (y - 9) / 21f;
+            int left = (int)MathF.Round(8f - 6f * t);
+            int right = (int)MathF.Round(24f + 6f * t);
+            var band = strata[(y / 3) % strata.Length];
+            for (int x = left; x <= right; x++)
+            {
+                var color = x > right - (right - left) / 3 ? Rgba.Lerp(band, new Rgba(96, 60, 44), 0.35f) : band;
+                c.Paint(x, y, color);
+            }
+        }
+
+        c.FillRect(8, 8, 17, 2, new Rgba(220, 166, 116));   // temeno
+        c.Paint(8, 8, Rgba.Transparent);
+        c.Paint(24, 8, Rgba.Transparent);
+        PixelLine(c, 13, 12, 12, 24, new Rgba(126, 80, 56));  // pukliny
+        PixelLine(c, 19, 14, 20, 28, new Rgba(126, 80, 56));
+        c.FillCircle(5f, 29f, 1.6f, new Rgba(150, 100, 70));  // sutě pod srázem
+        c.FillCircle(28f, 29f, 1.3f, new Rgba(140, 92, 64));
     }
 
     /// <summary>Sopka: kužel, kráter a dým.</summary>
@@ -2166,19 +2517,52 @@ public sealed class SpriteCatalog
     /// <summary>Lávové jezero.</summary>
     private static void Lava(PixelCanvas c)
     {
-        c.FillCircle(16f, 18f, 12f, new Rgba(72, 44, 40));
-        c.FillCircle(16f, 18f, 9f, new Rgba(198, 74, 36));
-        c.FillCircle(13f, 16f, 4f, new Rgba(240, 150, 60));
-        c.FillCircle(20f, 21f, 3f, new Rgba(250, 196, 90));
+        // Černá ztuhlá kůra, oranžová láva, žluté pukliny a plovoucí kry.
+        LandEllipse(c, 16f, 21f, 14.5f, 8.5f, new Rgba(52, 42, 40));
+        LandEllipse(c, 16f, 21f, 11.5f, 6.4f, new Rgba(212, 78, 34));
+        LandEllipse(c, 15f, 20.5f, 8f, 4f, new Rgba(240, 128, 44));
+        var glow = new Rgba(255, 214, 96);
+        PixelLine(c, 9, 20, 14, 22, glow);
+        PixelLine(c, 14, 22, 20, 19, glow);
+        PixelLine(c, 17, 24, 22, 23, glow);
+        LandEllipse(c, 11f, 23f, 2f, 1f, new Rgba(66, 50, 46));
+        LandEllipse(c, 21f, 18f, 2.4f, 1.2f, new Rgba(66, 50, 46));
+        c.Blend(15, 15, new Rgba(120, 110, 104, 150)); // dým
+        c.Blend(16, 14, new Rgba(120, 110, 104, 110));
+        c.Blend(15, 13, new Rgba(120, 110, 104, 80));
     }
 
     /// <summary>Solná pláň: bílé desky s prasklinami.</summary>
     private static void SaltFlat(PixelCanvas c)
     {
-        c.FillRect(3, 10, 26, 16, new Rgba(232, 230, 222));
-        c.FillRect(3, 17, 26, 1, new Rgba(196, 194, 186));
-        c.FillRect(11, 10, 1, 16, new Rgba(196, 194, 186));
-        c.FillRect(21, 10, 1, 16, new Rgba(196, 194, 186));
+        // Nepravidelná solná krusta: tmavší lem, světlé šestiúhelníkové
+        // desky s prasklinami, růžová solanka a dvě šedě stínované hromady.
+        LandEllipse(c, 16f, 21f, 14.5f, 8.5f, new Rgba(196, 188, 170));
+        LandEllipse(c, 16f, 21f, 13f, 7.3f, new Rgba(226, 222, 210));
+        var plate = new Rgba(244, 242, 234);
+        for (int row = 0; row < 4; row++)
+        {
+            for (int col = 0; col < 5; col++)
+            {
+                float cx = 6f + col * 5f + (row % 2) * 2.5f;
+                float cy = 15f + row * 3.6f;
+                float dx = (cx - 16f) / 12f;
+                float dy = (cy - 21f) / 6.6f;
+                if (dx * dx + dy * dy <= 0.9f)
+                {
+                    LandEllipse(c, cx, cy, 2f, 1.3f, plate);
+                }
+            }
+        }
+
+        LandEllipse(c, 21f, 22f, 3.6f, 1.8f, new Rgba(222, 170, 180));    // solanka
+        c.Paint(20, 21, new Rgba(246, 222, 228));
+        c.Paint(22, 22, new Rgba(246, 222, 228));
+
+        c.FillTriangle(9f, 5f, 14f, 13f, 4f, 13f, new Rgba(240, 240, 236));  // hromady soli
+        c.FillTriangle(9f, 5f, 14f, 13f, 10f, 13f, new Rgba(178, 178, 176));
+        c.FillTriangle(15f, 9f, 19f, 14f, 11f, 14f, new Rgba(232, 232, 228));
+        c.FillTriangle(15f, 9f, 19f, 14f, 16f, 14f, new Rgba(170, 170, 168));
     }
 
     /// <summary>Vodopád: sráz a padající voda.</summary>
@@ -2206,9 +2590,24 @@ public sealed class SpriteCatalog
     /// <summary>Naplavené dřevo.</summary>
     private static void Driftwood(PixelCanvas c)
     {
-        c.FillRect(4, 20, 24, 4, new Rgba(158, 140, 116));
-        c.FillRect(9, 15, 16, 3, new Rgba(178, 160, 134));
-        c.FillTriangle(24f, 20f, 30f, 16f, 28f, 23f, new Rgba(148, 130, 108));
+        // Dva vybělené kmeny přes sebe na písku, letokruhy na koncích.
+        var wood = new Rgba(190, 170, 140);
+        var light = new Rgba(218, 202, 172);
+        var dark = new Rgba(128, 108, 84);
+        for (int t = 0; t < 4; t++)
+        {
+            PixelLine(c, 5, 21 + t, 27, 16 + t, t == 0 ? light : t == 3 ? dark : wood);
+        }
+
+        c.FillCircle(5.5f, 22.5f, 2f, new Rgba(226, 208, 176));
+        c.Paint(5, 22, dark);
+        for (int t = 0; t < 3; t++)
+        {
+            PixelLine(c, 10, 14 + t, 21, 25 + t, t == 0 ? light : t == 2 ? dark : wood);
+        }
+
+        PixelLine(c, 20, 17, 23, 11, wood);      // pahýl větve
+        PixelLine(c, 21, 17, 24, 12, dark);
     }
 
     /// <summary>Přílivová tůň.</summary>
@@ -2223,10 +2622,39 @@ public sealed class SpriteCatalog
     /// <summary>Ledový oblouk.</summary>
     private static void IceArch(PixelCanvas c)
     {
-        c.FillCircle(16f, 22f, 13f, new Rgba(196, 226, 240));
-        c.FillCircle(16f, 26f, 8f, new Rgba(70, 120, 160));
-        c.FillRect(8, 26, 16, 6, new Rgba(70, 120, 160));
-        c.FillCircle(11f, 13f, 3f, new Rgba(230, 245, 252));
+        // Ledový oblouk: silná klenba ze dvou pilířů, světlý vnitřní okraj,
+        // sníh navrchu a odlesk.
+        var ice = new Rgba(160, 212, 236);
+        var deep = new Rgba(112, 170, 204);
+        for (int y = 4; y < 31; y++)
+        {
+            for (int x = 2; x < 30; x++)
+            {
+                float dx = x + 0.5f - 16f;
+                float dy = (y + 0.5f - 22f) * 1.1f;
+                float d = MathF.Sqrt(dx * dx + dy * dy);
+                bool arch = y <= 22 && d >= 7.5f && d <= 13f;
+                bool pillar = y > 22 && ((x >= 3 && x <= 8) || (x >= 23 && x <= 28));
+                if (arch || pillar)
+                {
+                    c.Paint(x, y, x > 18 ? deep : ice);
+                }
+
+                if (y <= 22 && d >= 7.5f && d < 8.6f)
+                {
+                    c.Paint(x, y, new Rgba(214, 240, 250)); // vnitřní okraj
+                }
+            }
+        }
+
+        for (int x = 7; x < 26; x++)
+        {
+            int top = 22 - (int)MathF.Sqrt(Math.Max(0f, 13f * 13f - (x + 0.5f - 16f) * (x + 0.5f - 16f)) / 1.21f);
+            c.Paint(x, top, new Rgba(250, 252, 255)); // sníh na hřbetu
+        }
+
+        c.Paint(10, 14, new Rgba(255, 255, 255));
+        c.Paint(5, 26, new Rgba(230, 246, 252));
     }
 
     /// <summary>Kolonie tuleňů.</summary>
@@ -2257,11 +2685,27 @@ public sealed class SpriteCatalog
     /// <summary>Hejno velryb: hřbet a fontána.</summary>
     private static void Whale(PixelCanvas c)
     {
-        c.FillCircle(15f, 22f, 10f, new Rgba(64, 84, 110));
-        c.FillCircle(15f, 25f, 10f, new Rgba(74, 132, 168)); // ponořená část splývá s vodou
-        c.FillTriangle(26f, 20f, 31f, 15f, 30f, 23f, new Rgba(58, 76, 100)); // ocas
-        c.FillCircle(11f, 10f, 2.5f, new Rgba(220, 240, 248) * 0.9f); // fontána
-        c.FillCircle(11f, 6f, 2f, new Rgba(220, 240, 248) * 0.6f);
+        // Hřbet velryby nad hladinou, pěna kolem a vodotrysk.
+        LandEllipse(c, 16f, 24f, 13f, 4.5f, new Rgba(220, 240, 246, 120)); // pěna
+        LandEllipse(c, 16f, 23f, 10f, 4f, new Rgba(56, 70, 96));
+        LandEllipse(c, 15f, 22f, 7.5f, 2.4f, new Rgba(82, 98, 128));
+        c.Paint(11, 21, new Rgba(150, 168, 190));
+        c.Paint(12, 21, new Rgba(150, 168, 190));
+        c.FillTriangle(26f, 23f, 31f, 19f, 30f, 25f, new Rgba(56, 70, 96)); // ocasní ploutev
+        var spray = new Rgba(214, 238, 250);
+        for (int y = 6; y < 20; y++)
+        {
+            int spread = (20 - y) / 4;
+            c.Blend(13 - spread, y, spray * 0.85f);
+            c.Blend(13 + spread, y, spray * 0.85f);
+            if (y > 12)
+            {
+                c.Blend(13, y, spray);
+            }
+        }
+
+        c.Blend(10, 6, spray * 0.6f);
+        c.Blend(16, 6, spray * 0.6f);
     }
 
     // ----- budovy (32×32) -----
