@@ -31,6 +31,30 @@ public sealed class GameSpeed
     /// <summary>Přepne na další rychlost dokola.</summary>
     public void Next() => _index = (_index + 1) % Steps.Length;
 
+    /// <summary>Kolik je kroků rychlosti (pauza, 1×, 2×, 4×) - tlačítka panelu rychlosti.</summary>
+    public static int StepCount => Steps.Length;
+
+    /// <summary>Násobič kroku (0 = pauza).</summary>
+    public static double MultiplierOf(int step) => Steps[Math.Clamp(step, 0, Steps.Length - 1)];
+
+    /// <summary>Aktuální krok (0 = pauza, 1 = 1×, 2 = 2×, 3 = 4×).</summary>
+    public int Step => _index;
+
+    /// <summary>
+    /// Přímá volba rychlosti (tlačítko nebo klávesa). Pauza si pamatuje, odkud
+    /// se do ní šlo, ať se mezerník vrátí na tutéž rychlost.
+    /// </summary>
+    public void SetStep(int step)
+    {
+        step = Math.Clamp(step, 0, Steps.Length - 1);
+        if (step == 0 && _index != 0)
+        {
+            _resumeIndex = _index;
+        }
+
+        _index = step;
+    }
+
     /// <summary>
     /// Pauza jako přepínač: z běhu do pauzy a zpátky na tu rychlost, u které
     /// hráč byl. Bez zapamatování by se po pauze pokaždé vracel na 1×.

@@ -12,8 +12,8 @@ namespace CivDle.UI.Hud
 {
     /// <summary>
     /// Lišta surovin vlevo nahoře: ikona, zásoba / kapacita (dojíždějící
-    /// číslo) a přírůstek za sekundu; pod ní lidé, nečinné budovy, dozvuky
-    /// událostí a řádek guvernéra. Převod horního pruhu MonoGame <c>BuildUi</c>.
+    /// číslo) a přírůstek za sekundu; pod ní nečinné budovy, dozvuky událostí
+    /// a řádek guvernéra. Lidé jsou v kartě města (<see cref="WorldInfoView"/>).
     ///
     /// <para>Neznámá surovina se v liště neukáže — hra nesmí prozrazovat obsah,
     /// ke kterému se hráč nedostal. Suroviny se zalamují do řádků samy (flex
@@ -25,16 +25,21 @@ namespace CivDle.UI.Hud
     /// </summary>
     public sealed class ResourceBarView
     {
-        /// <summary>Kolik místa vpravo nahoře patří panelu stavu světa.</summary>
-        public const float RightPanelReserve = 420f;
+        /// <summary>Kolik místa vpravo nahoře patří kartě města (300 px a okraje).</summary>
+        public const float RightPanelReserve = 330f;
 
-        /// <summary>Pod tuhle šířku se lišta nesmrskne ani na úzkém okně.</summary>
-        public const float MinWidth = 420f;
+        /// <summary>Pod tuhle šířku se lišta nesmrskne (řádek guvernéra se do ní musí vejít).</summary>
+        public const float MinWidth = 380f;
+
+        /// <summary>Šířka jedné suroviny v liště (ikona, zásoba, přírůstek, mezera - viz hud.uss).</summary>
+        private const float ChipWidth = 174f;
+
+        /// <summary>Vnitřní okraje panelu.</summary>
+        private const float PanelPadding = 26f;
 
         private readonly HudContext _hud;
         private readonly VisualElement _panel;
         private readonly Chip[] _chips;
-        private readonly Label _population;
         private readonly Label _idle;
         private readonly Label _eventEffects;
         private readonly Label _governor;
@@ -42,8 +47,8 @@ namespace CivDle.UI.Hud
         private readonly ResourceRates _rates;
         private readonly GovernorLine _governorLine = new GovernorLine();
         private readonly Func<int, double> _amountOf;
-        private double _shownPopulation = -1;
-        private double _shownHousing = -1;
+        private float _hudWidth = float.NaN;
+        private int _knownCount = -1;
 
         public ResourceBarView(HudContext hud, VisualElement root, ResourceRates rates)
         {
@@ -53,7 +58,6 @@ namespace CivDle.UI.Hud
             var sim = hud.Simulation;
             _panel = root.Q<VisualElement>("resources");
             var rows = root.Q<VisualElement>("resource-rows");
-            _population = root.Q<Label>("population");
             _idle = root.Q<Label>("idle");
             _eventEffects = root.Q<Label>("event-effects");
             _governor = root.Q<Label>("governor");
@@ -112,23 +116,42 @@ namespace CivDle.UI.Hud
                 return;
             }
 
-            _panel.style.width = Mathf.Max(MinWidth, hudWidth - RightPanelReserve - 10f);
+            _hudWidth = hudWidth;
+            ApplyWidth();
+        }
+
+        /// <summary>
+        /// Lišta jen tak široká, kolik surovin hráč zná (dřív vždy přes celou
+        /// horní hranu a mezi čtyřmi surovinami zela prázdná místa), nejvýš
+        /// k hraně karty města - pak se suroviny zalomí do dalšího řádku.
+        /// </summary>
+        private void ApplyWidth()
+        {
+            if (float.IsNaN(_hudWidth))
+            {
+                return;
+            }
+
+            float available = Mathf.Max(MinWidth, _hudWidth - RightPanelReserve - 10f);
+            float perRow = Mathf.Max(1, Mathf.Floor((available - PanelPadding) / ChipWidth));
+            float wanted = Mathf.Min(Mathf.Max(1, _knownCount), perRow) * ChipWidth + PanelPadding;
+            _panel.style.width = Mathf.Clamp(wanted, MinWidth, available);
         }
 
         /// <summary>Snímek: dojíždění čísel (reálným časem) a texty.</summary>
         public void Update(float deltaTime)
         {
             var sim = _hud.Simulation;
-            var content = _hud.Ui.Content;
-            var loc = _hud.Ui.Loc;
 
             // Čísla dojíždějí reálným časem — v pauze by zamrzla na půl cesty.
             _rolling.Update(deltaTime, _amountOf);
 
+            int knownCount = 0;
             for (int i = 0; i < _chips.Length; i++)
             {
                 var chip = _chips[i];
                 bool known = sim.IsResourceKnown(i);
+                knownCount += known ? 1 : 0;
                 if (chip.Known != known)
                 {
                     chip.Known = known;
@@ -173,11 +196,10 @@ namespace CivDle.UI.Hud
                 }
             }
 
-            if (sim.Population != _shownPopulation || sim.HousingCapacity != _shownHousing)
+            if (knownCount != _knownCount)
             {
-                _shownPopulation = sim.Population;
-                _shownHousing = sim.HousingCapacity;
-                HudViews.Apply(_population, HudText.Population(loc, sim));
+                _knownCount = knownCount;
+                ApplyWidth();
             }
         }
 

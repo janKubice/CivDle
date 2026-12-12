@@ -34,8 +34,17 @@ namespace CivDle.UI.Hud
         /// <summary>Šířka jedné buňky mřížky (tlačítko 46 px + mezera 6 px + rezerva).</summary>
         public const float CellWidth = 53f;
 
-        /// <summary>Kolik ikon je v řadě (4 jako MonoGame; v nízkém okně víc, ať je blok nižší).</summary>
-        public int Columns { get; private set; } = 4;
+        /// <summary>Kolik ikon je v řadě (5 = stejně široké jako karta města; v nízkém okně víc, ať je blok nižší).</summary>
+        public int Columns { get; private set; } = 5;
+
+        /// <summary>
+        /// Kompaktní blok pro nízká okna: všechny ikony v jedné mřížce bez
+        /// nadpisů košů (pořadí košů zůstává). Nadpisy berou na 768p přes
+        /// sto pixelů, které pak chybí zprávám.
+        /// </summary>
+        public bool Compact { get; private set; }
+
+        private bool _galaxyOpen;
 
         public ScreenButtonsView(HudContext hud, VisualElement root, HudScreens screens, OverlayToggles toggles, Action<HudScreenButton> onPressed)
         {
@@ -49,6 +58,7 @@ namespace CivDle.UI.Hud
         /// <summary>Přestaví blok (odemčená funkce, změna jazyka).</summary>
         public void Rebuild(bool galaxyOpen)
         {
+            _galaxyOpen = galaxyOpen;
             _panel.Clear();
             _entries.Clear();
             _grids.Clear();
@@ -66,14 +76,23 @@ namespace CivDle.UI.Hud
 
                 if (section != buttonSection)
                 {
+                    // Počty po koších vždy (odhad výšky obou podob z nich vychází,
+                    // jinak by se kompaktní a plná podoba přepínaly donekonečna).
                     section = buttonSection;
-                    _panel.Add(UiKit.Label(loc[SectionKey(buttonSection)], "civ-section-label"));
-                    grid = new VisualElement();
-                    grid.AddToClassList("civ-icon-grid");
-                    grid.style.width = Columns * CellWidth;
-                    _panel.Add(grid);
-                    _grids.Add(grid);
                     _sectionCounts.Add(0);
+                    if (!Compact || grid == null)
+                    {
+                        if (!Compact)
+                        {
+                            _panel.Add(UiKit.Label(loc[SectionKey(buttonSection)], "civ-section-label"));
+                        }
+
+                        grid = new VisualElement();
+                        grid.AddToClassList("civ-icon-grid");
+                        grid.style.width = Columns * CellWidth;
+                        _panel.Add(grid);
+                        _grids.Add(grid);
+                    }
                 }
 
                 var entry = Create(button);
@@ -85,9 +104,17 @@ namespace CivDle.UI.Hud
             Refresh();
         }
 
-        /// <summary>Přestaví mřížky na jiný počet sloupců (rozvržení pravého sloupce).</summary>
-        public void SetColumns(int columns)
+        /// <summary>Přestaví mřížky na jiný počet sloupců a podobu (rozvržení pravého sloupce).</summary>
+        public void SetLayout(int columns, bool compact)
         {
+            if (compact != Compact)
+            {
+                Compact = compact;
+                Columns = columns;
+                Rebuild(_galaxyOpen);
+                return;
+            }
+
             if (columns == Columns)
             {
                 return;
@@ -105,12 +132,24 @@ namespace CivDle.UI.Hud
         /// košů. Počítá se z počtů, ne z rozvržení, aby se volba sloupců
         /// nehoupala mezi dvěma stavy.
         /// </summary>
-        public float EstimateHeight(int columns)
+        public float EstimateHeight(int columns, bool compact)
         {
-            const float row = 52f;
-            const float label = 26f;
-            const float padding = 24f;
+            // Naměřeno na snímcích HUD: řada ikon i s mezerou 58 px, nadpis koše 30 px.
+            const float row = 58f;
+            const float label = 30f;
+            const float padding = 28f;
             float height = padding;
+            if (compact)
+            {
+                int total = 0;
+                foreach (int count in _sectionCounts)
+                {
+                    total += count;
+                }
+
+                return height + row * ((total + columns - 1) / columns);
+            }
+
             foreach (int count in _sectionCounts)
             {
                 height += label + row * ((count + columns - 1) / columns);
@@ -219,7 +258,7 @@ namespace CivDle.UI.Hud
                 HudScreenButton.Chains => ("ui.chains", Tip("menu.chains", "tip.chains")),
                 HudScreenButton.ChroniclePage => ("ui.chronicle", Tip("chronicle.page.title", "tip.chroniclePage")),
                 HudScreenButton.Achievements => ("ui.trophy", Tip("hud.achievements", _hud.Ui.IsDemo ? "demo.locked" : "tip.achievements")),
-                HudScreenButton.Leaderboards => ("ui.stats", Tip("hud.leaderboards", _hud.Ui.IsDemo ? "demo.locked" : "board.title")),
+                HudScreenButton.Leaderboards => ("ui.leaderboard", Tip("hud.leaderboards", _hud.Ui.IsDemo ? "demo.locked" : "board.title")),
                 HudScreenButton.Election => ("ui.vote", Tip("hud.election", "tip.election")),
                 HudScreenButton.Chronicle => ("ui.chronicle", Tip("menu.chronicle", "tip.chronicle")),
                 _ => ("ui.play", string.Empty),

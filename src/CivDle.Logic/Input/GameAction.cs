@@ -60,4 +60,16 @@ public enum GameAction
 
     /// <summary>Osady.</summary>
     OpenSettlements,
+
+    /// <summary>Pauza a zpět na předchozí rychlost (mezerník).</summary>
+    PauseGame,
+
+    /// <summary>Normální rychlost 1×.</summary>
+    SpeedNormal,
+
+    /// <summary>Rychlost 2×.</summary>
+    SpeedFast,
+
+    /// <summary>Rychlost 4×.</summary>
+    SpeedFastest,
 }

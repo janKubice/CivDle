@@ -82,7 +82,7 @@ namespace CivDle.Tests.PlayMode
             // Odbočky (pravý sloupec) nesmí ležet přes lištu nástrojů, minimapu,
             // stav světa, katalog budov ani zprávy — v nízkém okně to dřív dělaly.
             var root = services.Ui!.Root;
-            foreach (var other in new[] { "tool-bar", "minimap", "world-info", "build-menu", "toasts", "objectives" })
+            foreach (var other in new[] { "tool-bar", "minimap", "right-top", "build-menu", "toasts", "objectives", "clock", "home-button" })
             {
                 AssertApart(root, "screen-buttons", other);
             }
@@ -90,6 +90,11 @@ namespace CivDle.Tests.PlayMode
             AssertApart(root, "build-menu", "objectives");
             AssertApart(root, "tool-bar", "minimap");
             AssertApart(root, "toasts", "minimap");
+            AssertApart(root, "toasts", "clock");
+            AssertApart(root, "clock", "minimap");
+            AssertApart(root, "home-button", "minimap");
+            AssertApart(root, "home-button", "tool-bar");
+            AssertApart(root, "resources", "right-top");
 
             // Nastavení otevřené ve hře: panel musí krýt, co je pod ním, a popisky
             // řádků se nesmí lézt pod ovládání.

@@ -13,8 +13,10 @@ namespace CivDle.UI.Hud
     /// z řady ikon a bez toho by musel najet na každou zvlášť.
     ///
     /// <para>Obsah (co je stavitelné, hledání) řeší <see cref="BuildCatalog"/>;
-    /// tady se jen skládají tlačítka. Dostupnost (cena bílá / červená) se
-    /// obnovuje každý snímek, ale text se přepíše jen při změně.</para>
+    /// tady se jen skládají karty: ikona a jméno, cena jako mřížka surovin
+    /// (<see cref="CostGrid"/> - červeně jen ta, která chybí), co budova
+    /// dělá a co potřebuje. Barvy se obnovují každý snímek, ale styl se
+    /// přepíše jen při změně.</para>
     /// </summary>
     public sealed class BuildMenuView
     {
@@ -25,7 +27,6 @@ namespace CivDle.UI.Hud
         private readonly VisualElement _tabs;
         private readonly ScrollView _items;
         private readonly List<Item> _buttons = new List<Item>();
-        private bool _colorCues;
         private int _selected = -2;
 
         public BuildMenuView(HudContext hud, VisualElement root)
@@ -36,6 +37,7 @@ namespace CivDle.UI.Hud
             _search = root.Q<TextField>("build-search");
             _tabs = root.Q<VisualElement>("build-categories");
             _items = root.Q<ScrollView>("build-items");
+            UiKit.StyleScrollers(_items);
             _search.RegisterValueChangedCallback(evt =>
             {
                 _catalog.Search(evt.newValue, _hud.Simulation);
@@ -103,20 +105,17 @@ namespace CivDle.UI.Hud
 
             var sim = _hud.Simulation;
             bool cues = _hud.Ui.Settings.Current.ColorCues;
-            bool cuesChanged = cues != _colorCues;
-            _colorCues = cues;
             int selected = _hud.Tools.SelectedBuilding;
             bool selectionChanged = selected != _selected;
             _selected = selected;
 
             foreach (var item in _buttons)
             {
-                bool affordable = sim.CanAfford(item.DefIndex);
-                if (affordable != item.Affordable || cuesChanged)
+                // Mřížka ceny obarví jen tu surovinu, která chybí; karta celá zešedne.
+                bool affordable = item.Cost.Refresh(sim, cues);
+                if (affordable != item.Affordable)
                 {
                     item.Affordable = affordable;
-                    item.Price.text = _hud.Ui.Loc.Format("hud.build.cost", _catalog.PriceLine(item.DefIndex, affordable, cues));
-                    item.Price.style.color = UiKit.Color(affordable ? UiPalette.TextBright : UiPalette.Bad);
                     item.Button.EnableInClassList("civ-unaffordable", !affordable);
                 }
 
@@ -192,15 +191,21 @@ namespace CivDle.UI.Hud
             button.AddToClassList("civ-button");
             button.AddToClassList("civ-build-item");
 
+            // Hlava karty: ikona a jméno vedle sebe.
+            var head = new VisualElement();
+            head.AddToClassList("civ-build-head");
             var sprite = _hud.Ui.Icon($"building.{def.Id}");
             if (sprite != null)
             {
-                button.Add(UiKit.Icon(sprite, 28f));
+                head.Add(UiKit.Icon(sprite, 34f));
             }
 
-            button.Add(UiKit.Label(loc[def.NameKey], "civ-build-name"));
-            var price = UiKit.Label(string.Empty);
-            button.Add(price);
+            head.Add(UiKit.Label(loc[def.NameKey], "civ-build-name"));
+            button.Add(head);
+
+            // Cena jako mřížka: ikona, počet, jméno suroviny.
+            var cost = new CostGrid(_hud.Ui, def.BuildCost);
+            button.Add(cost.Root);
 
             string effect = BuildingSummary.Effect(content, loc, def);
             if (effect.Length > 0)
@@ -211,33 +216,36 @@ namespace CivDle.UI.Hud
             string needs = BuildingSummary.Needs(content, loc, def);
             if (needs.Length > 0)
             {
-                button.Add(UiKit.Label(loc.Format("hud.build.needs", needs), "civ-text-bright"));
+                button.Add(UiKit.Label(loc.Format("hud.build.needs", needs), "civ-build-needs"));
             }
 
             Label? rank = null;
             if (BuildingSummary.RequiredRank(content, def) != null)
             {
-                rank = UiKit.Label(string.Empty);
+                rank = UiKit.Label(string.Empty, "civ-build-needs");
                 button.Add(rank);
             }
 
-            foreach (var child in button.Children())
+            button.Query<VisualElement>().ForEach(child =>
             {
-                child.pickingMode = PickingMode.Ignore;
-            }
+                if (child != button)
+                {
+                    child.pickingMode = PickingMode.Ignore;
+                }
+            });
 
             // Popis se skládá z definice — nová budova v JSON má vysvětlení hned.
             _hud.Ui.Tooltips.Attach(button, () => BuildingSummary.Describe(_hud.Ui.Content, _hud.Ui.Loc, def));
-            return new Item(defIndex, button, price, rank);
+            return new Item(defIndex, button, cost, rank);
         }
 
         private sealed class Item
         {
-            public Item(int defIndex, Button button, Label price, Label? rank)
+            public Item(int defIndex, Button button, CostGrid cost, Label? rank)
             {
                 DefIndex = defIndex;
                 Button = button;
-                Price = price;
+                Cost = cost;
                 Rank = rank;
             }
 
@@ -245,7 +253,7 @@ namespace CivDle.UI.Hud
 
             public Button Button { get; }
 
-            public Label Price { get; }
+            public CostGrid Cost { get; }
 
             public Label? Rank { get; }
 

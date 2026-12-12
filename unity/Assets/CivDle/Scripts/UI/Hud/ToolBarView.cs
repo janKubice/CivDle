@@ -44,6 +44,7 @@ namespace CivDle.UI.Hud
         private readonly Button _roadErase;
         private readonly List<(int Size, Button Button)> _batchButtons = new List<(int, Button)>();
         private readonly List<(HudToolButton Tool, Button Button)> _toolButtons = new List<(HudToolButton, Button)>();
+        private readonly List<CostGrid> _menuCosts = new List<CostGrid>();
         private Button? _festival;
         private string _festivalTip = string.Empty;
         private int _statusKey = int.MinValue;
@@ -58,6 +59,7 @@ namespace CivDle.UI.Hud
             _bar = root.Q<VisualElement>("tool-bar");
             _menuPanel = root.Q<VisualElement>("tool-menu");
             _menuItems = root.Q<ScrollView>("tool-menu-items");
+            UiKit.StyleScrollers(_menuItems);
             _status = root.Q<VisualElement>("status");
             _statusText = root.Q<Label>("status-text");
             _roadModes = root.Q<VisualElement>("road-modes");
@@ -101,8 +103,8 @@ namespace CivDle.UI.Hud
                     HudToolButton.Build => UiKit.ToolButton(Icon("ui.build"),
                         loc["hud.build"] + '\n' + loc["tip.build"] + '\n' + loc["tip.bulkBuild"], _toggleBuildMenu, tips),
                     HudToolButton.Plant => PlantButton(),
-                    HudToolButton.Road => UiKit.ToolButton(Icon("ui.road"), loc["hud.road"] + '\n' + loc["tip.road"], _hud.Tools.ToggleRoad, tips),
-                    HudToolButton.Merge => UiKit.ToolButton(Icon("ui.demolish"), loc["hud.merge"] + '\n' + loc["tip.merge"], _hud.Tools.ToggleMerge, tips),
+                    HudToolButton.Road => UiKit.ToolButton(Icon("ui.road"), loc["hud.road"] + '\n' + loc["tip.road"], Exclusive(_hud.Tools.ToggleRoad), tips),
+                    HudToolButton.Merge => UiKit.ToolButton(Icon("ui.demolish"), loc["hud.merge"] + '\n' + loc["tip.merge"], Exclusive(_hud.Tools.ToggleMerge), tips),
                     HudToolButton.Zones => UiKit.ToolButton(Icon("ui.zone"), loc["hud.zones"] + '\n' + loc["tip.zones"], () => ToggleMenu(ToolMenu.Zones), tips),
                     HudToolButton.Terraform => UiKit.ToolButton(Icon("ui.terraform"), loc["hud.terraform"] + '\n' + loc["tip.terraform"], () => ToggleMenu(ToolMenu.Terraform), tips),
                     HudToolButton.Festival => FestivalButton(),
@@ -110,9 +112,9 @@ namespace CivDle.UI.Hud
                     // Modlitby jsou vlastní obrazovka: nesou volbu síly a čísla
                     // (cena vs. šance), která se do lišty nevejdou.
                     HudToolButton.Faith => UiKit.ToolButton(Icon("ui.faith"), loc["hud.faith"] + '\n' + loc["tip.faith"],
-                        () => _hud.Ui.Screens.Push(new Screens.PrayerScreen(_hud.Ui, _hud.Simulation, _startPrayer)), tips),
+                        Exclusive(() => _hud.Ui.Screens.Push(new Screens.PrayerScreen(_hud.Ui, _hud.Simulation, _startPrayer))), tips),
                     // Šablony: jedna ikona, seznam a sdílení na vlastní obrazovce.
-                    HudToolButton.Templates => UiKit.ToolButton(Icon("ui.template"), loc["hud.templates"] + '\n' + loc["tip.templates"], OpenTemplates, tips),
+                    HudToolButton.Templates => UiKit.ToolButton(Icon("ui.template"), loc["hud.templates"] + '\n' + loc["tip.templates"], Exclusive(OpenTemplates), tips),
                     _ => null,
                 };
 
@@ -123,6 +125,22 @@ namespace CivDle.UI.Hud
                 }
             }
         }
+
+        /// <summary>
+        /// Nástroj „místo" katalogu: zavře otevřené stavební menu i podmenu,
+        /// ať hráč nemá otevřený katalog budov a v ruce silnici nebo sázení
+        /// (dřív menu zůstalo viset a nebylo jasné, co klik do mapy udělá).
+        /// </summary>
+        private Action Exclusive(Action action) => () =>
+        {
+            if (_isBuildMenuOpen())
+            {
+                _toggleBuildMenu();
+            }
+
+            CloseMenu();
+            action();
+        };
 
         /// <summary>Otevře šablony; rozdělaný nástroj se odloží (duch by zůstal pod kurzorem).</summary>
         private void OpenTemplates()
@@ -139,6 +157,7 @@ namespace CivDle.UI.Hud
             OpenMenu = ToolMenu.None;
             _menuPanel.style.display = DisplayStyle.None;
             _menuItems.Clear();
+            _menuCosts.Clear();
             return wasOpen;
         }
 
@@ -159,6 +178,15 @@ namespace CivDle.UI.Hud
                     _ => false,
                 };
                 button.EnableInClassList("civ-active", active);
+            }
+
+            if (_menuCosts.Count > 0)
+            {
+                bool cues = _hud.Ui.Settings.Current.ColorCues;
+                foreach (var cost in _menuCosts)
+                {
+                    cost.Refresh(_hud.Simulation, cues);
+                }
             }
 
             UpdateStatus();
@@ -225,7 +253,7 @@ namespace CivDle.UI.Hud
             return UiKit.ToolButton(
                 Icon("ui.plant"),
                 loc["hud.plant"] + '\n' + loc["tip.plant"] + (manySpecies ? '\n' + loc["tip.plantSpecies"] : string.Empty),
-                manySpecies ? () => ToggleMenu(ToolMenu.Plant) : _hud.Tools.TogglePlant,
+                manySpecies ? () => ToggleMenu(ToolMenu.Plant) : Exclusive(_hud.Tools.TogglePlant),
                 _hud.Ui.Tooltips);
         }
 
@@ -279,6 +307,7 @@ namespace CivDle.UI.Hud
             var loc = _hud.Ui.Loc;
             var sim = _hud.Simulation;
             _menuItems.Clear();
+            _menuCosts.Clear();
             switch (menu)
             {
                 case ToolMenu.Plant:
@@ -286,8 +315,13 @@ namespace CivDle.UI.Hud
                     foreach (int index in HudButtons.UnlockedPlantSpecies(content, sim))
                     {
                         int captured = index;
-                        AddItem("node.tree", loc[species[index].NameKey], () => SelectPlantSpecies(captured),
-                            loc.Format("panel.cost", CostFormat.Line(content, loc, species[index].Cost)));
+                        var kind = species[index];
+                        string yields = kind.Amount > 0
+                            ? $"+{kind.Amount} {loc[content.Resources[kind.ResourceIndex].NameKey]}"
+                            : string.Empty;
+                        string icon = Icon($"node.{kind.Id}") != null ? $"node.{kind.Id}" : "node.tree";
+                        AddItem(icon, loc[kind.NameKey], () => SelectPlantSpecies(captured), kind.Cost, yields,
+                            loc[kind.NameKey] + (yields.Length > 0 ? "\n" + yields : string.Empty));
                     }
 
                     break;
@@ -303,8 +337,9 @@ namespace CivDle.UI.Hud
                             names.Add(loc[content.Buildings[building].NameKey]);
                         }
 
-                        AddItem("ui.zone", loc[zone.NameKey], () => _hud.Tools.ToggleZone(typeIndex),
-                            loc.Format("tip.zone", string.Join(", ", names)));
+                        string list = string.Join(", ", names);
+                        AddItem("ui.zone", loc[zone.NameKey], () => _hud.Tools.ToggleZone(typeIndex), null, list,
+                            loc.Format("tip.zone", list));
                     }
 
                     break;
@@ -314,16 +349,21 @@ namespace CivDle.UI.Hud
                     {
                         var action = content.Terraform[actionIndex];
                         int captured = actionIndex;
-                        AddItem("ui.terraform", loc[action.NameKey], () => _hud.Tools.ToggleTerraform(captured),
-                            loc[action.DescriptionKey] + '\n' + loc.Format("panel.cost", CostFormat.Line(content, loc, action.Cost)));
+                        AddItem("ui.terraform", loc[action.NameKey], () => _hud.Tools.ToggleTerraform(captured), action.Cost,
+                            string.Empty, loc[action.DescriptionKey]);
                     }
 
                     break;
             }
         }
 
-        /// <summary>Položka podmenu: jméno vidět rovnou — „Obytná" a „Průmyslová" se podle ikony nepoznají.</summary>
-        private void AddItem(string iconId, string text, Action activate, string tooltip)
+        /// <summary>
+        /// Karta podmenu jako v katalogu budov: ikona a jméno, cena jako mřížka
+        /// surovin (chybějící červeně) a krátký řádek, co volba dá. Dřív jen
+        /// tlačítko se slovem a cena schovaná v bublině.
+        /// </summary>
+        private void AddItem(string iconId, string text, Action activate,
+            IReadOnlyList<Core.Content.ResourceAmount>? cost, string detail, string tooltip)
         {
             var button = new Button(() =>
             {
@@ -331,15 +371,38 @@ namespace CivDle.UI.Hud
                 CloseMenu(); // otevřené menu by překáželo přesně v tom, co si hráč vybral dělat
             });
             button.AddToClassList("civ-button");
-            button.AddToClassList("civ-tool-menu-item");
+            button.AddToClassList("civ-build-item");
+
+            var head = new VisualElement();
+            head.AddToClassList("civ-build-head");
             if (Icon(iconId) is { } icon)
             {
-                button.Add(UiKit.Icon(icon, 22f));
+                head.Add(UiKit.Icon(icon, 34f));
             }
 
-            var label = UiKit.Label(text);
-            label.pickingMode = PickingMode.Ignore;
-            button.Add(label);
+            head.Add(UiKit.Label(text, "civ-build-name"));
+            button.Add(head);
+
+            if (cost != null && cost.Count > 0)
+            {
+                var grid = new CostGrid(_hud.Ui, cost);
+                button.Add(grid.Root);
+                _menuCosts.Add(grid);
+            }
+
+            if (detail.Length > 0)
+            {
+                button.Add(UiKit.Label(detail, "civ-build-effect"));
+            }
+
+            button.Query<VisualElement>().ForEach(child =>
+            {
+                if (child != button)
+                {
+                    child.pickingMode = PickingMode.Ignore;
+                }
+            });
+
             _hud.Ui.Tooltips.Attach(button, tooltip);
             _menuItems.Add(button);
         }

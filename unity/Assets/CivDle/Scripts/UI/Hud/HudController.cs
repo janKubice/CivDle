@@ -32,7 +32,8 @@ namespace CivDle.UI.Hud
         public const float SlowRefreshSeconds = 0.25f;
 
         private static readonly float[] MinimapScales = { 1f, 0.85f, 0.7f };
-        private static readonly int[] ColumnChoices = { 4, 6, 8 };
+        /// <summary>Podoby bloku odboček od nejhezčí po nejnižší: počet sloupců a kompaktní (bez nadpisů košů).</summary>
+        private static readonly (int Columns, bool Compact)[] ButtonLayouts = { (5, false), (6, false), (6, true), (8, true) };
 
         private readonly HudContext _hud;
         private readonly HudScreens _screens;
@@ -47,13 +48,22 @@ namespace CivDle.UI.Hud
         /// </summary>
         private const float StatusStripReserve = 56f;
 
+        /// <summary>Výška hodin nad minimapou, dokud je rozvržení nespočítá.</summary>
+        private const float ClockReserve = 34f;
+
+        /// <summary>Hodiny nesmí být užší - „Podzim · Den 123 · 12:34" by se ořízlo nad zmenšenou minimapou.</summary>
+        private const float ClockMinWidth = 220f;
+
         /// <summary>Kolik řádků zpráv se pod stavem světa nechá volných: nejdřív tři, pak jeden, pak nic.</summary>
-        private static readonly int[] ToastRowsToKeep = { 3, 1, 0 };
+        private static readonly int[] ToastRowsToKeep = { 3, 1 };
         private readonly Label _photoHint;
         private readonly ResourceRates _rates;
         private readonly HudLayout _layout;
         private readonly ResourceBarView _resources;
         private readonly WorldInfoView _worldInfo;
+        private readonly ClockView _clock;
+        private readonly SpeedBarView _speedBar;
+        private readonly VisualElement _homeButton;
         private readonly BuildMenuView _buildMenu;
         private readonly ToolBarView _toolBar;
         private readonly ScreenButtonsView _screenButtons;
@@ -106,6 +116,11 @@ namespace CivDle.UI.Hud
 
             _resources = new ResourceBarView(hud, _root, _rates);
             _worldInfo = new WorldInfoView(hud, _root);
+            _clock = new ClockView(hud, _root);
+            _speedBar = new SpeedBarView(hud, _root);
+            _homeButton = _root.Q<VisualElement>("home-button");
+            _homeButton.Add(UiKit.ToolButton(ui.Icon("ui.home"), ui.Loc["hud.backToCity"] + '\n' + ui.Loc["tip.backToCity"],
+                RecenterOnCity, ui.Tooltips, "H"));
             _buildMenu = new BuildMenuView(hud, _root);
             _toolBar = new ToolBarView(hud, _root, ToggleBuildMenu, () => _buildMenu.IsOpen, StartPrayerTargeting);
             _screenButtons = new ScreenButtonsView(hud, _root, screens, Toggles, PressScreenButton);
@@ -124,6 +139,7 @@ namespace CivDle.UI.Hud
                 LayoutRightColumn();
             });
             _worldInfo.Panel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
+            _clock.Panel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
             _screenButtonsPanel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
             ui.Loc.LanguageChanged += OnLanguageChanged;
             ui.Settings.Changed += OnSettingsChanged;
@@ -236,6 +252,7 @@ namespace CivDle.UI.Hud
             }
 
             _resources.Update(realDeltaTime);
+            _worldInfo.RefreshPopulation();
             _objectivesView.RebuildIfNeeded();
             _buildMenu.Update();
             _toolBar.Update();
@@ -304,6 +321,12 @@ namespace CivDle.UI.Hud
             Toasts.Add(_hud.Ui.Loc["faith.pickTarget"], UiPalette.TextBright);
         }
 
+        /// <summary>Klávesa rychlosti (1/2/3): přímá volba kroku 1×, 2×, 4×.</summary>
+        public void SetSpeedStep(int step) => _speedBar.SetStep(step);
+
+        /// <summary>Mezerník: pauza a zpět.</summary>
+        public void TogglePause() => _speedBar.TogglePause();
+
         /// <summary>Tlačítko odbočky nebo pohledu.</summary>
         public void PressScreenButton(HudScreenButton button)
         {
@@ -311,7 +334,7 @@ namespace CivDle.UI.Hud
             {
                 case HudScreenButton.Speed:
                     _hud.Speed.Next();
-                    _screenButtons.Refresh();
+                    _speedBar.Refresh();
                     break;
                 case HudScreenButton.Home:
                     RecenterOnCity();
@@ -454,6 +477,8 @@ namespace CivDle.UI.Hud
         private void RefreshSlow()
         {
             _worldInfo.Refresh(_hud.Ui.IsDemo);
+            _clock.Refresh();
+            _speedBar.Refresh();
             _resources.RefreshSlow();
             _screenButtons.Refresh();
             _objectivesView.RefreshProgress();
@@ -501,7 +526,6 @@ namespace CivDle.UI.Hud
         {
             var pointer = _hud.Pointer.MousePosition;
             var (tileX, tileY) = WorldInfoView.TileUnder(_hud.Camera, pointer);
-            _worldInfo.RefreshCursor(tileX, tileY);
 
             bool canHover = !_hud.Host.PointerOverUi && !_hud.Host.CaptureMode
                 && _hud.Camera.Zoom >= DetailLevel.Scale(LandmarkPainter.MinZoom);
@@ -552,20 +576,20 @@ namespace CivDle.UI.Hud
             // pak aspoň jeden), aby neležely přes odbočky; teprve když nejde ani
             // to, se zprávy s odbočkami překryjí.
             float minimapScale = 0.7f;
-            int columns = 8;
+            var buttons = ButtonLayouts[ButtonLayouts.Length - 1];
             bool fits = false;
             foreach (int rows in ToastRowsToKeep)
             {
                 float toasts = rows > 0 ? rows * ToastsView.RowHeight + gap : 0f;
                 foreach (float scale in MinimapScales)
                 {
-                    float reserve = MinimapView.OuterSize * scale + 18f;
-                    foreach (int candidate in ColumnChoices)
+                    float reserve = MinimapView.OuterSize * scale + 18f + ClockReserve + 6f;
+                    foreach (var candidate in ButtonLayouts)
                     {
-                        if (worldBottom + gap + toasts + _screenButtons.EstimateHeight(candidate) + reserve <= height)
+                        if (worldBottom + gap + toasts + _screenButtons.EstimateHeight(candidate.Columns, candidate.Compact) + reserve <= height)
                         {
                             minimapScale = scale;
-                            columns = candidate;
+                            buttons = candidate;
                             fits = true;
                             break;
                         }
@@ -583,7 +607,14 @@ namespace CivDle.UI.Hud
                 }
             }
 
-            float minimapReserve = MinimapView.OuterSize * minimapScale + 18f;
+            // Hodiny (období, den) sedí nad minimapou, odbočky nad nimi;
+            // „zpět do města" vlevo od spodního rohu minimapy.
+            float minimapOuter = MinimapView.OuterSize * minimapScale;
+            float clockHeight = float.IsNaN(_clock.Panel.layout.height) ? ClockReserve : _clock.Panel.layout.height;
+            _clock.Panel.style.bottom = 12f + minimapOuter + 6f;
+            _clock.Panel.style.width = Mathf.Max(minimapOuter, ClockMinWidth);
+            _homeButton.style.right = 12f + minimapOuter + 8f;
+            float minimapReserve = minimapOuter + 18f + clockHeight + 6f;
             float bottom = minimapReserve;
             if (!fits)
             {
@@ -595,20 +626,21 @@ namespace CivDle.UI.Hud
                 bottom = float.IsNaN(barTop) || barTop <= 0f || barTop > height
                     ? 140f
                     : height - barTop + StatusStripReserve;
-                columns = ColumnChoices[ColumnChoices.Length - 1];
-                foreach (int candidate in ColumnChoices)
+                buttons = ButtonLayouts[ButtonLayouts.Length - 1];
+                foreach (var candidate in ButtonLayouts)
                 {
-                    if (worldBottom + gap + _screenButtons.EstimateHeight(candidate) + bottom <= height)
+                    if (worldBottom + gap + _screenButtons.EstimateHeight(candidate.Columns, candidate.Compact) + bottom <= height)
                     {
-                        columns = candidate;
+                        buttons = candidate;
                         break;
                     }
                 }
             }
 
             _minimap.SetScale(minimapScale);
-            _screenButtons.SetColumns(columns);
-            _screenButtonsPanel.style.right = fits ? 12f : 12f + MinimapView.OuterSize * minimapScale + 12f;
+            _screenButtons.SetLayout(buttons.Columns, buttons.Compact);
+            // Mimo sloupec: vedle minimapy i hodin nad ní (hodiny bývají širší než zmenšená minimapa).
+            _screenButtonsPanel.style.right = fits ? 12f : 12f + Mathf.Max(MinimapView.OuterSize * minimapScale, ClockMinWidth) + 12f;
             _screenButtonsPanel.style.bottom = bottom;
 
             // Zprávy pod stavem světa u pravého okraje, jen tolik řádků, kolik se
@@ -616,11 +648,12 @@ namespace CivDle.UI.Hud
             float buttonsHeight = _screenButtonsPanel.layout.height;
             if (float.IsNaN(buttonsHeight) || buttonsHeight <= 0f)
             {
-                buttonsHeight = _screenButtons.EstimateHeight(columns);
+                buttonsHeight = _screenButtons.EstimateHeight(buttons.Columns, buttons.Compact);
             }
 
             float buttonsTop = height - bottom - buttonsHeight;
-            _toastsView.Place(worldBottom + gap, 10f, buttonsTop - gap - (worldBottom + gap));
+            float room = buttonsTop - gap - (worldBottom + gap);
+            _toastsView.Place(worldBottom + gap, 10f, room);
         }
 
         private (bool Open, int Worlds) GalaxyShape() =>

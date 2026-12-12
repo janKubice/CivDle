@@ -28,6 +28,25 @@ public class HudTextTests
     }
 
     [Fact]
+    public void TheCityCardNamesTheTownAndShowsMoodAndSeasonAsIcons()
+    {
+        var (_, loc, sim) = NewWorld();
+
+        Assert.False(string.IsNullOrWhiteSpace(HudText.CityName(loc, sim)));
+        Assert.StartsWith("ui.mood.", HudText.MoodIcon(sim));
+        Assert.Contains(HudText.MoodIcon(sim), new[] { "ui.mood.happy", "ui.mood.neutral", "ui.mood.sad" });
+        if (sim.CurrentSeason is { } season)
+        {
+            Assert.Equal($"ui.season.{season.Id}", HudText.SeasonIcon(sim));
+        }
+
+        // Lidé bez slova (ikona vedle říká, co to je); celá věta v bublině.
+        var population = HudText.Population(loc, sim);
+        Assert.DoesNotContain(":", population.Text);
+        Assert.False(string.IsNullOrEmpty(population.Tooltip));
+    }
+
+    [Fact]
     public void ThePrestigeCurrencyAppearsWithTheFirstPoint()
     {
         var (_, loc, sim) = NewWorld();

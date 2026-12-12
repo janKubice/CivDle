@@ -19,9 +19,26 @@ namespace CivDle.Logic.Ui.Hud;
 public static class HudText
 {
     /// <summary>„Obyvatelé 120 / 200" — populace a bydlení.</summary>
-    public static HudLine Population(Localization loc, Simulation sim) =>
-        new(loc.Format("hud.population", Numbers.Format(sim.Population), Numbers.Format(sim.HousingCapacity)),
-            UiPalette.Accent);
+    public static HudLine Population(Localization loc, Simulation sim)
+    {
+        // Bez slova „Obyvatelé": vedle čísla je ikona lidí. Celá věta jde do bubliny.
+        string population = Numbers.Format(sim.Population), housing = Numbers.Format(sim.HousingCapacity);
+        return new HudLine($"{population} / {housing}", UiPalette.TextBright,
+            loc.Format("hud.population", population, housing));
+    }
+
+    /// <summary>
+    /// Nadpis pravého panelu: jméno největšího sídla (stejné jako na sdílecí
+    /// kartě); dokud žádné sídlo nevzniklo, „Bezejmenná osada".
+    /// </summary>
+    public static string CityName(Localization loc, Simulation sim) => CivDle.Logic.Capture.ShareCardText.Headline(sim, loc);
+
+    /// <summary>Ikona nálady vedle spokojenosti: úsměv, neutrální tvář, mračení (stejné prahy jako barva).</summary>
+    public static string MoodIcon(Simulation sim) =>
+        sim.Happiness >= 0.75 ? "ui.mood.happy" : sim.Happiness >= 0.45 ? "ui.mood.neutral" : "ui.mood.sad";
+
+    /// <summary>Ikona ročního období (<c>ui.season.&lt;id&gt;</c>); bez období null.</summary>
+    public static string? SeasonIcon(Simulation sim) => sim.CurrentSeason is { } season ? $"ui.season.{season.Id}" : null;
 
     /// <summary>Budovy bez dělníků — bez nich hráč neví, proč stavění přestalo něco přinášet.</summary>
     public static HudLine IdleBuildings(Localization loc, Simulation sim) =>
@@ -95,15 +112,12 @@ public static class HudText
         bool capped = sim.IsAtScaleCap;
         bool demoCap = capped && isDemo;
         string cap = Numbers.Format(sim.PopulationCap);
-        string text = demoCap
-            ? loc.Format("demo.popCap", cap)
-            : capped
-                ? loc.Format("hud.tierCapped", tierName, cap)
-                : loc.Format("hud.tier", tierName);
+        string text = capped ? loc.Format("hud.tierCapped", tierName, cap) : loc.Format("hud.tier", tierName);
         var color = capped
             ? demoCap ? UiPalette.Warn : UiPalette.TextBright
             : UiPalette.Accent;
-        return new HudLine(text, color);
+        // Věta o stropu ukázky je na kompaktní panel dlouhá - patří do bubliny.
+        return new HudLine(text, color, demoCap ? loc.Format("demo.popCap", cap) : null);
     }
 
     /// <summary>Body Vzestupu a Odkazu — až když je hráč má; nula na startu je jen šum.</summary>
@@ -385,10 +399,6 @@ public static class HudText
 
         return (true, loc["hud.festival"]);
     }
-
-    /// <summary>Jméno terénu pod kurzorem (souřadnice jsou ladicí údaj, hráči nic neříkají).</summary>
-    public static HudLine Cursor(GameContent content, Localization loc, Simulation sim, int tileX, int tileY) =>
-        new(loc[content.Biomes[sim.BiomeAt(tileX, tileY)].NameKey], new Rgba(211, 211, 211));
 
     /// <summary>Barva oznámení podle druhu (toast, oslava).</summary>
     public static Rgba NotificationColor(NotificationKind kind) => kind switch

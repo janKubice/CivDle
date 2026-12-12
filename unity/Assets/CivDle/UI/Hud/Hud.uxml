@@ -11,30 +11,49 @@
             <ui:VisualElement name="resource-rows" class="civ-resource-rows" picking-mode="Ignore" />
             <ui:VisualElement name="summary-row" class="civ-hud-summary" picking-mode="Ignore">
                 <ui:VisualElement name="world-switcher" class="civ-world-switcher" />
-                <ui:Label name="population" class="civ-hud-population" />
                 <ui:Label name="idle" class="civ-text-warn" />
                 <ui:Label name="event-effects" />
             </ui:VisualElement>
             <ui:Label name="governor" class="civ-hud-governor" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="world-info" class="civ-dark-panel civ-hud-world">
-            <ui:Label name="sandbox" />
-            <ui:Label name="frontier" />
-            <ui:Label name="era" />
-            <ui:Label name="era-next" />
-            <ui:Label name="tier" />
-            <ui:Label name="currency" />
-            <ui:Label name="power" />
-            <ui:Label name="weather" />
-            <ui:Label name="hazard" />
-            <ui:Label name="season" />
-            <ui:Label name="tools" />
-            <ui:Label name="pollution" />
-            <ui:Label name="happiness" />
-            <ui:Label name="day" />
-            <ui:Label name="cursor" />
+        <!-- Vpravo nahoře: karta města (jméno, lidé a měřítko, nálada, éra) a pod ní rychlost hry. -->
+        <ui:VisualElement name="right-top" class="civ-hud-right" picking-mode="Ignore">
+            <ui:VisualElement name="world-info" class="civ-dark-panel civ-hud-world">
+                <ui:Label name="city-name" class="civ-city-name" />
+                <ui:VisualElement class="civ-city-row" picking-mode="Ignore">
+                    <ui:VisualElement name="population-icon" class="civ-inline-icon" picking-mode="Ignore" />
+                    <ui:Label name="population" class="civ-city-value" />
+                    <ui:Label name="tier" class="civ-city-tier" />
+                </ui:VisualElement>
+                <ui:VisualElement name="happiness-row" class="civ-city-row" picking-mode="Ignore">
+                    <ui:VisualElement name="happiness-icon" class="civ-inline-icon" picking-mode="Ignore" />
+                    <ui:Label name="happiness" class="civ-city-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="civ-city-divider" picking-mode="Ignore" />
+                <ui:Label name="era" class="civ-city-era" />
+                <ui:Label name="era-next" class="civ-city-hint" />
+                <ui:Label name="sandbox" class="civ-city-line" />
+                <ui:Label name="frontier" class="civ-city-line" />
+                <ui:Label name="currency" class="civ-city-line" />
+                <ui:Label name="power" class="civ-city-line" />
+                <ui:Label name="weather" class="civ-city-line" />
+                <ui:Label name="hazard" class="civ-city-line" />
+                <ui:Label name="tools" class="civ-city-line" />
+                <ui:Label name="pollution" class="civ-city-line" />
+            </ui:VisualElement>
+            <ui:VisualElement name="speed-bar" class="civ-dark-panel civ-speed-bar" />
         </ui:VisualElement>
+
+        <!-- Nad minimapou: roční období a den s časem. -->
+        <ui:VisualElement name="clock" class="civ-dark-panel civ-clock">
+            <ui:VisualElement name="season-icon" class="civ-inline-icon" picking-mode="Ignore" />
+            <ui:Label name="season" class="civ-clock-season" />
+            <ui:Label name="day" class="civ-clock-day" />
+        </ui:VisualElement>
+
+        <!-- Vlevo dole od minimapy: zpět do města. -->
+        <ui:VisualElement name="home-button" class="civ-home-button" />
 
         <ui:VisualElement name="objectives" class="civ-dark-panel civ-objectives" />
 

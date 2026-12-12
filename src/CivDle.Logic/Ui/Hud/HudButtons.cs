@@ -85,10 +85,11 @@ public static class HudButtons
     public static List<(HudSection Section, HudScreenButton Button)> ScreenButtons(
         GameContent content, Simulation sim, bool galaxyOpen)
     {
+        // Rychlost hry a „zpět do města" mají vlastní místo (panel rychlosti pod
+        // kartou města, tlačítko u minimapy); achievementy jsou v menu - v HUD
+        // jen přidávaly ikonu navíc.
         var result = new List<(HudSection, HudScreenButton)>
         {
-            (HudSection.View, HudScreenButton.Speed),
-            (HudSection.View, HudScreenButton.Home),
             (HudSection.View, HudScreenButton.Bottlenecks),
         };
 
@@ -179,8 +180,7 @@ public static class HudButtons
             result.Add((HudSection.Records, HudScreenButton.ChroniclePage));
         }
 
-        // Achievementy a žebříčky zůstávají i v demu — zamčené, ne skryté.
-        result.Add((HudSection.Records, HudScreenButton.Achievements));
+        // Žebříčky zůstávají i v demu - zamčené, ne skryté.
         result.Add((HudSection.Records, HudScreenButton.Leaderboards));
         if (sim.IsFeatureUnlocked("elections") && content.Elections.IsEnabled)
         {

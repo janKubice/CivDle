@@ -173,6 +173,11 @@ public class HudPartsTests
         Assert.DoesNotContain(HudScreenButton.Legacy, buttons);
         Assert.Equal(buttons.Count, buttons.Distinct().Count());
 
+        // Rychlost a „zpět do města" mají vlastní místo, achievementy jsou v menu.
+        Assert.DoesNotContain(HudScreenButton.Speed, buttons);
+        Assert.DoesNotContain(HudScreenButton.Home, buttons);
+        Assert.DoesNotContain(HudScreenButton.Achievements, buttons);
+
         var tools = HudButtons.ToolButtons(content, sim);
         Assert.Equal(HudToolButton.Build, tools[0]);
     }

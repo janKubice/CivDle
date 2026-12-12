@@ -173,6 +173,27 @@ namespace CivDle.App
             }
 
             // Ctrl+Z: samotné Z je moc blízko WASD.
+            // Rychlost hry: mezerník pauza, 1/2/3 = 1×, 2×, 4× (panel rychlosti pod kartou města).
+            if (keys.WasPressed(keyboard, GameAction.PauseGame))
+            {
+                _hud.TogglePause();
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.SpeedNormal))
+            {
+                _hud.SetSpeedStep(1);
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.SpeedFast))
+            {
+                _hud.SetSpeedStep(2);
+            }
+
+            if (keys.WasPressed(keyboard, GameAction.SpeedFastest))
+            {
+                _hud.SetSpeedStep(3);
+            }
+
             if (keys.WasPressed(keyboard, GameAction.Undo) && _services.Input.IsControlDown)
             {
                 Undo();

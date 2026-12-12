@@ -39,6 +39,10 @@ public sealed class KeyMap
         (GameAction.OpenChains, GameKey.C, null),      // řetězCe
         (GameAction.OpenAscend, GameKey.V, null),      // Vzestup
         (GameAction.OpenSettlements, GameKey.O, null), // Osady
+        (GameAction.PauseGame, GameKey.Space, null),
+        (GameAction.SpeedNormal, GameKey.D1, null),
+        (GameAction.SpeedFast, GameKey.D2, null),
+        (GameAction.SpeedFastest, GameKey.D3, null),
     };
 
     private readonly Dictionary<GameAction, GameKey> _keys = new();
