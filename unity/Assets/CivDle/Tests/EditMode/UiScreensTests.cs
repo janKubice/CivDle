@@ -126,6 +126,11 @@ namespace CivDle.Tests.EditMode
                         return controls;
                     },
                     () => new OnlineStatusScreen(ui),
+                    () => new SaveSlotsScreen(ui, SaveSlotsScreen.Purpose.NewGame),
+                    () => new SaveSlotsScreen(ui, SaveSlotsScreen.Purpose.Load),
+                    () => new ConfirmScreen(ui, "title", "text", "ok", () => { }),
+                    () => new StatsHubScreen(ui),
+                    () => new SplashScreen(ui),
                     () =>
                     {
                         // Ladicí menu: každá páka, která neotevírá okno, se zmáčkne a nespadne.
@@ -613,7 +618,8 @@ namespace CivDle.Tests.EditMode
 
                 string texts = Texts(screen);
                 StringAssert.Contains("Petra", texts);
-                StringAssert.Contains("#57", texts, "hráč mimo desítku vidí své pořadí");
+                var ranks = screen.Root.Query<Label>(className: "civ-standing-rank").ToList().ConvertAll(l => l.text);
+                Assert.That(ranks, Does.Contain("57"), "hráč mimo desítku vidí své pořadí");
                 StringAssert.Contains(ui.Loc.Format("board.you", "Já"), texts);
             }
             finally
@@ -735,7 +741,7 @@ namespace CivDle.Tests.EditMode
             var profile = new PlayerProfile();
             return new UiContext(
                 LoadCatalog(), content, galaxy, new Localization(content.Languages, "cs"),
-                new FixedSettings(), new FixedProfile(profile), new SaveStore(savePath), sprites, atlas,
+                new FixedSettings(), new FixedProfile(profile), new SaveSlots(savePath), sprites, atlas,
                 keyboard ?? new ScriptedKeyboard(), flow, hud, screens, popups, isDemo: false, platform);
         }
 
@@ -768,6 +774,10 @@ namespace CivDle.Tests.EditMode
         private sealed class RecordingFlow : IGameFlow
         {
             public bool HasSave { get; set; }
+
+            public int SelectedSlot { get; private set; } = -1;
+
+            public void SelectSlot(int index) => SelectedSlot = index;
 
             public string? Continue() => null;
 

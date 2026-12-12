@@ -36,7 +36,6 @@ namespace CivDle.UI.Screens
             buttons.Clear();
             buttons.Add(UiKit.MenuButton(loc["pause.resume"], Close));
             buttons.Add(UiKit.MenuButton(loc["pause.save"], Save));
-            buttons.Add(UiKit.MenuButton(loc["menu.howto"], () => Ui.Screens.Push(new HowToPlayScreen(Ui))));
             buttons.Add(UiKit.MenuButton(loc["pause.settings"], () => Ui.Screens.Push(new SettingsScreen(Ui))));
             buttons.Add(UiKit.MenuButton(loc["pause.mainMenu"], Ui.Flow.QuitToMenu));
             buttons.Add(UiKit.MenuButton(loc["pause.quit"], Ui.Flow.Exit));

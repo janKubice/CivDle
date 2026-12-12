@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:civ="CivDle.UI.Controls" editor-extension-mode="False">
-    <!-- Hlavní menu (MonoGame MainMenuScreen): znak, jméno hry, tlačítka, deník vývoje. -->
+    <!-- Hlavní menu: znak, jméno hry, tlačítka; vpravo dole verze a stav online služeb. -->
     <ui:VisualElement name="menu-root" class="civ-fill-center" picking-mode="Ignore">
         <ui:VisualElement name="menu-panel" class="civ-dark-panel civ-menu-panel">
             <ui:VisualElement name="logo" class="civ-menu-logo" />
@@ -8,9 +8,6 @@
             <ui:VisualElement name="buttons" class="civ-menu-buttons" />
             <ui:Label name="status" class="civ-text-bad civ-center civ-wrap" />
         </ui:VisualElement>
-        <ui:VisualElement name="devlog" class="civ-dark-panel civ-devlog">
-            <civ:LocLabel key="menu.devlog" class="civ-text-accent" />
-            <ui:ScrollView name="devlog-list" class="civ-devlog-list" />
-        </ui:VisualElement>
+        <ui:VisualElement name="footer" class="civ-menu-footer" />
     </ui:VisualElement>
 </ui:UXML>

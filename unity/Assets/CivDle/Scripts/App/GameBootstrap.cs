@@ -154,6 +154,7 @@ namespace CivDle.App
             }
             else
             {
+                _services.ShowSplash = !Application.isBatchMode;
                 _services.Flow.ShowMenu(status: null);
             }
         }

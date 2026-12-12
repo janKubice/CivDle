@@ -52,6 +52,13 @@ namespace CivDle.App
             if (services.UiContext is { } ui)
             {
                 ui.Screens.ReplaceAll(new MainMenuScreen(ui, status));
+
+                // Úvod jen jednou za spuštění - menu už pod ním stojí a odkryje se.
+                if (services.ShowSplash)
+                {
+                    services.ShowSplash = false;
+                    ui.Screens.Push(new SplashScreen(ui));
+                }
             }
         }
 

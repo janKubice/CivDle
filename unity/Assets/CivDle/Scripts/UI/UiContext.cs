@@ -29,7 +29,7 @@ namespace CivDle.UI
             Localization loc,
             ISettingsAccess settings,
             IProfileAccess profile,
-            SaveStore saves,
+            SaveSlots slots,
             SpriteCatalog sprites,
             RuntimeSpriteAtlas atlas,
             IKeyboardInput keyboard,
@@ -50,7 +50,7 @@ namespace CivDle.UI
             Loc = loc;
             Settings = settings;
             Profile = profile;
-            Saves = saves;
+            Slots = slots;
             Sprites = sprites;
             Atlas = atlas;
             Keyboard = keyboard;
@@ -104,8 +104,11 @@ namespace CivDle.UI
 
         public IProfileAccess Profile { get; }
 
-        /// <summary>Hlavní slot savu.</summary>
-        public SaveStore Saves { get; }
+        /// <summary>Tři sloty uložených her (výběr slotu u nové hry a načítání).</summary>
+        public SaveSlots Slots { get; }
+
+        /// <summary>Úložiště aktivního slotu.</summary>
+        public SaveStore Saves => Slots.Active;
 
         /// <summary>Knihovna kresby (rozměry, okna spritů).</summary>
         public SpriteCatalog Sprites { get; }

@@ -1,17 +1,20 @@
 #nullable enable
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CivDle.UI.Screens
 {
     /// <summary>
-    /// Hlavní menu (převod MonoGame <c>MainMenuScreen</c>): znak, jméno hry,
-    /// jedno velké tlačítko, které hraje (Pokračovat, nebo Hrát), a vpravo
-    /// dole deník vývoje.
+    /// Hlavní menu: znak a jméno hry a krátký sloupec tlačítek - Pokračovat,
+    /// Nová hra, Vlastní svět, Načíst hru, Výzvy, Statistiky, Nastavení,
+    /// Konec. Dřív přes deset položek (návod, řetězce, kronika, muzeum,
+    /// archiv, časosběry, online…); statistiky a sbírky jsou teď pod jedním
+    /// tlačítkem (<see cref="StatsHubScreen"/>), ovládání v Nastavení a stav
+    /// online služeb jako drobné ikony vpravo dole vedle verze hry.
     ///
-    /// <para>Při úplně první návštěvě jen to podstatné — hrát, vlastní svět,
-    /// nastavení, konec; návod a ostatní přibudou, až má hráč rozehranou hru.
-    /// Položky obrazovek, které ještě nejsou převedené (výzvy, kronika, mody…
-    /// — fáze F5), se zatím neukazují.</para>
+    /// <para>Nová hra a vlastní svět se ptají na slot uložené hry
+    /// (<see cref="SaveSlotsScreen"/>); obsazený se přepíše jen po potvrzení.
+    /// Úplně první hra (žádný save) začne rovnou v prvním slotu.</para>
     /// </summary>
     public sealed class MainMenuScreen : UiScreen
     {
@@ -26,10 +29,16 @@ namespace CivDle.UI.Screens
             _buttons = Q<VisualElement>("buttons");
             _status = Q<Label>("status");
             Q<VisualElement>("demo-badge").style.display = ui.IsDemo ? DisplayStyle.Flex : DisplayStyle.None;
-            var logo = ui.Icon("ui.logo");
-            if (logo != null)
+
+            // Znak hry je stejný jako ikona na Steamu (tools/make_brand_assets.py).
+            var logo = Q<VisualElement>("logo");
+            if (Resources.Load<Texture2D>("Brand/emblem") is { } emblem)
             {
-                Q<VisualElement>("logo").style.backgroundImage = new StyleBackground(logo);
+                logo.style.backgroundImage = new StyleBackground(emblem);
+            }
+            else if (ui.Icon("ui.logo") is { } fallback)
+            {
+                logo.style.backgroundImage = new StyleBackground(fallback);
             }
 
             Build();
@@ -40,6 +49,12 @@ namespace CivDle.UI.Screens
 
         /// <summary>Escape v menu nic nezavírá.</summary>
         public override bool HandleEscape() => true;
+
+        public override void OnActivated()
+        {
+            base.OnActivated();
+            Build(); // po návratu z výběru slotu, výzev nebo statistik se může změnit, co je k dispozici
+        }
 
         public override void OnLanguageChanged()
         {
@@ -54,69 +69,32 @@ namespace CivDle.UI.Screens
             _buttons.Clear();
 
             bool hasSave = Ui.Flow.HasSave;
-            _buttons.Add(hasSave
-                ? UiKit.PrimaryButton(loc["menu.continue"], Continue)
-                : UiKit.PrimaryButton(loc["menu.play"], Ui.Flow.QuickStart, loc["tip.play"], tips));
             if (hasSave)
             {
-                _buttons.Add(UiKit.MenuButton(loc["menu.newGame"], Ui.Flow.QuickStart, loc["tip.play"], tips));
+                _buttons.Add(UiKit.PrimaryButton(loc["menu.continue"], Continue));
+                _buttons.Add(UiKit.MenuButton(loc["menu.newGame"], () => NewGame(SaveSlotsScreen.Purpose.NewGame), loc["tip.play"], tips));
+            }
+            else
+            {
+                _buttons.Add(UiKit.PrimaryButton(loc["menu.play"], () => NewGame(SaveSlotsScreen.Purpose.NewGame), loc["tip.play"], tips));
             }
 
-            _buttons.Add(UiKit.MenuButton(loc["menu.customWorld"], () => Ui.Screens.Push(new NewGameScreen(Ui)), loc["tip.customWorld"], tips));
+            _buttons.Add(UiKit.MenuButton(loc["menu.customWorld"], () => NewGame(SaveSlotsScreen.Purpose.CustomWorld), loc["tip.customWorld"], tips));
+            if (hasSave)
+            {
+                _buttons.Add(UiKit.MenuButton(loc["menu.loadGame"],
+                    () => Ui.Screens.Push(new SaveSlotsScreen(Ui, SaveSlotsScreen.Purpose.Load, ShowStatus))));
+            }
 
-            // Výzvy hned pod novou hrou: druhý způsob, jak začít, ne vedlejší
-            // obrazovka. V demu ne — demo má ukázat jádro.
+            // Výzvy: druhý způsob, jak začít. V demu ne — demo má ukázat jádro.
             if (!Ui.IsDemo && Ui.HomeContent.Scenarios.IsEnabled)
             {
                 _buttons.Add(UiKit.MenuButton(loc["scenarios.title"], () => Ui.Screens.Push(new ScenariosScreen(Ui))));
             }
+
             if (hasSave)
             {
-                _buttons.Add(UiKit.MenuButton(loc["menu.howto"], () => Ui.Screens.Push(new HowToPlayScreen(Ui, dimBackground: false))));
-                _buttons.Add(UiKit.MenuButton(loc["menu.controls"], () => Ui.Screens.Push(new ControlsScreen(Ui))));
-                _buttons.Add(UiKit.MenuButton(loc["menu.chains"], () => Ui.Screens.Push(new ChainsScreen(Ui))));
-
-                // Stav online funkcí jen tam, kde nějaké jsou: v demu by hlásil
-                // samé „nedostupné" — a to vypadá jako rozbitá hra.
-                if (!Ui.IsDemo)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["menu.online"], () => Ui.Screens.Push(new OnlineStatusScreen(Ui))));
-                }
-
-                _buttons.Add(UiKit.MenuButton(loc["menu.chronicle"], () => Ui.Screens.Push(new ChronicleScreen(Ui))));
-
-                // Konec kapitoly jde pustit znovu, až ho hráč jednou viděl — dřív
-                // by tlačítko prozradilo, že hra nějaký konec má. A jen když ho
-                // uložené město opravdu umí přehrát (brána v něm stojí otevřená):
-                // jinak tlačítko vedlo na chybovou hlášku. Demo bránu ani galaxii nemá.
-                var profile = Ui.Profile.Current;
-                if (!Ui.IsDemo && profile.ChapterEndingSeen && profile.MainCityGateOpen)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["menu.ending"], ReplayEnding));
-                }
-
-                if (!Ui.IsDemo && profile.GalaxyEndingSeen && profile.MainCityGalaxyUnited)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["menu.galaxyEnding"], ReplayGalaxyEnding));
-                }
-
-                // Muzeum světů, jakmile je v galaktické sbírce aspoň jeden svět.
-                if (!Ui.IsDemo && profile.Galaxy.Count > 0)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["museum.title"], () => Ui.Screens.Push(new MuseumScreen(Ui))));
-                }
-
-                // Archiv měst (Nová hra+) jen tehdy, když v něm něco je.
-                if (!Ui.IsDemo && Ui.Saves.ArchivedFiles().Count > 0)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["archive.title"], () => Ui.Screens.Push(new ArchiveScreen(Ui))));
-                }
-
-                // Sbírka časosběrů, až když v ní něco je — prázdná police v menu by byla jen slib.
-                if (Ui.Saves.Timelapses.ListFiles().Count > 0)
-                {
-                    _buttons.Add(UiKit.MenuButton(loc["timelapse.collection"], () => Ui.Screens.Push(new TimelapseListScreen(Ui))));
-                }
+                _buttons.Add(UiKit.MenuButton(loc["menu.stats"], () => Ui.Screens.Push(new StatsHubScreen(Ui))));
             }
 
             _buttons.Add(UiKit.MenuButton(loc["menu.settings"], () => Ui.Screens.Push(new SettingsScreen(Ui))));
@@ -124,73 +102,76 @@ namespace CivDle.UI.Screens
 
             _status.text = _statusText ?? string.Empty;
             _status.style.display = string.IsNullOrEmpty(_statusText) ? DisplayStyle.None : DisplayStyle.Flex;
-            BuildDevlog();
+            BuildFooter();
         }
 
         /// <summary>
-        /// Přehraje konec kapitoly nad uloženým městem — jen ke čtení, bez
-        /// dohánění offline. Brána stojí na Domovině: když hráč zrovna hraje
-        /// kolonii, přehraje se nad snímkem Domoviny.
+        /// Nová hra nebo vlastní svět: s uloženými hrami výběr slotu (obsazený
+        /// jen po potvrzení), bez nich rovnou do prvního slotu.
         /// </summary>
-        private void ReplayEnding()
+        private void NewGame(SaveSlotsScreen.Purpose purpose)
         {
-            var loaded = Ui.Saves.TryLoad(Ui.Galaxy, out _);
-            var home = loaded == null
-                ? null
-                : loaded.Simulation.Content.World.IsHome
-                    ? loaded.Simulation
-                    : Core.Galaxy.GalaxySession.Resume(Ui.Galaxy, loaded).PeekWorld(Core.Content.WorldScope.HomeId);
-            if (home == null || !home.IsGateOpened)
+            if (Ui.Slots.UsedCount > 0)
             {
-                ShowStatus(Ui.Loc["menu.endingMissing"]);
+                Ui.Screens.Push(new SaveSlotsScreen(Ui, purpose));
                 return;
             }
 
-            Ui.Screens.Push(new EndingScreen(Ui, home, replay: true, newGamePlus: null));
-        }
-
-        /// <summary>Epilog galaxie znovu: nad galaxií z uložené hry, jen ke čtení.</summary>
-        private void ReplayGalaxyEnding()
-        {
-            var loaded = Ui.Saves.TryLoad(Ui.Galaxy, out _);
-            var session = loaded == null ? null : Core.Galaxy.GalaxySession.Resume(Ui.Galaxy, loaded);
-            var home = session?.PeekWorld(Core.Content.WorldScope.HomeId);
-            if (session == null || home == null || !home.IsGalaxyUnited)
+            Ui.Flow.SelectSlot(0);
+            if (purpose == SaveSlotsScreen.Purpose.NewGame)
             {
-                ShowStatus(Ui.Loc["menu.galaxyEndingMissing"]);
-                return;
+                Ui.Flow.QuickStart();
             }
-
-            Ui.Screens.Push(new EndingScreen(Ui, home, replay: true, newGamePlus: null, galaxy: session));
+            else
+            {
+                Ui.Screens.Push(new NewGameScreen(Ui));
+            }
         }
 
-        private void BuildDevlog()
+        /// <summary>
+        /// Vpravo dole: verze hry a drobné ikony online služeb (Steam,
+        /// achievementy, žebříčky, kamarádi) se zelenou či červenou tečkou; co
+        /// znamenají, řekne bublina. V demu jen verze.
+        /// </summary>
+        private void BuildFooter()
         {
-            var devlog = Q<VisualElement>("devlog");
-            var entries = Ui.HomeContent.Devlog;
-            devlog.style.display = entries.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            var list = Q<ScrollView>("devlog-list");
-            list.Clear();
+            var footer = Q<VisualElement>("footer");
+            footer.Clear();
             var loc = Ui.Loc;
-            foreach (var entry in entries)
+            if (!Ui.IsDemo)
             {
-                var block = new VisualElement();
-                block.AddToClassList("civ-devlog-entry");
-                // Nadpis i řádky jdou z jazyků — deník je tak i anglicky.
-                string title = string.IsNullOrEmpty(entry.Date) ? loc[entry.TitleKey] : $"{loc[entry.TitleKey]}  ·  {entry.Date}";
-                block.Add(UiKit.Label(title, "civ-text-bright"));
-                for (int i = 0; i < entry.LineCount; i++)
-                {
-                    var line = UiKit.Label("• " + loc[entry.LineKey(i)], "civ-wrap");
-                    line.style.width = 356;
-                    block.Add(line);
-                }
-
-                list.Add(block);
+                var platform = Ui.Platform;
+                Indicator(footer, "ui.online", loc["online.platform"], platform.IsAvailable, platform.IsAvailable ? "online.platform.on" : "online.platform.off");
+                Indicator(footer, "ui.trophy", loc["online.achievements"], platform.IsAvailable, platform.IsAvailable ? "online.achievements.on" : "online.achievements.off");
+                Indicator(footer, "ui.leaderboard", loc["online.leaderboards"], platform.HasOnlineLeaderboards,
+                    platform.HasOnlineLeaderboards ? "online.leaderboards.on" : "online.leaderboards.off");
+                Indicator(footer, "ui.population", loc["online.friends"], platform.IsAvailable, platform.IsAvailable ? "online.friends.on" : "online.friends.off");
             }
+
+            footer.Add(UiKit.Label(loc.Format("menu.version", GameVersion), "civ-menu-version"));
         }
 
-        /// <summary>Hláška pod tlačítky (save nejde načíst, konec ještě nebyl).</summary>
+        private void Indicator(VisualElement footer, string icon, string caption, bool on, string meaningKey)
+        {
+            var box = new VisualElement();
+            box.AddToClassList("civ-online-indicator");
+            box.Add(UiKit.Icon(Ui.Icon(icon), 20f));
+            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+            dot.AddToClassList("civ-online-dot");
+            dot.EnableInClassList("civ-online-on", on);
+            box.Add(dot);
+            Ui.Tooltips.Attach(box, () => caption + "\n" + Ui.Loc[meaningKey]);
+            footer.Add(box);
+        }
+
+        /// <summary>
+        /// Verze hry pro hráče: verze buildu (build.ps1 ji bere ze souboru
+        /// VERSION v kořeni repa), v editoru „dev".
+        /// </summary>
+        private static string GameVersion =>
+            Application.isEditor || string.IsNullOrEmpty(Application.version) || Application.version.Contains("-") ? "dev" : Application.version;
+
+        /// <summary>Hláška pod tlačítky (save nejde načíst).</summary>
         private void ShowStatus(string text)
         {
             _statusText = text;

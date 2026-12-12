@@ -15,6 +15,12 @@ namespace CivDle.UI
         /// <summary>Je rozehraná hra v hlavním slotu?</summary>
         bool HasSave { get; }
 
+        /// <summary>
+        /// Přepne aktivní slot uložené hry (výběr slotu u nové hry nebo načítání).
+        /// Volba se pamatuje v profilu.
+        /// </summary>
+        void SelectSlot(int index);
+
         /// <summary>Pokračovat v rozehrané hře (načtení, dohnání offline). Vrací chybu k zobrazení, nebo <c>null</c>.</summary>
         string? Continue();
 

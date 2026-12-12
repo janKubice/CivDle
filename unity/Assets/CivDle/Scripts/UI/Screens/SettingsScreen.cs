@@ -98,6 +98,7 @@ namespace CivDle.UI.Screens
         {
             var loc = Ui.Loc;
             var rows = Q<ScrollView>("rows");
+            UiKit.StyleScrollers(rows);
             rows.Clear();
 
             Row(rows, "settings.language", new CycleSelector(loc.Languages.Count, _language, i => LanguageLabel(loc.Languages[i])), i => _language = i);
@@ -134,6 +135,8 @@ namespace CivDle.UI.Screens
 
             var buttons = Q<VisualElement>("buttons");
             buttons.Clear();
+            // Ovládání (přemapování kláves) je tady - z hlavního menu vypadlo, patří k nastavení.
+            buttons.Add(UiKit.MenuButton(loc["menu.controls"], () => Ui.Screens.Push(new ControlsScreen(Ui))));
             buttons.Add(UiKit.MenuButton(loc["settings.apply"], Apply));
             buttons.Add(UiKit.MenuButton(loc["settings.back"], Close));
         }

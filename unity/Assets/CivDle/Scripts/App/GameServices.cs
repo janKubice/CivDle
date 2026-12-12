@@ -37,10 +37,11 @@ namespace CivDle.App
             Sprites = sprites;
             Atlas = new RuntimeSpriteAtlas(sprites);
             Materials = new WorldMaterials();
-            Saves = new SaveStore(paths.MainSavePath);
+            Slots = new SaveSlots(paths.MainSavePath);
             Settings = new SettingsService(paths, content);
             Loc = new Localization(content.Languages, Settings.Current.Language);
             Profile = new ProfileService(paths);
+            Slots.Select(Profile.Current.ActiveSaveSlot);
             Platform = platform ?? CreateLocalPlatform(paths);
             Friends = friends ?? FriendRoster.Empty;
             Audio = new GameAudio();
@@ -69,6 +70,12 @@ namespace CivDle.App
         /// oken — na snímku má být město, ne „sklad je plný".
         /// </summary>
         public bool CaptureMode { get; set; }
+
+        /// <summary>
+        /// Ukázat úvod (logo studia, znak hry) při prvním vstupu do menu. Nastaví
+        /// ho jen běžný start hry; testy a nástroje jdou rovnou na věc.
+        /// </summary>
+        public bool ShowSplash { get; set; }
 
         /// <summary>Zvuk hry (zvuky akcí, zvonohra, hudba, smyčky kulis) — jeden posluchač na celou hru.</summary>
         public GameAudio Audio { get; }
@@ -101,8 +108,11 @@ namespace CivDle.App
         /// <summary>Materiály sítí světa (jeden na stránku atlasu, záře).</summary>
         public WorldMaterials Materials { get; }
 
-        /// <summary>Hlavní slot savu.</summary>
-        public SaveStore Saves { get; }
+        /// <summary>Tři sloty uložených her; ukládá se do aktivního.</summary>
+        public SaveSlots Slots { get; }
+
+        /// <summary>Úložiště aktivního slotu (autosave, Pokračovat, Nová hra+).</summary>
+        public SaveStore Saves => Slots.Active;
 
         /// <summary>Nastavení hráče (jazyk, okno, detail, ovládání…).</summary>
         public SettingsService Settings { get; }
@@ -151,7 +161,7 @@ namespace CivDle.App
         {
             Ui = ui;
             UiContext = new UiContext(
-                catalog, Content, Galaxy, Loc, Settings, Profile, Saves, Sprites, Atlas, Input, Flow,
+                catalog, Content, Galaxy, Loc, Settings, Profile, Slots, Sprites, Atlas, Input, Flow,
                 ui.Hud, ui.Screens, ui.Popups, Edition.IsDemo, Platform)
             {
                 DataDirectory = Paths.DataDirectory,

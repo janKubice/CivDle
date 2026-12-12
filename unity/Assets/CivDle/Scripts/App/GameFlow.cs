@@ -47,7 +47,15 @@ namespace CivDle.App
         /// </summary>
         public event Action? Saving;
 
-        public bool HasSave => _services.Saves.HasSave;
+        public bool HasSave => _services.Slots.AnySave;
+
+        /// <inheritdoc />
+        public void SelectSlot(int index)
+        {
+            _services.Slots.Select(index);
+            _services.Profile.Current.ActiveSaveSlot = _services.Slots.ActiveIndex;
+            _services.Profile.Save();
+        }
 
         /// <summary>Připojí UI (kontext vzniká až s panelem).</summary>
         public void Attach(UiContext ui) => _ui = ui;
@@ -55,6 +63,13 @@ namespace CivDle.App
         /// <inheritdoc />
         public string? Continue()
         {
+            // Aktivní slot může být prázdný (hráč začal novou hru a hned ji zavřel):
+            // Pokračovat pak bere naposledy uloženou hru z ostatních slotů.
+            if (!_services.Saves.HasSave && _services.Slots.MostRecent() is int recent && recent >= 0)
+            {
+                SelectSlot(recent);
+            }
+
             var loaded = _services.Saves.TryLoad(_services.Galaxy, out string? error);
             if (loaded == null)
             {
@@ -101,14 +116,30 @@ namespace CivDle.App
             Saving?.Invoke();
             var simulation = game.Simulation;
             var metadata = new SaveMetadata(game.Metadata.Seed, game.Metadata.SizeId, game.Metadata.PresetId, DateTime.UtcNow);
+            bool saved;
             if (game.Session is { } session && ReferenceEquals(session.Active, simulation) && !simulation.InScenario)
             {
                 session.State.Observe(simulation);
                 session.State.Refresh(simulation);
-                return _services.Saves.TrySave(simulation, metadata, session.State);
+                saved = _services.Saves.TrySave(simulation, metadata, session.State);
+            }
+            else
+            {
+                saved = SavesFor(simulation).TrySave(simulation, metadata);
             }
 
-            return SavesFor(simulation).TrySave(simulation, metadata);
+            // Popisek slotu pro výběr slotu (jméno města, lidé, čas) - jen u hlavních her, výzvy mají svůj soubor.
+            if (saved && !simulation.InScenario)
+            {
+                _services.Slots.WriteInfo(new SaveSlotInfo(
+                    Logic.Capture.ShareCardText.Headline(simulation, _services.Loc),
+                    simulation.Population,
+                    simulation.TickCount / (double)Simulation.TicksPerSecond,
+                    simulation.Content.World.Id,
+                    DateTime.UtcNow));
+            }
+
+            return saved;
         }
 
         /// <inheritdoc />

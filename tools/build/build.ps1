@@ -267,6 +267,14 @@ if (Test-Path $lockFile) {
 }
 
 if (-not $Version) {
+    # Verze pro hráče je v souboru VERSION v kořeni repa (menu ji ukazuje); commit jde do build-info.json.
+    $versionFile = Join-Path $repo 'VERSION'
+    if (Test-Path $versionFile) {
+        $Version = (Get-Content $versionFile -Raw).Trim()
+    }
+}
+
+if (-not $Version) {
     $Version = (& git -C $repo describe --tags --always --dirty 2>$null)
     if (-not $Version) {
         $Version = '0.0.0-dev'
