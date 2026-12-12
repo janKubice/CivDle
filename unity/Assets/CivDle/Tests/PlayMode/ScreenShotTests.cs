@@ -101,6 +101,12 @@ namespace CivDle.Tests.PlayMode
                     return ending;
                 }),
                 ("templates", () => new TemplatesScreen(ui, () => { }, _ => { })),
+                ("quests", () => new QuestsScreen(ui, sim)),
+                ("main-menu", () => new MainMenuScreen(ui)),
+                ("slots", () => new SaveSlotsScreen(ui, SaveSlotsScreen.Purpose.NewGame)),
+                ("stats-hub", () => new StatsHubScreen(ui)),
+                ("settings", () => new SettingsScreen(ui)),
+                ("pause", () => new PauseScreen(ui)),
             };
 
             if (sim.Content.PointsOfInterest.Count > 0)

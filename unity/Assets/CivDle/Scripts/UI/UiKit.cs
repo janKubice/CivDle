@@ -169,6 +169,113 @@ namespace CivDle.UI
             return button;
         }
 
+        /// <summary>
+        /// Tenké zaoblené posuvníky bez šipek u všech <see cref="Scroller"/> pod
+        /// <paramref name="root"/>. Nastavuje se přímo na prvcích: pravidla v USS
+        /// proti výchozímu motivu Unity nezabírala spolehlivě (šířka a barvy
+        /// zůstávaly široké šedé) a jednotný vzhled byl požadavek do vydání.
+        /// </summary>
+        public static void StyleScrollers(VisualElement root)
+        {
+            root.Query<Scroller>().ForEach(StyleScroller);
+        }
+
+        private static void StyleScroller(Scroller scroller)
+        {
+            bool vertical = scroller.direction == SliderDirection.Vertical;
+            const float thickness = 10f;
+            var draggerElement = scroller.slider.Q(className: "unity-base-slider__dragger");
+
+            // Výchozí motiv kreslí šedé pozadí na víc vnořených prvcích (slider,
+            // kontejner tažítka, dráha) — všechny průhledné, kromě tažítka.
+            scroller.Query<VisualElement>().ForEach(element =>
+            {
+                if (draggerElement != null && (element == draggerElement || draggerElement.Contains(element)))
+                {
+                    return;
+                }
+
+                element.style.backgroundColor = new StyleColor(UnityEngine.Color.clear);
+                element.style.borderTopWidth = 0f;
+                element.style.borderBottomWidth = 0f;
+                element.style.borderLeftWidth = 0f;
+                element.style.borderRightWidth = 0f;
+            });
+            scroller.style.backgroundColor = new StyleColor(UnityEngine.Color.clear);
+            scroller.style.borderTopWidth = 0f;
+            scroller.style.borderBottomWidth = 0f;
+            scroller.style.borderLeftWidth = 0f;
+            scroller.style.borderRightWidth = 0f;
+            if (vertical)
+            {
+                scroller.style.width = thickness;
+                scroller.style.minWidth = thickness;
+                scroller.style.maxWidth = thickness;
+                scroller.style.marginLeft = 4f;
+                scroller.slider.style.width = thickness;
+                scroller.slider.style.minWidth = thickness;
+                scroller.slider.style.maxWidth = thickness;
+            }
+            else
+            {
+                scroller.style.height = thickness;
+                scroller.style.minHeight = thickness;
+                scroller.style.maxHeight = thickness;
+                scroller.style.marginTop = 4f;
+                scroller.slider.style.height = thickness;
+                scroller.slider.style.minHeight = thickness;
+                scroller.slider.style.maxHeight = thickness;
+            }
+
+            scroller.lowButton.style.display = DisplayStyle.None;
+            scroller.highButton.style.display = DisplayStyle.None;
+            var slider = scroller.slider;
+            slider.style.marginLeft = 0f;
+            slider.style.marginRight = 0f;
+            slider.style.marginTop = 0f;
+            slider.style.marginBottom = 0f;
+            slider.style.flexGrow = 1f;
+            if (slider.Q(className: "unity-base-slider__tracker") is { } tracker)
+            {
+                // Krycí barvy: projekt míchá v lineárním prostoru a 5% bílá tam
+                // vycházela jako světle šedý pruh.
+                tracker.style.backgroundColor = new UnityEngine.Color32(32, 38, 50, 255);
+                Round(tracker, 5f);
+                tracker.style.marginLeft = 0f;
+                tracker.style.marginRight = 0f;
+                tracker.style.marginTop = 0f;
+                tracker.style.marginBottom = 0f;
+            }
+
+            if (slider.Q(className: "unity-base-slider__dragger") is { } dragger)
+            {
+                dragger.style.backgroundColor = new UnityEngine.Color32(96, 118, 148, 255);
+                Round(dragger, 5f);
+                if (vertical)
+                {
+                    dragger.style.width = thickness - 2f;
+                    dragger.style.left = 1f;
+                }
+                else
+                {
+                    dragger.style.height = thickness - 2f;
+                    dragger.style.top = 1f;
+                }
+            }
+        }
+
+        private static void Round(VisualElement element, float radius)
+        {
+            element.style.borderTopWidth = 0f;
+            element.style.borderBottomWidth = 0f;
+            element.style.borderLeftWidth = 0f;
+            element.style.borderRightWidth = 0f;
+            element.style.borderTopLeftRadius = radius;
+            element.style.borderTopRightRadius = radius;
+            element.style.borderBottomLeftRadius = radius;
+            element.style.borderBottomRightRadius = radius;
+        }
+
         /// <summary>Ikona ze spritu atlasu ve čtverci <paramref name="size"/>.</summary>
         public static VisualElement Icon(Sprite? sprite, float size)
         {

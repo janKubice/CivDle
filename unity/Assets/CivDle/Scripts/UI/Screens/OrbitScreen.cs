@@ -62,6 +62,7 @@ namespace CivDle.UI.Screens
             _card.style.width = PanelWidth;
             _cardBody = new ScrollView(ScrollViewMode.Vertical);
             _cardBody.AddToClassList("civ-scroll-list");
+            UiKit.StyleScrollers(_cardBody);
             _card.Add(_cardBody);
             _canvas.Add(_card);
             Build();

@@ -85,17 +85,22 @@ namespace CivDle.UI.Screens
                 return;
             }
 
-            var card = Card(list, UiPalette.Panel, new Rgba(UiPalette.TextBright, 0.5f), 1f);
-            Line(card, loc.Format("citizen.line", sim.PendingCitizenName, loc[def.TextKey]), UiPalette.TextBright);
-            Line(card, loc.Format("citizen.needs", CostFormat.Line(Ui.Content, loc, def.Cost)), UiPalette.TextBright);
-            Line(card, loc.Format("citizen.timeLeft", DurationFormat.FromTicks(sim.PendingCitizenRequest.TicksLeft)), UiPalette.Text);
+            var card = QuestCard(list, "civ-quest-citizen");
+            var title = TitleRow(card, sim.PendingCitizenName);
+            title.Add(UiKit.Label(loc.Format("citizen.timeLeft", DurationFormat.FromTicks(sim.PendingCitizenRequest.TicksLeft)), "civ-quest-pill"));
+            card.Add(UiKit.Label(loc.Format("citizen.line", sim.PendingCitizenName, loc[def.TextKey]), "civ-quest-desc"));
+            var needs = new CivDle.UI.Hud.CostGrid(Ui, def.Cost);
+            needs.Refresh(sim, colorCues: Ui.Settings.Current.ColorCues);
+            card.Add(needs.Root);
             if (sim.CanHelpCitizen())
             {
-                card.Add(UiKit.SmallButton(loc["citizen.help"], () =>
+                var help = UiKit.SmallButton(loc["citizen.help"], () =>
                 {
                     _simulation.TryHelpCitizen();
                     Rebuild();
-                }));
+                });
+                help.AddToClassList("civ-quest-deliver");
+                card.Add(help);
             }
 
             Ui.Tooltips.Attach(card, () => loc["tip.citizens"]);
@@ -156,26 +161,27 @@ namespace CivDle.UI.Screens
             bool canDeliver = sim.CanFulfilContract(slot);
             long stock = (long)sim.GetResource(def.DemandResourceIndex);
 
-            var card = Card(list,
-                canDeliver ? UiPalette.Panel : UiPalette.PanelDeep,
-                canDeliver ? new Rgba(UiPalette.Good, 0.9f) : new Rgba(UiPalette.Accent, 0.55f),
-                canDeliver ? 2f : 1f);
-            Line(card, loc[def.NameKey], UiPalette.TextBright);
-            Line(card, loc.Format("contract.demand", loc[Ui.Content.Resources[def.DemandResourceIndex].NameKey], state.DemandAmount), UiPalette.TextBright);
-
-            long shown = Math.Min(stock, state.DemandAmount);
-            card.Add(ProgressBar(state.DemandAmount > 0 ? shown / (double)state.DemandAmount : 1.0, ColumnWidth - 54f));
-            Line(card, $"{Numbers.Format(shown)} / {Numbers.Format(state.DemandAmount)}", canDeliver ? UiPalette.Good : UiPalette.Text);
-            Line(card, loc.Format("contract.rewardLabel", RewardLine(slot, def)), UiPalette.Good);
+            var card = QuestCard(list, canDeliver ? "civ-quest-ready" : "civ-quest-contract");
 
             // Termín barvou: poslední čtvrtina červená.
             double left = def.DurationTicks > 0 ? state.TicksLeft / (double)def.DurationTicks : 0;
-            Line(card, loc.Format("contract.timeLeft", DurationFormat.FromTicks(state.TicksLeft)), left < 0.25 ? UiPalette.Bad : UiPalette.Text);
+            var title = TitleRow(card, loc[def.NameKey]);
+            var time = UiKit.Label(loc.Format("contract.timeLeft", DurationFormat.FromTicks(state.TicksLeft)), "civ-quest-pill");
+            time.EnableInClassList("civ-quest-pill-bad", left < 0.25);
+            title.Add(time);
 
+            var resource = Ui.Content.Resources[def.DemandResourceIndex];
+            long shown = Math.Min(stock, state.DemandAmount);
+            ProgressRow(card, $"icon.{resource.Id}", loc[resource.NameKey],
+                state.DemandAmount > 0 ? shown / (double)state.DemandAmount : 1.0,
+                $"{Numbers.Format(shown)} / {Numbers.Format(state.DemandAmount)}");
+
+            var footer = new VisualElement();
+            footer.AddToClassList("civ-quest-footer");
+            Rewards(footer, _simulation.ContractReward(slot), def.LegacyPoints);
             if (canDeliver)
             {
-                Line(card, "✓ " + loc["contract.ready"], UiPalette.Good);
-                card.Add(UiKit.MenuButton(loc["contract.deliver"], () =>
+                var deliver = UiKit.SmallButton(loc["contract.deliver"], () =>
                 {
                     // Text odměny PŘED odevzdáním — pak už je slot prázdný.
                     string reward = RewardLine(slot, def);
@@ -185,17 +191,19 @@ namespace CivDle.UI.Screens
                     }
 
                     Rebuild();
-                }));
+                });
+                deliver.AddToClassList("civ-quest-deliver");
+                footer.Add(deliver);
             }
             else
             {
-                Line(card, loc.Format("contract.notEnough", Math.Max(1, state.DemandAmount - stock)), UiPalette.Warn);
+                footer.Add(UiKit.Label(loc.Format("contract.notEnough", Math.Max(1, state.DemandAmount - stock)), "civ-quest-missing"));
             }
 
+            card.Add(footer);
             Ui.Tooltips.Attach(card, () => loc["tip.contracts"]);
         }
 
-        /// <summary>Dnešní výzvy — platí jen dnes, takže je hráč vidí před úkoly.</summary>
         private void AddDailyChallenges(VisualElement list)
         {
             var loc = Ui.Loc;
@@ -212,19 +220,25 @@ namespace CivDle.UI.Screens
                 var challenge = catalog.Challenges[active[slot]];
                 if (_simulation.IsChallengeDone(slot))
                 {
-                    CompletedRow(list, loc[challenge.NameKey]);
+                    var done = new VisualElement();
+                    done.AddToClassList("civ-quest-chips");
+                    Chip(done, loc[challenge.NameKey], "civ-quest-chip-done");
+                    list.Add(done);
                     continue;
                 }
 
                 // Pokrok od vydání sady — dnešní číslo, ne celoherní metrika.
                 long progress = _simulation.ChallengeProgress(slot);
                 long target = challenge.Condition.Target;
-                var card = Card(list, UiPalette.PanelDeep, new Rgba(UiPalette.Accent, 0.55f), 1f);
-                Line(card, loc[challenge.NameKey], UiPalette.TextBright);
-                Line(card, loc[challenge.DescriptionKey], UiPalette.Text);
-                card.Add(ProgressBar(target > 0 ? Math.Min(progress, target) / (double)target : 1.0, ColumnWidth - 54f, tall: false));
-                Line(card, $"{Math.Min(progress, target)} / {target}   "
-                    + loc.Format("panel.reward", CostFormat.Line(Ui.Content, loc, challenge.Reward)), UiPalette.Good);
+                var card = QuestCard(list, "civ-quest-daily");
+                TitleRow(card, loc[challenge.NameKey]);
+                card.Add(UiKit.Label(loc[challenge.DescriptionKey], "civ-quest-desc"));
+                ProgressRow(card, null, null, target > 0 ? Math.Min(progress, target) / (double)target : 1.0,
+                    $"{Numbers.Format(Math.Min(progress, target))} / {Numbers.Format(target)}");
+                var footer = new VisualElement();
+                footer.AddToClassList("civ-quest-footer");
+                Rewards(footer, challenge.Reward, 0);
+                card.Add(footer);
                 Ui.Tooltips.Attach(card, () => loc["tip.challenges"]);
             }
 
@@ -261,7 +275,7 @@ namespace CivDle.UI.Screens
                     }
 
                     var quest = content.Quests[i];
-                    ActiveRow(list, loc[quest.NameKey], loc[quest.DescriptionKey], quest.Condition, quest.Reward, quest.Id);
+                    ActiveRow(list, loc[quest.NameKey], loc[quest.DescriptionKey], quest.Condition, quest.Reward, quest.Id, late: true);
                 }
             }
 
@@ -270,54 +284,60 @@ namespace CivDle.UI.Screens
             ActiveRow(list, loc.Format("quest.dynamic", target), loc.Format("quest.dynamic.desc", target),
                 new GoalCondition(dynamic.BaseCondition.Kind, dynamic.BaseCondition.Param, target), dynamic.BaseReward, null);
 
-            bool anyCompleted = false;
+            // Splněné a přerostlé jako drobné štítky — dřív každý celou kartou
+            // a seznam splněných odsunul aktivní cíle daleko pod okraj.
+            VisualElement? completed = null;
             for (int i = 0; i < content.Quests.Count; i++)
             {
                 if (sim.IsQuestCompleted(i))
                 {
-                    if (!anyCompleted)
+                    if (completed == null)
                     {
                         Header(list, loc["panel.quests.completed"]);
-                        anyCompleted = true;
+                        completed = new VisualElement();
+                        completed.AddToClassList("civ-quest-chips");
+                        list.Add(completed);
                     }
 
-                    CompletedRow(list, loc[content.Quests[i].NameKey]);
+                    Chip(completed, "✓ " + loc[content.Quests[i].NameKey], "civ-quest-chip-done");
                 }
             }
 
             // Přerostlé: automatika je udělala jinak, než je úkol počítá — šedě, bez odměny.
-            bool anyRetired = false;
+            VisualElement? retired = null;
             for (int i = 0; i < content.Quests.Count; i++)
             {
                 if (sim.IsQuestRetired(i))
                 {
-                    if (!anyRetired)
+                    if (retired == null)
                     {
                         var header = Header(list, loc["panel.quests.retired"]);
                         Ui.Tooltips.Attach(header, () => loc["tip.questRetired"]);
-                        anyRetired = true;
+                        retired = new VisualElement();
+                        retired.AddToClassList("civ-quest-chips");
+                        list.Add(retired);
                     }
 
-                    Line(list, "· " + loc[content.Quests[i].NameKey], UiPalette.TextFaint);
+                    Chip(retired, loc[content.Quests[i].NameKey], "civ-quest-chip-retired");
                 }
             }
         }
 
         private void ActiveRow(VisualElement list, string name, string description, GoalCondition condition,
-            IReadOnlyList<ResourceAmount> reward, string? questId)
+            IReadOnlyList<ResourceAmount> reward, string? questId, bool late = false)
         {
             var loc = Ui.Loc;
             var content = Ui.Content;
             long current = Math.Min(_simulation.EvaluateMetric(condition.Kind, condition.Param), condition.Target);
-            var card = Card(list, UiPalette.Panel, new Rgba(0, 0, 0, 0), 0f);
-            Line(card, name, UiPalette.Accent);
-            Line(card, description, new Rgba(211, 211, 211));
-            card.Add(ProgressBar(condition.Target > 0 ? current / (double)condition.Target : 1.0, ColumnWidth - 54f));
-            Line(card, $"{current} / {condition.Target}", UiPalette.Good);
-            if (reward.Count > 0)
-            {
-                Line(card, loc.Format("panel.reward", CostFormat.Line(content, loc, reward)), new Rgba(128, 128, 128));
-            }
+            var card = QuestCard(list, late ? "civ-quest-late" : "civ-quest-active");
+            TitleRow(card, name);
+            card.Add(UiKit.Label(description, "civ-quest-desc"));
+            ProgressRow(card, null, null, condition.Target > 0 ? current / (double)condition.Target : 1.0,
+                $"{Numbers.Format(current)} / {Numbers.Format(condition.Target)}");
+
+            var footer = new VisualElement();
+            footer.AddToClassList("civ-quest-footer");
+            Rewards(footer, reward, 0);
 
             // Velký cíl odměňuje pomníkem — hráč má vidět, za čím jde.
             if (questId != null)
@@ -326,47 +346,113 @@ namespace CivDle.UI.Screens
                 {
                     if (building.UnlockedBy == $"quest:{questId}")
                     {
-                        Line(card, loc.Format("panel.unlocks", loc[building.NameKey]), UiPalette.Warn);
+                        var unlock = new VisualElement();
+                        unlock.AddToClassList("civ-quest-unlock");
+                        unlock.Add(UiKit.Icon(Ui.Icon(building.Id) ?? Ui.Icon("ui.trophy"), 20f));
+                        unlock.Add(UiKit.Label(loc.Format("panel.unlocks", loc[building.NameKey]), "civ-quest-unlock-text"));
+                        footer.Add(unlock);
                     }
                 }
             }
+
+            if (footer.childCount > 0)
+            {
+                card.Add(footer);
+            }
         }
 
-        private void CompletedRow(VisualElement list, string name)
+        /// <summary>Karta cíle s barevným proužkem vlevo podle druhu (úkol, velký cíl, zakázka).</summary>
+        private static VisualElement QuestCard(VisualElement list, string kind)
         {
-            var card = Card(list, UiPalette.Panel, new Rgba(0, 0, 0, 0), 0f);
-            card.style.flexDirection = FlexDirection.Row;
-            card.style.justifyContent = Justify.SpaceBetween;
-            card.style.paddingTop = 6f;
-            card.style.paddingBottom = 6f;
-            Line(card, name, UiPalette.TextDim);
-            Line(card, Ui.Loc["quest.done"], new Rgba(144, 238, 144));
+            var card = new VisualElement();
+            card.AddToClassList("civ-quest-card");
+            card.AddToClassList(kind);
+            list.Add(card);
+            return card;
+        }
+
+        private static VisualElement TitleRow(VisualElement card, string title)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("civ-quest-title-row");
+            row.Add(UiKit.Label(title, "civ-quest-title"));
+            card.Add(row);
+            return row;
+        }
+
+        /// <summary>Pruh postupu přes celou kartu a číslo vpravo (volitelně ikona a jméno suroviny).</summary>
+        private void ProgressRow(VisualElement card, string? iconId, string? label, double fraction, string value)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("civ-quest-progress");
+            if (iconId != null)
+            {
+                row.Add(UiKit.Icon(Ui.Icon(iconId), 18f));
+            }
+
+            if (label != null)
+            {
+                row.Add(UiKit.Label(label, "civ-quest-progress-label"));
+            }
+
+            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+            bar.AddToClassList("civ-quest-bar");
+            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.AddToClassList("civ-quest-bar-fill");
+            fill.style.width = Length.Percent((float)(Math.Max(0, Math.Min(1, fraction)) * 100.0));
+            bar.Add(fill);
+            row.Add(bar);
+            var number = UiKit.Label(value, "civ-quest-progress-value");
+            number.EnableInClassList("civ-quest-progress-full", fraction >= 1.0);
+            row.Add(number);
+            card.Add(row);
+        }
+
+        /// <summary>Odměna jako štítky s ikonou suroviny (a body Odkazu).</summary>
+        private void Rewards(VisualElement parent, IReadOnlyList<ResourceAmount> reward, int legacyPoints)
+        {
+            if (reward.Count == 0 && legacyPoints <= 0)
+            {
+                return;
+            }
+
+            var row = new VisualElement();
+            row.AddToClassList("civ-quest-rewards");
+            foreach (var amount in reward)
+            {
+                var resource = Ui.Content.Resources[amount.ResourceIndex];
+                var chip = new VisualElement();
+                chip.AddToClassList("civ-quest-reward");
+                chip.Add(UiKit.Icon(Ui.Icon($"icon.{resource.Id}"), 16f));
+                chip.Add(UiKit.Label("+" + Numbers.Format(amount.Amount), "civ-quest-reward-amount"));
+                Ui.Tooltips.Attach(chip, Ui.Loc[resource.NameKey]);
+                row.Add(chip);
+            }
+
+            if (legacyPoints > 0)
+            {
+                var chip = new VisualElement();
+                chip.AddToClassList("civ-quest-reward");
+                chip.Add(UiKit.Icon(Ui.Icon("ui.legacy"), 16f));
+                chip.Add(UiKit.Label(Ui.Loc.Format("contract.legacyReward", legacyPoints), "civ-quest-reward-amount"));
+                row.Add(chip);
+            }
+
+            parent.Add(row);
+        }
+
+        private static void Chip(VisualElement parent, string text, string kind)
+        {
+            var chip = UiKit.Label(text, "civ-quest-chip");
+            chip.AddToClassList(kind);
+            parent.Add(chip);
         }
 
         private static Label Header(VisualElement list, string text)
         {
-            var label = UiKit.Label(text, "civ-text-accent");
-            label.style.marginTop = 6f;
+            var label = UiKit.Label(text, "civ-quest-header");
             list.Add(label);
             return label;
-        }
-
-        private static VisualElement Card(VisualElement list, Rgba fill, Rgba border, float borderWidth)
-        {
-            var card = new VisualElement();
-            card.AddToClassList("civ-card");
-            card.style.backgroundColor = UiKit.Color(fill);
-            card.style.borderTopWidth = borderWidth;
-            card.style.borderBottomWidth = borderWidth;
-            card.style.borderLeftWidth = borderWidth;
-            card.style.borderRightWidth = borderWidth;
-            var color = UiKit.Color(border);
-            card.style.borderTopColor = color;
-            card.style.borderBottomColor = color;
-            card.style.borderLeftColor = color;
-            card.style.borderRightColor = color;
-            list.Add(card);
-            return card;
         }
     }
 }

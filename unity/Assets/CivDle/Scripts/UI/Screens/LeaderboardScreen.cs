@@ -23,7 +23,7 @@ namespace CivDle.UI.Screens
     /// </summary>
     public sealed class LeaderboardScreen : DialogScreen
     {
-        private const float Width = 720f;
+        private const float Width = 900f;
         private readonly Simulation _simulation;
         private readonly IReadOnlyList<LeaderboardDef> _challenges;
         private readonly long _galaxyStars;
@@ -73,31 +73,47 @@ namespace CivDle.UI.Screens
             bool online = platform.HasOnlineLeaderboards && platform.LeaderboardsAllowed;
             SetTitle(loc["board.title"], loc[online ? "board.sourceOnline" : "board.sourceLocal"]);
 
-            var header = Row(Body);
-            Cell(header, loc["board.category"], 300f, UiPalette.TextDim);
-            Cell(header, loc["board.now"], 140f, UiPalette.TextDim);
-            Cell(header, loc["board.best"], 140f, UiPalette.TextDim);
-            Cell(header, loc["board.top"], 140f, UiPalette.TextDim);
+            // Vlevo dlaždice kategorií (teď, rekord, nejlepší), vpravo pořadí vybrané.
+            // Dřív jedna široká tabulka s vodorovným posuvníkem přes celé okno.
+            var layout = new VisualElement();
+            layout.AddToClassList("civ-board-layout");
+            Body.Add(layout);
 
-            var list = RememberScroll(300f);
+            var list = RememberScroll(430f);
+            list.AddToClassList("civ-board-list");
+            var grid = new VisualElement();
+            grid.AddToClassList("civ-board-grid");
             foreach (var board in PlatformCatalog.Leaderboards)
             {
-                BoardRow(list, board, loc[board.LabelKey]);
+                Tile(grid, board, loc[board.LabelKey]);
             }
 
-            Header(list, loc["board.challenges"]);
-            foreach (var board in _challenges)
+            list.Add(grid);
+            if (_challenges.Count > 0)
             {
-                BoardRow(list, board, loc[board.LabelKey]);
+                Header(list, loc["board.challenges"]);
+                var challenges = new VisualElement();
+                challenges.AddToClassList("civ-board-grid");
+                foreach (var board in _challenges)
+                {
+                    Tile(challenges, board, loc[board.LabelKey]);
+                }
+
+                list.Add(challenges);
             }
 
-            Body.Add(list);
-            Standings(online);
+            layout.Add(list);
+            var standings = new VisualElement();
+            standings.AddToClassList("civ-board-standings");
+            layout.Add(standings);
+            Standings(standings, online);
             AddButton(loc["panel.close"], Close);
         }
 
-        private void BoardRow(VisualElement list, LeaderboardDef board, string label)
+        /// <summary>Dlaždice kategorie: jméno, hodnota teď velkým písmem, pod ní rekord a špička.</summary>
+        private void Tile(VisualElement grid, LeaderboardDef board, string label)
         {
+            var loc = Ui.Loc;
             var platform = Ui.Platform;
             long? current = CurrentValue(board);
             long? best = platform.PersonalBest(board.Id);
@@ -106,50 +122,66 @@ namespace CivDle.UI.Screens
             // Zelená, když se hráč právě dotahuje na rekord — u rychlostních
             // žebříčků je „lepší" naopak nižší.
             bool atBest = current.HasValue && best.HasValue && (board.Ascending ? current.Value <= best.Value : current.Value >= best.Value);
-            var card = Card(list);
-            card.EnableInClassList("civ-card-accent", board.Id == _selected.Id);
-            card.RegisterCallback<ClickEvent>(_ => Select(board));
-            var row = Row(card);
-            Cell(row, label, 300f, board.Id == _selected.Id ? UiPalette.Accent : UiPalette.TextBright);
-            Cell(row, current.HasValue ? Format(current.Value, board) : "-", 140f, atBest ? UiPalette.Good : UiPalette.Text);
-            Cell(row, best.HasValue ? Format(best.Value, board) : "-", 140f, UiPalette.TextBright);
-            Cell(row, top.Count > 0 ? Format(top[0].Score, board) : "-", 140f, UiPalette.Accent);
+            var tile = new Button(() => Select(board));
+            tile.AddToClassList("civ-button");
+            tile.AddToClassList("civ-board-tile");
+            tile.EnableInClassList("civ-selected", board.Id == _selected.Id);
+
+            tile.Add(UiKit.Label(label, "civ-board-label"));
+            var value = UiKit.Label(current.HasValue ? Format(current.Value, board) : "-", "civ-board-value");
+            value.style.color = UiKit.Color(atBest ? UiPalette.Good : UiPalette.TextBright);
+            tile.Add(value);
+            tile.Add(UiKit.Label(loc.Format("board.tileLine",
+                best.HasValue ? Format(best.Value, board) : "-",
+                top.Count > 0 ? Format(top[0].Score, board) : "-"), "civ-board-sub"));
+            tile.Query<VisualElement>().ForEach(child =>
+            {
+                if (child != tile)
+                {
+                    child.pickingMode = PickingMode.Ignore;
+                }
+            });
+            grid.Add(tile);
         }
 
         /// <summary>Celá špička vybrané kategorie a hráčovo pořadí (i mimo první desítku).</summary>
-        private void Standings(bool online)
+        private void Standings(VisualElement panel, bool online)
         {
             var loc = Ui.Loc;
             var board = _selected;
-            Header(Body, loc.Format("board.standings", loc[board.LabelKey]));
+            panel.Add(UiKit.Label(loc[board.LabelKey], "civ-board-standings-title"));
             var entries = Ui.Platform.TopScores(board.Id, 10);
             if (entries.Count == 0)
             {
-                Line(Body, loc[online ? "board.loading" : "board.empty"], UiPalette.TextDim);
+                Line(panel, loc[online ? "board.loading" : "board.empty"], UiPalette.TextDim);
                 return;
             }
 
             bool playerShown = false;
             foreach (var entry in entries)
             {
-                StandingRow(entry, board);
+                StandingRow(panel, entry, board);
                 playerShown |= entry.IsLocalPlayer;
             }
 
             if (!playerShown && (Ui.Platform as ILeaderboardFeed)?.PlayerEntry(board.Id) is { } player)
             {
-                Line(Body, "…", UiPalette.TextDim);
-                StandingRow(player, board);
+                Line(panel, "…", UiPalette.TextDim);
+                StandingRow(panel, player, board);
             }
         }
 
-        private void StandingRow(LeaderboardEntry entry, LeaderboardDef board)
+        private void StandingRow(VisualElement panel, LeaderboardEntry entry, LeaderboardDef board)
         {
-            var color = entry.IsLocalPlayer ? UiPalette.Good : UiPalette.Text;
-            var row = Row(Body);
-            Cell(row, $"#{entry.Rank}", 70f, color);
-            Cell(row, entry.IsLocalPlayer ? Ui.Loc.Format("board.you", entry.PlayerName) : entry.PlayerName, 430f, color);
-            Cell(row, Format(entry.Score, board), 160f, color);
+            var row = new VisualElement();
+            row.AddToClassList("civ-standing-row");
+            row.EnableInClassList("civ-standing-you", entry.IsLocalPlayer);
+            var rank = UiKit.Label($"{entry.Rank}", "civ-standing-rank");
+            rank.EnableInClassList("civ-standing-podium", entry.Rank <= 3);
+            row.Add(rank);
+            row.Add(UiKit.Label(entry.IsLocalPlayer ? Ui.Loc.Format("board.you", entry.PlayerName) : entry.PlayerName, "civ-standing-name"));
+            row.Add(UiKit.Label(Format(entry.Score, board), "civ-standing-score"));
+            panel.Add(row);
         }
 
         /// <summary>Čas se ukazuje jako čas, počty jako zkrácená velká čísla.</summary>

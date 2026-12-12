@@ -39,21 +39,45 @@ namespace CivDle.UI.Screens
         {
             var loc = Ui.Loc;
             SetTitle(loc["chronicle.page.title"]);
+
+            // Stránka jako kniha: jméno města, tři čísla a pod tím časová osa —
+            // čas vlevo, věta vpravo. Dřív holý odstavec řádků.
+            var page = new UnityEngine.UIElements.VisualElement();
+            page.AddToClassList("civ-chronicle-page");
+            page.Add(UiKit.Label(ShareCardText.Headline(_simulation, loc), "civ-chronicle-city"));
+
+            var facts = new UnityEngine.UIElements.VisualElement();
+            facts.AddToClassList("civ-chronicle-facts");
+            Fact(facts, CivDle.Core.Numbers.Format(_simulation.Population), loc["chronicle.page.people"]);
+            Fact(facts, CivDle.Core.Numbers.Format(Math.Max(_simulation.PeakPopulation, (long)_simulation.Population)), loc["chronicle.page.peak"]);
+            Fact(facts, DurationFormat.Human(_simulation.TickCount / (double)Simulation.TicksPerSecond), loc["chronicle.page.played"]);
+            page.Add(facts);
+
             if (_lines.Count == 0)
             {
-                Line(Body, loc["chronicle.page.empty"], UiPalette.Text);
+                Line(page, loc["chronicle.page.empty"], UiPalette.Text);
             }
             else
             {
-                var list = RememberScroll(320f);
+                var list = RememberScroll(360f);
+                list.AddToClassList("civ-chronicle-timeline");
                 for (int i = 0; i < _lines.Count; i++)
                 {
-                    Line(list, ChronicleText.Of(_lines[i], loc, Ui.Content), UiPalette.Text);
+                    var entry = new UnityEngine.UIElements.VisualElement();
+                    entry.AddToClassList("civ-chronicle-entry");
+                    entry.EnableInClassList("civ-chronicle-last", i == _lines.Count - 1);
+                    entry.Add(UiKit.Label(DurationFormat.Human(_lines[i].Seconds), "civ-chronicle-time"));
+                    var dot = new UnityEngine.UIElements.VisualElement();
+                    dot.AddToClassList("civ-chronicle-dot");
+                    entry.Add(dot);
+                    entry.Add(UiKit.Label(ChronicleText.Of(_lines[i], loc, Ui.Content), "civ-chronicle-text"));
+                    list.Add(entry);
                 }
 
-                Body.Add(list);
+                page.Add(list);
             }
 
+            Body.Add(page);
             if (_note.Length > 0)
             {
                 Line(Body, _note, _noteColor);
@@ -69,7 +93,15 @@ namespace CivDle.UI.Screens
             AddButton(loc["panel.close"], Close);
         }
 
-        /// <summary>Vyrobí stránku jako PNG do složky sdílení (výsledek ukáže řádek pod větami).</summary>
+        private static void Fact(UnityEngine.UIElements.VisualElement parent, string value, string caption)
+        {
+            var box = new UnityEngine.UIElements.VisualElement();
+            box.AddToClassList("civ-chronicle-fact");
+            box.Add(UiKit.Label(value, "civ-chronicle-fact-value"));
+            box.Add(UiKit.Label(caption, "civ-chronicle-fact-caption"));
+            parent.Add(box);
+        }
+
         public void SavePage()
         {
             if (Ui.Images is not { } images)

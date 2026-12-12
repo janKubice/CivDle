@@ -76,6 +76,7 @@ namespace CivDle.UI.Screens
             _card.AddToClassList("civ-galaxy-card");
             _cardBody = new ScrollView(ScrollViewMode.Vertical);
             _cardBody.AddToClassList("civ-scroll-list");
+            UiKit.StyleScrollers(_cardBody);
             _card.Add(_cardBody);
 
             _canvas.RegisterCallback<GeometryChangedEvent>(_ => LayoutPlanets());

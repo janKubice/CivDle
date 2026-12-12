@@ -24,7 +24,7 @@ namespace CivDle.UI.Screens
         private string? _status;
 
         public ScenariosScreen(UiContext ui)
-            : base(ui, 700f)
+            : base(ui, 980f)
         {
             var saves = ui.Saves.Sibling("challenge.civdle");
             if (saves.HasSave)
@@ -47,8 +47,19 @@ namespace CivDle.UI.Screens
             // Kolik výzev hráč dohrál a co dostane za všechny.
             int won = ChallengeRewards.WonCount(content.Scenarios, Ui.Profile.Current.WonChallenges);
             string master = ChallengeRewardNames.ForKey(content, loc, ChallengeRewards.KeyOf(ChallengeRewards.AllChallengesId));
-            Line(Body, loc.Format("scenarios.master", won, content.Scenarios.Count, master),
-                won == content.Scenarios.Count ? UiPalette.Good : UiPalette.Accent);
+            var progress = new VisualElement();
+            progress.AddToClassList("civ-challenge-progress");
+            progress.Add(UiKit.Icon(Ui.Icon("ui.trophy"), 28f));
+            var progressText = new VisualElement();
+            progressText.style.flexGrow = 1f;
+            var masterLine = UiKit.Label(loc.Format("scenarios.master", won, content.Scenarios.Count, master), "civ-challenge-master");
+            masterLine.EnableInClassList("civ-text-good", won == content.Scenarios.Count);
+            progressText.Add(masterLine);
+            var bar = SlimBar(content.Scenarios.Count > 0 ? won / (double)content.Scenarios.Count : 0, 400f);
+            bar.style.alignSelf = Align.FlexStart;
+            progressText.Add(bar);
+            progress.Add(progressText);
+            Body.Add(progress);
 
             // Bez tohohle by se do výzvy nedalo vrátit — hlavní „Pokračovat"
             // v menu patří hlavnímu městu.
@@ -70,44 +81,98 @@ namespace CivDle.UI.Screens
                 Line(Body, _status, UiPalette.Bad);
             }
 
-            var list = RememberScroll(380f);
+            var list = RememberScroll(470f);
+            var grid = new VisualElement();
+            grid.AddToClassList("civ-challenge-grid");
             for (int i = 0; i < content.Scenarios.Count; i++)
             {
-                ScenarioCard(list, content, content.Scenarios[i], i);
+                ScenarioCard(grid, content, content.Scenarios[i], i);
             }
 
+            list.Add(grid);
             Body.Add(list);
             AddButton(loc["newgame.back"], Close);
         }
 
-        private void ScenarioCard(VisualElement list, GameContent content, ScenarioDef scenario, int index)
+        /// <summary>
+        /// Karta výzvy: jméno (a „dohráno"), popis, cíl a čas jako štítky,
+        /// pravidla oranžově, odměna s ikonou a tlačítko Hrát vpravo dole.
+        /// </summary>
+        private void ScenarioCard(VisualElement grid, GameContent content, ScenarioDef scenario, int index)
         {
             var loc = Ui.Loc;
-            var card = Card(list);
-            Line(card, loc[scenario.NameKey], UiPalette.TextBright);
-            Line(card, loc[scenario.DescriptionKey], UiPalette.Text);
-            Line(card, loc.Format("scenarios.goal", GoalText.Of(scenario.Goal, loc)) + "   "
-                + loc.Format("scenarios.timeLimit", scenario.HasTimeLimit
-                    ? DurationFormat.Human(scenario.TimeLimitSeconds)
-                    : loc["scenarios.noTimeLimit"]), UiPalette.Accent);
+            bool won = Ui.Profile.Current.WonChallenges.Contains(scenario.Id);
+            var card = new VisualElement();
+            card.AddToClassList("civ-challenge-card");
+            card.EnableInClassList("civ-challenge-won", won);
+
+            var head = new VisualElement();
+            head.AddToClassList("civ-quest-title-row");
+            head.Add(UiKit.Label(loc[scenario.NameKey], "civ-quest-title"));
+            if (won)
+            {
+                var badge = UiKit.Label("✓ " + loc["scenarios.wonShort"], "civ-challenge-badge");
+                Ui.Tooltips.Attach(badge, loc["scenarios.won"]);
+                head.Add(badge);
+            }
+
+            card.Add(head);
+            card.Add(UiKit.Label(loc[scenario.DescriptionKey], "civ-quest-desc"));
+
+            var pills = new VisualElement();
+            pills.AddToClassList("civ-quest-chips");
+            Pill(pills, loc.Format("scenarios.goal", GoalText.Of(scenario.Goal, loc)), "civ-challenge-goal");
+            Pill(pills, loc.Format("scenarios.timeLimit", scenario.HasTimeLimit
+                ? DurationFormat.Human(scenario.TimeLimitSeconds)
+                : loc["scenarios.noTimeLimit"]), "civ-challenge-goal");
             for (int i = 0; i < scenario.Rules.Count; i++)
             {
-                Line(card, loc[ScenarioText.RuleKey(scenario.Rules[i])], UiPalette.Warn);
+                Pill(pills, loc[ScenarioText.RuleKey(scenario.Rules[i])], "civ-challenge-rule");
             }
+
+            card.Add(pills);
+
+            var footer = new VisualElement();
+            footer.AddToClassList("civ-quest-footer");
 
             // Odměna je důvod výzvu hrát — vidět před startem, ne až po výhře.
-            string reward = ChallengeRewardNames.ForKey(content, loc, ChallengeRewards.KeyOf(scenario.Id));
+            string key = ChallengeRewards.KeyOf(scenario.Id);
+            string reward = ChallengeRewardNames.ForKey(content, loc, key);
             if (reward.Length > 0)
             {
-                Line(card, loc.Format("scenarios.reward", reward), UiPalette.Good);
+                var unlock = new VisualElement();
+                unlock.AddToClassList("civ-quest-unlock");
+                unlock.Add(UiKit.Icon(Ui.Icon(RewardIcon(content, key)) ?? Ui.Icon("ui.trophy"), 22f));
+                unlock.Add(UiKit.Label(loc.Format("scenarios.reward", reward), "civ-quest-unlock-text"));
+                footer.Add(unlock);
             }
 
-            if (Ui.Profile.Current.WonChallenges.Contains(scenario.Id))
+            var play = UiKit.SmallButton(loc["scenarios.play"], () => Ui.Flow.StartChallenge(index));
+            play.AddToClassList("civ-challenge-play");
+            footer.Add(play);
+            card.Add(footer);
+            grid.Add(card);
+        }
+
+        /// <summary>Ikona odměny: budova, kterou výzva odemyká; politika nemá sprite → pohár.</summary>
+        private static string RewardIcon(GameContent content, string key)
+        {
+            foreach (var building in content.Buildings.All)
             {
-                Line(card, loc["scenarios.won"], UiPalette.Good);
+                if (building.UnlockedBy == key)
+                {
+                    return building.Id;
+                }
             }
 
-            SmallButton(card, loc["scenarios.play"], () => Ui.Flow.StartChallenge(index)).style.alignSelf = Align.FlexStart;
+            return "ui.trophy";
+        }
+
+        private static void Pill(VisualElement parent, string text, string kind)
+        {
+            var pill = UiKit.Label(text, "civ-quest-chip");
+            pill.AddToClassList(kind);
+            parent.Add(pill);
         }
     }
 }

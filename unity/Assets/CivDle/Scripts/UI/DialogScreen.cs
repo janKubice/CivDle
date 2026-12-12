@@ -68,6 +68,7 @@ namespace CivDle.UI
             _scrolls.Clear();
             Ui.Tooltips.HideAll();
             Build();
+            UiKit.StyleScrollers(Root);
         }
 
         /// <summary>Obsah panelu (volá konstruktor potomka a <see cref="Rebuild"/>).</summary>
@@ -274,6 +275,23 @@ namespace CivDle.UI
 
             parent.Add(card);
             return card;
+        }
+
+        /// <summary>
+        /// Tenký zaoblený pruh pokroku pro karty (styly v civdle.uss, takže
+        /// funguje v každém okně; <see cref="ProgressBar"/> má styl jen v HUD).
+        /// </summary>
+        protected static VisualElement SlimBar(double fraction, float width)
+        {
+            var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+            bar.AddToClassList("civ-quest-bar");
+            bar.style.flexGrow = 0f;
+            bar.style.width = width;
+            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.AddToClassList("civ-quest-bar-fill");
+            fill.style.width = Length.Percent((float)(Math.Max(0, Math.Min(1, fraction)) * 100.0));
+            bar.Add(fill);
+            return bar;
         }
 
         /// <summary>Ukazatel pokroku (pruh) s podílem 0–1.</summary>

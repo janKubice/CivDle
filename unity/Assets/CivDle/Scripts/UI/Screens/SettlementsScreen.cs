@@ -30,7 +30,7 @@ namespace CivDle.UI.Screens
         private readonly List<NpcCity> _cities = new List<NpcCity>();
 
         public SettlementsScreen(UiContext ui, Simulation simulation, Camera2D camera)
-            : base(ui, 700f)
+            : base(ui, 880f)
         {
             _simulation = simulation;
             _camera = camera;
@@ -63,10 +63,14 @@ namespace CivDle.UI.Screens
                 // Čísla k sídlům jedním průchodem zástavbou, ne jedním na řádek —
                 // u říše o desítkách měst by to jinak bylo desetkrát celé město.
                 _simulation.DescribeSettlements(_stats);
+                var grid = new VisualElement();
+                grid.AddToClassList("civ-settle-grid");
                 for (int i = 0; i < settlements.Count; i++)
                 {
-                    SettlementRow(list, settlements[i], names, StatFor(settlements[i].NameIndex));
+                    SettlementCard(grid, settlements[i], names, StatFor(settlements[i].NameIndex));
                 }
+
+                list.Add(grid);
             }
 
             AddNpcCities(list);
@@ -74,42 +78,71 @@ namespace CivDle.UI.Screens
             AddButton(loc["panel.close"], Close);
         }
 
-        private void SettlementRow(VisualElement list, Settlement settlement, IReadOnlyList<string> names, SettlementStat stat)
+        /// <summary>
+        /// Karta sídla: jméno a hodnost, tři čísla jako dlaždičky (kolik lidí
+        /// se vejde, pracovní místa, služby), co hlavně vyrábí a tlačítka „na
+        /// mapě" a „plán". Dřív odstavec řádků vedle osamoceného tlačítka.
+        /// </summary>
+        private void SettlementCard(VisualElement grid, Settlement settlement, IReadOnlyList<string> names, SettlementStat stat)
         {
             var loc = Ui.Loc;
-            var row = Row(list);
-            var card = CardButton(row, () => JumpTo(settlement));
-            card.style.width = 460f;
-            Line(card, names[settlement.NameIndex], UiPalette.Accent);
+            var card = new VisualElement();
+            card.AddToClassList("civ-settle-card");
 
-            // Stupeň před počtem: „Městečko · 24 budov" — jediné místo, kde
-            // hráč vidí hierarchii sídel pohromadě.
+            var head = new VisualElement();
+            head.AddToClassList("civ-settle-head");
+            head.Add(UiKit.Label(names[settlement.NameIndex], "civ-settle-name"));
             var rank = Ui.Content.SettlementRanks.At(settlement.RankIndex);
-            Line(card, rank is null
-                ? loc.Format("panel.settlements.count", settlement.BuildingCount)
-                : loc.Format("panel.settlements.rank", loc[rank.NameKey], settlement.BuildingCount), Gray);
+            if (rank != null)
+            {
+                head.Add(UiKit.Label(loc[rank.NameKey], "civ-settle-rank"));
+            }
+
+            head.Add(UiKit.Label(loc.Format("panel.settlements.buildings", settlement.BuildingCount), "civ-settle-count"));
+            card.Add(head);
 
             // Populaci na sídlo hra nezná (je to agregát pro celou říši), takže
             // se ukazuje kapacita — předstírat přesnost by bylo horší.
-            Line(card, loc.Format("panel.settlements.stats", Numbers.Format(stat.Housing), stat.Jobs, stat.Services), UiPalette.Text);
+            var stats = new VisualElement();
+            stats.AddToClassList("civ-settle-stats");
+            Stat(stats, Numbers.Format(stat.Housing), loc["panel.settlements.housing"]);
+            Stat(stats, Numbers.Format(stat.Jobs), loc["panel.settlements.jobs"]);
+            Stat(stats, Numbers.Format(stat.Services), loc["panel.settlements.services"]);
+            card.Add(stats);
+
             if (stat.TopResourceIndex >= 0)
             {
-                Line(card, loc.Format("panel.settlements.makes", loc[Ui.Content.Resources[stat.TopResourceIndex].NameKey]), UiPalette.TextDim);
+                var resource = Ui.Content.Resources[stat.TopResourceIndex];
+                var makes = new VisualElement();
+                makes.AddToClassList("civ-settle-makes");
+                makes.Add(UiKit.Icon(Ui.Icon($"icon.{resource.Id}"), 18f));
+                makes.Add(UiKit.Label(loc.Format("panel.settlements.makes", loc[resource.NameKey]), "civ-settle-makes-text"));
+                card.Add(makes);
             }
 
             // Jede sídlo podle vlastního plánu, nebo říšského? Bez toho by hráč
             // po nastavení jednoho města nepoznal, které další má vlastní pravidla.
+            var actions = new VisualElement();
+            actions.AddToClassList("civ-settle-actions");
             bool own = _simulation.HasOwnPlan(settlement.NameIndex);
             int nameIndex = settlement.NameIndex;
-            SmallButton(row, loc[own ? "panel.settlements.ownPlan" : "panel.settlements.empirePlan"],
+            SmallButton(actions, loc["panel.settlements.show"], () => JumpTo(settlement));
+            SmallButton(actions, loc[own ? "panel.settlements.ownPlan" : "panel.settlements.empirePlan"],
                 () => Ui.Screens.Push(new SettlementPlanScreen(Ui, _simulation, nameIndex)),
-                tooltip: loc["tip.settlementPlan"]).style.marginLeft = 8f;
+                tooltip: loc["tip.settlementPlan"]);
+            card.Add(actions);
+            grid.Add(card);
         }
 
-        /// <summary>
-        /// Objevená cizí města: co s nimi hráč zažil. Seznam odpovídá na „koho
-        /// znám a jak si stojíme"; „co teď udělám" patří na obrazovku města.
-        /// </summary>
+        private static void Stat(VisualElement parent, string value, string caption)
+        {
+            var box = new VisualElement();
+            box.AddToClassList("civ-settle-stat");
+            box.Add(UiKit.Label(value, "civ-settle-stat-value"));
+            box.Add(UiKit.Label(caption, "civ-settle-stat-caption"));
+            parent.Add(box);
+        }
+
         private void AddNpcCities(VisualElement list)
         {
             var loc = Ui.Loc;
@@ -119,6 +152,9 @@ namespace CivDle.UI.Screens
             }
 
             Header(list, loc["npc.title"]);
+            var grid = new VisualElement();
+            grid.AddToClassList("civ-settle-grid");
+            list.Add(grid);
             var catalog = Ui.Content.NpcCities;
             _simulation.CollectCitiesNear(_simulation.CityCenterX, _simulation.CityCenterY, NpcCityMap.CellTiles * 3, _cities);
             bool any = false;
@@ -133,7 +169,8 @@ namespace CivDle.UI.Screens
                 var state = _simulation.NpcStateOf(city.Key);
                 var archetype = catalog.Archetypes[city.ArchetypeIndex];
                 var captured = city;
-                var card = CardButton(list, () => Ui.Screens.Push(new CityScreen(Ui, _simulation, _camera, captured)));
+                var card = CardButton(grid, () => Ui.Screens.Push(new CityScreen(Ui, _simulation, _camera, captured)));
+                card.AddToClassList("civ-settle-card");
                 Ui.Tooltips.Attach(card, loc["npc.openTip"]);
                 Line(card, CityScreen.NameOf(Ui.Content, city), archetype.MapColor.ToRgba());
                 Line(card, loc[archetype.NameKey], Gray);
