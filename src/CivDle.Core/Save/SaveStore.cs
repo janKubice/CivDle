@@ -7,7 +7,7 @@ namespace CivDle.Core.Save;
 public sealed record LoadedGame(Simulation Simulation, SaveMetadata Metadata);
 
 /// <summary>
-/// Souborové úložiště uložené hry (MVP: jeden slot). Zapisuje atomicky
+/// Souborové úložiště jedné uložené hry (jeden slot - tři spravuje <see cref="SaveSlots"/>). Zapisuje atomicky
 /// (tmp + přesun), aby pád při ukládání nezničil předchozí save. Chyby
 /// nepropouští jako pád hry — vrací false/null a detail dá volajícímu.
 /// </summary>
@@ -24,6 +24,9 @@ public sealed class SaveStore
 
     /// <summary>Existuje uložená hra? (Řídí tlačítko „Pokračovat" v menu.)</summary>
     public bool HasSave => File.Exists(_filePath);
+
+    /// <summary>Soubor savu (sloty k němu ukládají popisek a čtou čas uložení).</summary>
+    public string FilePath => _filePath;
 
     /// <summary>
     /// Kam ukládat sdílitelné obrázky — vedle savu, ve složce profilu.

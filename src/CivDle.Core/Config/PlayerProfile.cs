@@ -96,6 +96,9 @@ public sealed class PlayerProfile
     /// <summary>Stojí v hlavním městě Souhvězdí (galaxie sjednocená)? Totéž pro epilog galaxie.</summary>
     public bool MainCityGalaxyUnited { get; set; }
 
+    /// <summary>Slot uložené hry, do kterého se naposledy hrálo (0–2, viz <c>SaveSlots</c>).</summary>
+    public int ActiveSaveSlot { get; set; }
+
     /// <summary>
     /// Galaktická sbírka po světech (ID světa → sbírka): obsah Muzea světů.
     /// Prázdná, dokud hráč neotevře bránu.
