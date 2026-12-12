@@ -21,7 +21,10 @@ namespace CivDle.World.Terrain
     ///
     /// <list type="bullet">
     /// <item><description>Chunk, který ještě nikdy upečený nebyl, se upeče hned —
-    /// v obraze nesmí zůstat díra.</description></item>
+    /// v obraze nesmí zůstat díra. Prvních <see cref="FullBakesPerFrame"/>
+    /// naplno, další jen hrubě (<see cref="TerrainChunkBaker.BakeCoarsePadded"/>)
+    /// a naplno se dopečou postupně; dřív se při rychlém oddálení peklo
+    /// i pět set chunků v jednom snímku a hra sekala.</description></item>
     /// <item><description>Po změně období nebo terraformaci (revize terénu) se
     /// chunky přepékají postupně, nejbližší ke středu pohledu napřed, nejvýš
     /// <see cref="RebakesPerFrame"/> za snímek — přechod podzim → zima tak
@@ -37,6 +40,11 @@ namespace CivDle.World.Terrain
 
         /// <summary>Kolik už upečených chunků se smí přepéct za jeden snímek.</summary>
         public const int RebakesPerFrame = 6;
+
+        /// <summary>Kolik nových chunků se za snímek upeče rovnou naplno (zbytek hrubě).</summary>
+        public const int FullBakesPerFrame = 4;
+
+        private int _fullBakesLeft;
 
         private const int Size = TerrainChunkBaker.ChunkTiles;
 
@@ -77,6 +85,9 @@ namespace CivDle.World.Terrain
         /// <summary>Kolik chunků se celkem upeklo (diagnostika, testy).</summary>
         public int BakeCount { get; private set; }
 
+        /// <summary>Kolik chunků dostalo jen hrubý náhled (diagnostika, testy).</summary>
+        public int CoarseBakeCount { get; private set; }
+
         /// <summary>Srovná chunky s výřezem kamery; volat jednou za snímek.</summary>
         /// <param name="visibleTiles">Viditelné dlaždice (souřadnice hry, Y dolů).</param>
         public void Present(
@@ -98,6 +109,7 @@ namespace CivDle.World.Terrain
             }
 
             _frame++;
+            _fullBakesLeft = FullBakesPerFrame;
             int startX = FloorDiv(visibleTiles.xMin, Size);
             int startY = FloorDiv(visibleTiles.yMin, Size);
             int endX = FloorDiv(visibleTiles.xMax, Size);
@@ -113,7 +125,15 @@ namespace CivDle.World.Terrain
                     {
                         chunk = Rent(cx, cy);
                         _chunks[key] = chunk;
-                        Bake(chunk, terrain, overrides);
+                        if (_fullBakesLeft > 0)
+                        {
+                            _fullBakesLeft--;
+                            Bake(chunk, terrain, overrides);
+                        }
+                        else
+                        {
+                            BakeCoarse(chunk, terrain, overrides);
+                        }
                     }
                     else if (chunk.Dirty)
                     {
@@ -175,6 +195,15 @@ namespace CivDle.World.Terrain
             RuntimeTextures.Upload(chunk.Texture, _pixels, TextureSize, TextureSize, _scratch);
             chunk.Dirty = false;
             BakeCount++;
+        }
+
+        /// <summary>Hrubý náhled hned, plné pečení později (chunk zůstane „špinavý").</summary>
+        private void BakeCoarse(Chunk chunk, ITerrain terrain, IReadOnlyDictionary<long, byte>? overrides)
+        {
+            _baker.BakeCoarsePadded(terrain, overrides, chunk.X, chunk.Y, _season, _pixels);
+            RuntimeTextures.Upload(chunk.Texture, _pixels, TextureSize, TextureSize, _scratch);
+            chunk.Dirty = true;
+            CoarseBakeCount++;
         }
 
         private void EvictHidden()

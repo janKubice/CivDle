@@ -115,6 +115,75 @@ public sealed class TerrainChunkBaker
 
     /// <summary>Upeče dlaždice chunku a <paramref name="ring"/> dlaždic kolem něj.</summary>
     /// <param name="markWater">Vodní dlaždice dostanou alfu <see cref="WaterAlpha"/> (pro shader terénu).</param>
+    /// <summary>Strana bloku hrubého pečení v dlaždicích (jeden vzorek na blok).</summary>
+    public const int CoarseStep = 4;
+
+    /// <summary>
+    /// Hrubý náhled chunku s prstencem (stejný formát jako
+    /// <see cref="BakePadded"/>): jeden vzorek terénu na blok
+    /// <see cref="CoarseStep"/>×<see cref="CoarseStep"/>, bez svahů a pobřeží.
+    ///
+    /// <para>Proč: při rychlém oddálení se najednou objeví stovky nových
+    /// chunků. Plné pečení každého (přes tisíc vzorků šumu a malíř na každou
+    /// dlaždici) v jednom snímku hru na desetiny sekundy zasekne. Hrubý
+    /// náhled je zhruba dvacetkrát levnější, v obraze nezůstane díra a plné
+    /// pečení dorazí postupně (nejbližší napřed). Z dálky rozdíl skoro není
+    /// vidět — dlaždice je tam pár pixelů.</para>
+    /// </summary>
+    public void BakeCoarsePadded(
+        ITerrain terrain,
+        IReadOnlyDictionary<long, byte>? overrides,
+        int chunkX,
+        int chunkY,
+        SeasonGround season,
+        Rgba[] output)
+    {
+        if (output.Length != PaddedChunkTiles * PaddedChunkTiles)
+        {
+            throw new ArgumentException($"Chunk s prstencem má {PaddedChunkTiles * PaddedChunkTiles} pixelů.", nameof(output));
+        }
+
+        int baseX = chunkX * ChunkTiles - 1;
+        int baseY = chunkY * ChunkTiles - 1;
+        const int side = PaddedChunkTiles;
+        const int full = (2 * TerrainPainter.WaterWindowRadius + 1) * (2 * TerrainPainter.WaterWindowRadius + 1);
+        for (int by = 0; by < side; by += CoarseStep)
+        {
+            for (int bx = 0; bx < side; bx += CoarseStep)
+            {
+                int sx = baseX + bx + CoarseStep / 2;
+                int sy = baseY + by + CoarseStep / 2;
+                byte biome = terrain.BiomeAt(sx, sy);
+                if (overrides is not null && overrides.TryGetValue(TileKey.Pack(sx, sy), out byte overridden))
+                {
+                    biome = overridden;
+                }
+
+                for (int i = 0; i < _ring.Length; i++)
+                {
+                    _ring[i] = biome;
+                }
+
+                bool water = _biomes[biome].IsWater;
+                var color = _painter.Tile(sx, sy, _ring, water ? full : 0, 0f, 0f, season);
+                if (water)
+                {
+                    color = new Rgba(color, (int)WaterAlpha);
+                }
+
+                int maxY = Math.Min(side, by + CoarseStep);
+                int maxX = Math.Min(side, bx + CoarseStep);
+                for (int y = by; y < maxY; y++)
+                {
+                    for (int x = bx; x < maxX; x++)
+                    {
+                        output[y * side + x] = color;
+                    }
+                }
+            }
+        }
+    }
+
     private void BakeTiles(
         ITerrain terrain,
         IReadOnlyDictionary<long, byte>? overrides,

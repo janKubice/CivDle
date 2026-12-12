@@ -64,9 +64,18 @@ namespace CivDle.Tests.EditMode
                 // 100×60 dlaždic → 4×2 až 5×3 chunky podle zarovnání.
                 sync.Present(terrain, null, 0, SeasonGround.None, new RectInt(-10, -10, 100, 60));
                 Assert.That(sync.ChunkCount, Is.InRange(8, 15));
-                Assert.AreEqual(sync.ChunkCount, sync.BakeCount, "každý nový chunk se upeče hned");
+                Assert.AreEqual(sync.ChunkCount, sync.BakeCount + sync.CoarseBakeCount, "každý nový chunk je hned vidět (naplno, nebo hrubě)");
+                Assert.AreEqual(TerrainChunkSync.FullBakesPerFrame, sync.BakeCount, "naplno jen pár za snímek, zbytek hrubě");
 
-                // Tentýž výřez znovu nic nepeče.
+                // Hrubé náhledy se během pár snímků dopečou naplno…
+                for (int frame = 0; frame < 4; frame++)
+                {
+                    sync.Present(terrain, null, 0, SeasonGround.None, new RectInt(-10, -10, 100, 60));
+                }
+
+                Assert.AreEqual(sync.ChunkCount, sync.BakeCount, "všechny chunky nakonec naplno");
+
+                // …a tentýž výřez pak už nic nepeče.
                 int baked = sync.BakeCount;
                 sync.Present(terrain, null, 0, SeasonGround.None, new RectInt(-10, -10, 100, 60));
                 Assert.AreEqual(baked, sync.BakeCount);

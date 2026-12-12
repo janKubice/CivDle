@@ -46,6 +46,18 @@ namespace CivDle.World.Meshes
         private readonly Dictionary<long, Chunk> _chunks = new Dictionary<long, Chunk>();
         private readonly Stack<Chunk> _pool = new Stack<Chunk>();
         private readonly List<Chunk> _dirty = new List<Chunk>();
+        private readonly List<Chunk> _missing = new List<Chunk>();
+
+        /// <summary>Kolik dosud nenakreslených chunků se za snímek nakreslí vždy (malý výřez = celý hned).</summary>
+        public const int MinNewPerFrame = 2;
+
+        /// <summary>
+        /// Nad <see cref="MinNewPerFrame"/> se nové chunky kreslí jen do tohoto
+        /// času za snímek (ms) a zbytek v dalších snímcích, nejbližší napřed.
+        /// Dřív se při rychlém oddálení kreslily všechny najednou — silnice
+        /// a budovy velkého města zasekly jediný snímek na desetiny sekundy.
+        /// </summary>
+        public const double NewChunkMilliseconds = 3.0;
         private readonly List<long> _evict = new List<long>();
         private readonly List<Material> _scratchMaterials = new List<Material>();
         private readonly ReusableComparer<Chunk> _byDistance;
@@ -109,6 +121,7 @@ namespace CivDle.World.Meshes
             _viewCenter = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
 
             _dirty.Clear();
+            _missing.Clear();
             VisibleQuads = 0;
             for (int cy = minY; cy <= maxY; cy++)
             {
@@ -119,8 +132,14 @@ namespace CivDle.World.Meshes
                     {
                         chunk = _pool.Count > 0 ? _pool.Pop() : NewChunk();
                         chunk.Place(cx, cy, _chunkTiles);
+                        chunk.Revision = long.MinValue;
+                        chunk.Quads = 0;
                         _chunks[key] = chunk;
-                        Paint(chunk, painter, revision);
+                        _missing.Add(chunk);
+                    }
+                    else if (chunk.Revision == long.MinValue)
+                    {
+                        _missing.Add(chunk); // ještě nenakreslený (nebo zneplatněný celý)
                     }
                     else if (chunk.Revision != revision || (refreshFrames > 0 && _frame - chunk.PaintedFrame >= refreshFrames))
                     {
@@ -133,11 +152,40 @@ namespace CivDle.World.Meshes
                 }
             }
 
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long limit = (long)(NewChunkMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+            if (_missing.Count > 0)
+            {
+                // Nejbližší ke středu napřed; pár vždy, dál jen do časového limitu.
+                if (_missing.Count > MinNewPerFrame)
+                {
+                    _missing.Sort(_byDistance);
+                }
+
+                for (int i = 0; i < _missing.Count; i++)
+                {
+                    if (i >= MinNewPerFrame && System.Diagnostics.Stopwatch.GetTimestamp() - start > limit)
+                    {
+                        break;
+                    }
+
+                    Paint(_missing[i], painter, revision);
+                    VisibleQuads += _missing[i].Quads;
+                }
+            }
+
             if (_dirty.Count > 0)
             {
+                // Přepékání zastaralých: nejvýš „budget" za snímek a jen dokud
+                // zbývá čas (aspoň jeden, ať se obraz vždy posune dál).
                 _dirty.Sort(_byDistance);
                 for (int i = 0; i < _dirty.Count && i < budget; i++)
                 {
+                    if (i > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - start > limit)
+                    {
+                        break;
+                    }
+
                     Paint(_dirty[i], painter, revision);
                 }
             }

@@ -97,6 +97,45 @@ public sealed class TerrainChunkBakerTests
     }
 
     /// <summary>Barva bez alfy — značka vody v alfě patří jen textuře s prstencem.</summary>
+    /// <summary>
+    /// Hrubý náhled (rychlé oddálení) kreslí bloky jedné barvy podle vzorku
+    /// terénu a označí vodu stejně jako plné pečení — shader terénu na něm
+    /// pozná vodu i během pár snímků, než dorazí plné pečení.
+    /// </summary>
+    [Fact]
+    public void TheCoarsePreviewPaintsBlocksAndMarksWater()
+    {
+        var (terrain, baker) = Setup();
+        var coarse = new Rgba[Padded * Padded];
+        const int step = TerrainChunkBaker.CoarseStep;
+        int water = 0;
+        for (int chunk = -4; chunk <= 4; chunk++)
+        {
+            baker.BakeCoarsePadded(terrain, null, chunk, chunk, SeasonGround.None, coarse);
+            for (int by = 0; by < Padded; by += step)
+            {
+                for (int bx = 0; bx < Padded; bx += step)
+                {
+                    var first = coarse[by * Padded + bx];
+                    int sampleX = chunk * Size - 1 + bx + step / 2;
+                    int sampleY = chunk * Size - 1 + by + step / 2;
+                    bool isWater = Content.Biomes[terrain.BiomeAt(sampleX, sampleY)].IsWater;
+                    Assert.Equal(isWater, first.A == TerrainChunkBaker.WaterAlpha);
+                    water += isWater ? 1 : 0;
+                    for (int y = by; y < Math.Min(Padded, by + step); y++)
+                    {
+                        for (int x = bx; x < Math.Min(Padded, bx + step); x++)
+                        {
+                            Assert.Equal(first, coarse[y * Padded + x]);
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(water > 0, "v testu musí být i voda");
+    }
+
     private static Rgba Opaque(Rgba color) => new(color, 255);
 
     private static (ITerrain Terrain, TerrainChunkBaker Baker) Setup()

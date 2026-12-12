@@ -28,7 +28,7 @@ namespace CivDle.Tests.PlayMode
     /// </summary>
     public sealed class WorldPerformanceTests
     {
-        private static readonly float[] Zooms = { 4.0f, 2.5f, 1.6f, 1.2f, 0.9f, 0.7f, 0.55f, 0.45f, 0.3f };
+        private static readonly float[] Zooms = { 4.0f, 2.5f, 1.6f, 1.2f, 0.9f, 0.7f, 0.55f, 0.45f, 0.3f, 0.18f, 0.12f };
 
         private const int WarmupFrames = 8;
         private const int MeasuredFrames = 24;
@@ -61,6 +61,56 @@ namespace CivDle.Tests.PlayMode
             var report = new StringBuilder();
             report.AppendLine($"=== výkon promítnutí světa ({buildings} budov, {sim.RoadTiles.Count} silnic, 1920×1080, noc) ===");
             report.AppendLine($"{"zoom",6} {"sync ms",8} {"max ms",8} {"render ms",10} {"alokací",8} {"B/sync",8} {"objektů",8}");
+            // Rychlé oddálení kolečkem z blízka až na nejmenší zoom: nově viditelný
+            // terén se dřív pekl celý v jednom snímku a hra sekala (stovky ms).
+            var sweep = new Stopwatch();
+            double sweepWorst = 0;
+            var sweepLayers = new System.Collections.Generic.Dictionary<string, double>();
+            const int sweepFrames = 14;
+
+            // Výchozí pohled jako ve hře: město zblízka už nakreslené.
+            camera.CenterOn(new System.Numerics.Vector2(sim.CityCenterX * 16f, sim.CityCenterY * 16f), 1.6f);
+            for (int i = 0; i < 30; i++)
+            {
+                world.Present(sim, camera, 0.016f);
+                yield return null;
+            }
+
+            var frames = new StringBuilder("        snímky ms:");
+            for (int i = 1; i <= sweepFrames; i++)
+            {
+                float zoom = 1.6f * (float)System.Math.Pow(0.12 / 1.6, i / (double)sweepFrames);
+                camera.CenterOn(new System.Numerics.Vector2(sim.CityCenterX * 16f, sim.CityCenterY * 16f), zoom);
+                double frame = 0;
+                foreach (var (name, present) in Layers(world, sim, camera))
+                {
+                    sweep.Restart();
+                    present();
+                    sweep.Stop();
+                    double ms = sweep.Elapsed.TotalMilliseconds;
+                    frame += ms;
+                    sweepLayers.TryGetValue(name, out double previous);
+                    sweepLayers[name] = System.Math.Max(previous, ms);
+                }
+
+                sweepWorst = System.Math.Max(sweepWorst, frame);
+                frames.Append($" {zoom:0.00}={frame:0}");
+                yield return null;
+            }
+
+            report.AppendLine($"oddálení 1,6 → 0,12 za {sweepFrames} snímků: nejhorší snímek {sweepWorst:0.00} ms (hrubě upečeno {world.Terrain.CoarseBakeCount} chunků)");
+            var sweepLine = new StringBuilder("        nejhorší vrstvy ms:");
+            foreach (var pair in sweepLayers)
+            {
+                if (pair.Value >= 0.5)
+                {
+                    sweepLine.Append($" {pair.Key} {pair.Value:0.0};");
+                }
+            }
+
+            report.AppendLine(sweepLine.ToString());
+            report.AppendLine(frames.ToString());
+
             double worst = 0;
             var meter = new AllocationMeter();
             var watch = new Stopwatch();
@@ -120,6 +170,7 @@ namespace CivDle.Tests.PlayMode
 
             Assert.That(buildings, Is.GreaterThan(20_000), "město musí být opravdu velké");
             Assert.That(worst, Is.LessThan(100.0), "synchronizace světa nesmí trvat desítky snímků");
+            Assert.That(sweepWorst, Is.LessThan(120.0), "rychlé oddálení nesmí zaseknout hru");
         }
 
         /// <summary>
