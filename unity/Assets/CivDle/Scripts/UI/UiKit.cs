@@ -239,7 +239,7 @@ namespace CivDle.UI
             {
                 // Krycí barvy: projekt míchá v lineárním prostoru a 5% bílá tam
                 // vycházela jako světle šedý pruh.
-                tracker.style.backgroundColor = new UnityEngine.Color32(32, 38, 50, 255);
+                tracker.style.backgroundColor = new StyleColor(new UnityEngine.Color(32f / 255f, 38f / 255f, 50f / 255f, 1f));
                 Round(tracker, 5f);
                 tracker.style.marginLeft = 0f;
                 tracker.style.marginRight = 0f;
@@ -249,7 +249,7 @@ namespace CivDle.UI
 
             if (slider.Q(className: "unity-base-slider__dragger") is { } dragger)
             {
-                dragger.style.backgroundColor = new UnityEngine.Color32(96, 118, 148, 255);
+                dragger.style.backgroundColor = new StyleColor(new UnityEngine.Color(96f / 255f, 118f / 255f, 148f / 255f, 1f));
                 Round(dragger, 5f);
                 if (vertical)
                 {
