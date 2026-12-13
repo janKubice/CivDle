@@ -209,8 +209,10 @@ public static class ShortCatalog
             context.CursorTile = ShortContext.Glide(far, far + new Vector2(5f, 4f), 3.3, 4.8, t);
         }
 
-        // Po namalování se čas zrychlí — guvernér staví čtvrť před očima.
-        context.Speed = t < 3.0 ? 1 : Math.Min(40, 4 + (t - 3.0) * 12);
+        // Po namalování se čas zrychlí — guvernér staví čtvrť před očima. Světlo
+        // drží den: při zrychlení by se den a noc střídaly a obraz blikal.
+        context.Speed = t < 3.0 ? 1 : Math.Min(22, 4 + (t - 3.0) * 8);
+        context.TimeOfDay = 0.48;
     }
 
     private static int ZoneType(ShortContext context, string id)
@@ -1001,7 +1003,8 @@ public static class ShortCatalog
         new ShortSegment(5, ShortScenes.Store(ShotSubject.City, CitySeed), ZoomFrom: 1f, ZoomTo: 1f, Layout: ShortLayout.Card,
             Screen: "galaxy", DriftPixels: 0f),
         new ShortSegment(15, ShortScenes.Store(ShotSubject.GoldenHour, 2024, minutes: 1, world: "dune"),
-            ZoomFrom: 4.4f, ZoomTo: 2.2f, SpeedCurve: p => 6 * Math.Pow(40, p)),
+            ZoomFrom: 4.4f, ZoomTo: 2.2f, SpeedCurve: p => 6 * Math.Pow(40, p),
+            Direct: context => context.TimeOfDay = 0.74),
     });
 
     // --- 29 Duna --------------------------------------------------------------------------
