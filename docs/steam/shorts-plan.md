@@ -34,7 +34,7 @@ Vygenerováno z jedné tabulky (`shorts-plan.csv` má totéž po sloupcích pro 
 | Mon 2026-12-14 | 21:00 | 3 | From one street to a metropolis at night | How big can it get? |
 | Tue 2026-12-15 | 17:00 | 22 | Ascend: reset the world, grow an order of magnitude faster | Start over. 10x stronger. |
 | Tue 2026-12-15 | 21:00 | 4 | Spring, summer, autumn and winter in 20 seconds | Same town, four seasons |
-| Wed 2026-12-16 | 13:00 | 32 | Redirecting a lava flow with a wall | Lava vs. my wall |
+| Wed 2026-12-16 | 13:00 | 32 | Stopping a lava flow with one wall | Lava vs. my wall |
 | Wed 2026-12-16 | 17:00 | 14 | 48 animals live in this tiny world | Spot them all |
 | Wed 2026-12-16 | 21:00 | 25 | From one street to a whole planet | Keep zooming out... |
 | Thu 2026-12-17 | 17:00 | 30 | Ice world: heat keeps the whole city alive | This city runs on heat |
@@ -481,17 +481,17 @@ The whole world changes with the seasons, snow included.
 Wishlist on Steam: https://store.steampowered.com/app/5045220/
 ```
 
-### Wed 2026-12-16 13:00 · #32 Redirecting a lava flow with a wall
+### Wed 2026-12-16 13:00 · #32 Stopping a lava flow with one wall
 
 Soubor `32-forge-lava.mp4` · 20 s · háček ve videu: **Lava vs. my wall** · konec: **Wishlist on Steam · Out December 18**
 
 **YouTube — title**
 ```
-Redirecting a lava flow with a wall
+Stopping a lava flow with one wall
 ```
 **YouTube — description**
 ```
-Eruptions flow downhill. Walls and channels send them somewhere else.
+Eruptions flow downhill. One wall in the right place stops the lava before it reaches the houses.
 
 CivDle is a relaxing idle city-builder: one hut grows into a city of millions, and later into six worlds across a galaxy.
 Wishlist CivDle on Steam, out December 18.
@@ -505,13 +505,13 @@ CivDle, idle city builder, city builder, idle game, incremental game, pixel art,
 ```
 **TikTok**
 ```
-Lava vs. my wall Eruptions flow downhill. Walls and channels send them somewhere else. Wishlist on Steam, link in bio. #CivDle #citybuilder #idlegame #indiegame #volcano
+Lava vs. my wall Eruptions flow downhill. One wall in the right place stops the lava before it reaches the houses. Wishlist on Steam, link in bio. #CivDle #citybuilder #idlegame #indiegame #volcano
 ```
 **Instagram**
 ```
 Lava vs. my wall
 
-Eruptions flow downhill. Walls and channels send them somewhere else.
+Eruptions flow downhill. One wall in the right place stops the lava before it reaches the houses.
 Wishlist CivDle on Steam, out December 18. Link in bio.
 
 #CivDle #citybuilder #idlegame #indiegame #volcano
@@ -520,7 +520,7 @@ Wishlist CivDle on Steam, out December 18. Link in bio.
 ```
 Lava vs. my wall
 
-Eruptions flow downhill. Walls and channels send them somewhere else.
+Eruptions flow downhill. One wall in the right place stops the lava before it reaches the houses.
 
 Wishlist CivDle on Steam, out December 18.
 https://store.steampowered.com/app/5045220/
@@ -531,7 +531,7 @@ https://store.steampowered.com/app/5045220/
 ```
 Lava vs. my wall
 
-Eruptions flow downhill. Walls and channels send them somewhere else.
+Eruptions flow downhill. One wall in the right place stops the lava before it reaches the houses.
 
 #WishlistWednesday #indiegame #CivDle
 ```
