@@ -159,6 +159,7 @@ namespace CivDle.App
                 {
                     context.Frame = frame;
                     segment.Direct?.Invoke(context);
+                    ShowPrayer(world, context, camera);
 
                     double speed = context.Speed ?? segment.SpeedAt(context.Progress);
                     pendingTicks += Math.Max(0, speed) * Simulation.TicksPerSecond / VideoTiming.Fps;
@@ -218,6 +219,7 @@ namespace CivDle.App
             camera.SetViewport(width, height);
             camera.Position = center * BuildingGeometry.TileSize;
             camera.SetCaptureZoom(zoom);
+            camera.UpdateShake(deltaTime);
 
             if (context.ZonePreview is { } zone)
             {
@@ -240,6 +242,29 @@ namespace CivDle.App
             finally
             {
                 simulation.DebugShowTimeOfDay(null);
+            }
+        }
+
+        /// <summary>
+        /// Podívaná modlitby z režie záběru — hra ji kreslí jen po kliku hráče
+        /// (WorldInteraction), záběr modlí přímo přes simulaci.
+        /// </summary>
+        private static void ShowPrayer(World.WorldPresenter world, ShortContext context, Camera2D camera)
+        {
+            if (context.Prayer is not { } prayer)
+            {
+                return;
+            }
+
+            context.Prayer = null;
+            if (world.Juice is { } juice)
+            {
+                var at = prayer.Tile * BuildingGeometry.TileSize; // dlaždice už míří na střed
+                float shake = juice.Effects.OnPrayer(context.Simulation, prayer.Effect, prayer.Outcome, at.X, at.Y);
+                if (shake > 0f)
+                {
+                    camera.Shake(shake);
+                }
             }
         }
 
@@ -370,6 +395,7 @@ namespace CivDle.App
             camera.SetViewport(width, height);
             camera.Position = center * BuildingGeometry.TileSize;
             camera.SetCaptureZoom(zoom);
+            camera.UpdateShake(deltaTime);
             scene.FocusForCapture(camera.Position, zoom);
         }
 

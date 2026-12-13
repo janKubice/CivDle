@@ -90,6 +90,13 @@ public sealed class ShortContext
     public double? TimeOfDay { get; set; }
 
     /// <summary>
+    /// Modlitba pronesená v tomhle snímku (efekt z dat, výsledek, dlaždice kliku).
+    /// Podívanou (záblesk, ohnivá koule, otřes) hra kreslí jen po kliku hráče,
+    /// ne ze simulace — renderer ji podle tohohle přidá sám a hodnotu vynuluje.
+    /// </summary>
+    public (string Effect, PrayerOutcome Outcome, Vector2 Tile)? Prayer { get; set; }
+
+    /// <summary>
     /// Plynulý přesun mezi dvěma body v čase <paramref name="from"/>–<paramref name="to"/>
     /// (sekundy záběru): náběh a doběh jako ruka s myší, uprostřed lehký oblouk.
     /// </summary>

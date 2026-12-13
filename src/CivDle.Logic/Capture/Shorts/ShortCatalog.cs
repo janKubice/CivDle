@@ -378,12 +378,15 @@ public static class ShortCatalog
 
     private static ShortSpec ForgeLava() => new(32, "32-forge-lava", "forge", new[]
     {
-        // Za soumraku: láva svítí a krajina kolem je pořád vidět (v noci byla tma).
-        new ShortSegment(20, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 60, world: "forge").Then(EruptionStart),
-            ZoomFrom: 3.6f, ZoomTo: 3.0f, Speed: 3, Direct: context =>
+        // Semínko 19: druhá erupce teče 35 dlaždic z kopce a zastaví ji hráz
+        // u domů, kterou guvernér postavil podle předpovědi (u semínka 11
+        // tekla láva devět dlaždic pryč od města a hráz nebyla potřeba).
+        // Pozdní odpoledne: láva svítí a krajina kolem je pořád vidět.
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.GoldenHour, 19, minutes: 40, world: "forge").Then(s => EruptionStart(s, skip: 1)),
+            ZoomFrom: 3.0f, ZoomTo: 2.6f, Speed: 3, Direct: context =>
             {
                 FollowLava(context);
-                Hold(context, 0.45);
+                Hold(context, 0.68);
             }),
     });
 
@@ -391,9 +394,16 @@ public static class ShortCatalog
     /// Začátek erupce: láva teprve vytéká z průduchu, ve videu steče po svahu
     /// k hradbě (fotka do obchodu čekala, až dráha poteče, a ve videu už stála).
     /// </summary>
-    private static ShortStage EruptionStart(ShortStage stage)
+    /// <param name="skip">Kolik erupcí nechat proběhnout před tou natáčenou.</param>
+    private static ShortStage EruptionStart(ShortStage stage, int skip = 0)
     {
         var sim = stage.Simulation;
+        for (int i = 0; i < skip; i++)
+        {
+            ShortScenes.TickUntil(sim, () => sim.ActiveLava.Front >= 0, hours: 2);
+            ShortScenes.TickUntil(sim, () => sim.ActiveLava.Front < 0, hours: 1);
+        }
+
         ShortScenes.TickUntil(sim, () =>
         {
             var (_, front) = sim.ActiveLava;
@@ -446,11 +456,12 @@ public static class ShortCatalog
             Direct: context => Hold(context, 0.5)),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
             ZoomFrom: 3.8f, ZoomTo: 3.3f, PanFrom: new Vector2(2f, 1f), PanTo: new Vector2(-2f, -1f)),
-        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
-            ZoomFrom: 3.0f, ZoomTo: 3.6f, Speed: 2, Direct: context =>
+        // Stejná erupce jako v záběru 32 (láva teče 35 dlaždic k hrázi).
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 19, minutes: 40, world: "forge").Then(s => EruptionStart(s, skip: 1)),
+            ZoomFrom: 3.0f, ZoomTo: 2.7f, Speed: 4, Direct: context =>
             {
                 FollowLava(context);
-                Hold(context, 0.45);
+                Hold(context, 0.68);
             }),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "gas_giant"),
             ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-3f, 4f), PanTo: new Vector2(2f, 2f)),
@@ -462,8 +473,9 @@ public static class ShortCatalog
 
     /// <summary>
     /// Konec podzimu, pak zima: město před očima zasněží (plynulý přechod období).
-    /// Délka podzimu se změří na kopii světa a záběr pokryje posledních 15 %
-    /// podzimu a prvních 15 % zimy — rychlost se z toho dopočítá.
+    /// Délka podzimu se změří na kopii světa; záběr začne 6 % podzimu před zimou
+    /// a pokryje celé zasněžení (čtvrtinu zimy) a chvíli po něm — rychlost se
+    /// z toho dopočítá.
     /// </summary>
     private static ShortSpec FirstSnow()
     {
@@ -477,13 +489,17 @@ public static class ShortCatalog
             long start = probe.TickCount;
             CityFixture.TickUntilSeason(probe, "winter");
             long autumn = probe.TickCount - start;
-            long lead = autumn * 15 / 100;
+
+            // Sníh v obraze přibývá celou první čtvrtinu zimy (SeasonBlend);
+            // video začne kousek před zimou a skončí chvíli po plném sněhu.
+            long lead = autumn * 6 / 100;
+            long snowfall = (long)(autumn * Scene.SeasonBlend.TransitionShare);
             for (long t = 0; t < autumn - lead; t++)
             {
                 sim.Tick();
             }
 
-            speed = 2.0 * lead / Simulation.TicksPerSecond / seconds;
+            speed = (lead + snowfall + lead) / (double)Simulation.TicksPerSecond / seconds;
             return s;
         });
 
@@ -879,6 +895,7 @@ public static class ShortCatalog
                 sim.DebugSetResource(faith, 100000);
                 if (sim.TryPray(meteor, 1, context.FocusX, context.FocusY) == PrayerOutcome.Answered)
                 {
+                    context.Prayer = (sim.Content.Faith.Prayers[meteor].Effect, PrayerOutcome.Answered, target);
                     break;
                 }
             }
