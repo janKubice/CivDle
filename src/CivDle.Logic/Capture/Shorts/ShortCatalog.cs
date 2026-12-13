@@ -76,10 +76,19 @@ public static class ShortCatalog
 
     private static ShortSpec OneHutToMetropolis() => new(1, "01-one-hut-to-metropolis", "home", new[]
     {
-        new ShortSegment(20, ShortScenes.Fresh(seed: 777001, growthBoost: 8), ZoomFrom: 4.6f, ZoomTo: 1.5f,
+        // Od jara: časosběr projde jarem a létem a skončí na podzim, ne pod sněhem.
+        new ShortSegment(18, ShortScenes.Fresh(seed: 777001, growthBoost: 8).Then(stage =>
+            {
+                CityFixture.TickUntilSeason(stage.Simulation, "spring");
+                return stage;
+            }), ZoomFrom: 4.6f, ZoomTo: 1.5f,
             SpeedCurve: p => 5 * Math.Pow(90, p),
             Advance: ShortScenes.PlayOpening,
             Direct: FollowGrowth),
+
+        // …a roste dál: velkoměsto, ke kterému hra dojde za desítky hodin.
+        new ShortSegment(6, ShortScenes.Store(ShotSubject.Scale, 4242, minutes: 0, metropolis: true),
+            ZoomFrom: 1.3f, ZoomTo: 0.62f, ZoomSteps: 2),
     });
 
     /// <summary>Kamera se během růstu přesune z táboráku nad těžiště města.</summary>
@@ -95,6 +104,10 @@ public static class ShortCatalog
 
         float pull = (float)Math.Pow(context.Progress, 1.6);
         context.CameraTile = Vector2.Lerp(start, center, pull);
+
+        // Den a noc by se při stonásobném zrychlení střídaly několikrát za
+        // sekundu a obraz by blikal; světlo drží pozdní dopoledne.
+        context.TimeOfDay = 0.46;
     }
 
     // --- 2 Město se rozsvítí ---------------------------------------------------------
@@ -214,7 +227,7 @@ public static class ShortCatalog
                 var lot = ShortScenes.FindFreeLot(stage.Simulation, 7, 5, stage.FocusX, stage.FocusY, minRadius: 6)
                     ?? (stage.FocusX + 14, stage.FocusY);
                 return new ShortStage(stage.Simulation, lot.X + 3, lot.Y + 2);
-            }), ZoomFrom: 4.4f, ZoomTo: 4.0f, DriftPixels: 6f,
+            }), ZoomFrom: 6.4f, ZoomTo: 5.8f, DriftPixels: 6f,
             Direct: PlaceHouseGrid),
     });
 
@@ -338,8 +351,13 @@ public static class ShortCatalog
 
     private static ShortSpec ForgeLava() => new(32, "32-forge-lava", "forge", new[]
     {
+        // Za soumraku: láva svítí a krajina kolem je pořád vidět (v noci byla tma).
         new ShortSegment(20, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
-            ZoomFrom: 3.4f, ZoomTo: 2.8f, Speed: 2, Direct: FollowLava),
+            ZoomFrom: 4.2f, ZoomTo: 3.6f, Speed: 4, Direct: context =>
+            {
+                FollowLava(context);
+                context.TimeOfDay = 0.76;
+            }),
     });
 
     /// <summary>Kamera jede s čelem lávy (pomalu, ať obraz neskáče s každou dlaždicí).</summary>

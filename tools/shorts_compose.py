@@ -136,6 +136,16 @@ class ComposeError(Exception):
 # Vstupy: manifest, snímky, plán
 # =============================================================================
 
+# Ořez karet: obrazovka hry na šířku (1920 px) by se na šířku telefonu
+# zmenšila na 56 % a text dialogu by nebyl čitelný. Dialog uprostřed se proto
+# ořízne na užší výřez, který vyplní šířku videa skoro 1:1. Klíč je
+# "<short>/<segment>", hodnota šířka výřezu (na střed). Manifest může ořez
+# nést sám (klíč "crop" u segmentu) — pak má přednost.
+CARD_CROPS = {
+    "22-ascend/seg-01": 1000,
+}
+
+
 @dataclass(frozen=True)
 class Segment:
     """Jeden souvislý záběr: složka PNG snímků a jak ho položit na plátno."""
@@ -143,7 +153,9 @@ class Segment:
     path: Path
     frames: int
     layout: str                      # "full" | "card"
-    frame_size: tuple[int, int]
+    frame_size: tuple[int, int]      # rozměr karty po ořezu (šířka, výška)
+    crop_x: int = 0                  # levý okraj ořezu v původním snímku (jen karta)
+    source_width: int = 0            # šířka původního snímku (0 = bez ořezu)
 
     def duration(self, fps: float) -> float:
         return self.frames / fps
@@ -228,11 +240,18 @@ def load_manifest(folder: Path) -> Manifest:
         if layout not in ("full", "card"):
             raise ComposeError(f"{where}: layout must be 'full' or 'card', got '{layout}'")
         size = validate_frames(folder / seg_dir, frames, where)
+        crop = seg.get("crop", CARD_CROPS.get(f"{folder.name}/{seg_dir}"))
+        crop_x, source_width = 0, 0
+        if layout == "card" and crop is not None:
+            if not isinstance(crop, int) or crop <= 0 or crop > size[0] or crop % 2:
+                raise ComposeError(f"{where}: 'crop' must be an even width up to {size[0]}, got {crop!r}")
+            crop_x, source_width = (size[0] - crop) // 2, size[0]
+            size = (crop, size[1])
         if layout == "full" and size != (width, height):
             raise ComposeError(f"{where}: layout 'full' needs {width}x{height} frames, got {size[0]}x{size[1]}")
         if layout == "card" and round(width * size[1] / size[0]) > height:
             raise ComposeError(f"{where}: layout 'card' frames {size[0]}x{size[1]} are too tall for the canvas")
-        segments.append(Segment(folder / seg_dir, frames, layout, size))
+        segments.append(Segment(folder / seg_dir, frames, layout, size, crop_x, source_width))
     if not segments:
         raise ComposeError(f"{path}: 'segments' is empty")
     for i, seg in enumerate(segments):
@@ -471,6 +490,8 @@ def compose_still(manifest: Manifest, seg: Segment, index: int,
     Kartu skládá stejně jako ffmpeg ve fázi 1."""
     with Image.open(seg.frame(index)) as src:
         frame = src.convert("RGB")
+    if seg.source_width:
+        frame = frame.crop((seg.crop_x, 0, seg.crop_x + seg.frame_size[0], seg.frame_size[1]))
     if seg.layout == "full":
         return frame
     w, h = manifest.width, manifest.height
@@ -782,8 +803,9 @@ class ShortComposer:
             return out
         w, h = m.width, m.height
         card_h, top = card_geometry(m, seg)
+        crop = f"crop={seg.frame_size[0]}:{seg.frame_size[1]}:{seg.crop_x}:0," if seg.source_width else ""
         graph = (
-            f"[0:v]fps={fmt(fps)},format=gbrp,split=2[a][b];"
+            f"[0:v]fps={fmt(fps)},{crop}format=gbrp,split=2[a][b];"
             f"[a]scale={w}:{h}:force_original_aspect_ratio=increase:flags=bilinear,crop={w}:{h},"
             f"scale={w // 4}:{h // 4}:flags=area,gblur=sigma={CARD_BG_SIGMA},scale={w}:{h}:flags=bicubic,"
             f"colorchannelmixer=rr={CARD_BG_DARKEN}:gg={CARD_BG_DARKEN}:bb={CARD_BG_DARKEN}[bg];"

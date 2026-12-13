@@ -31,6 +31,10 @@ public sealed record ShortCaption(string Text, double Start, double End);
 /// zóna) a <see cref="Advance"/> může místo prostého tikání hrát za hráče
 /// (náhradní hráč při časosběru růstu).</para>
 ///
+/// <para>Bez tilt-shiftu (rozmazaný horní a dolní okraj): na výšku by rozmazal
+/// třetinu obrazu a ve hře ho hráč vidí jen ve fotorežimu — shorty mají
+/// vypadat jako hraní.</para>
+///
 /// <para>Simulaci posouvá snímek, ne čas počítače: <see cref="Speed"/> herních sekund
 /// na sekundu videa (časosběr = stovky), stejný seed dá vždy stejné video.</para>
 /// </summary>
@@ -50,7 +54,7 @@ public sealed record ShortSegment(
     ShortLayout Layout = ShortLayout.Full,
     float DriftPixels = 10f,
     int ZoomSteps = 0,
-    bool TiltShift = true,
+    bool TiltShift = false,
     bool Fog = false,
     string? Screen = null)
 {
