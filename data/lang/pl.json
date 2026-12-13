@@ -2784,6 +2784,8 @@
     "panel.settlements.jobs": "miejsca pracy",
     "panel.settlements.services": "usługi",
     "panel.settlements.show": "Pokaż na mapie",
+    "prestige.cinematic.subtitle": "Nowa skala: {0}",
+    "prestige.cinematic.title": "Wzniesienie {0}",
     "scenarios.reward": "Nagroda: {0}",
     "scenarios.won": "✓ Ukończono - nagroda obowiązuje w każdej grze",
     "scenarios.master": "Ukończono {0} z {1} wyzwań. Za wszystkie: {2}",

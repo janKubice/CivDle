@@ -2784,6 +2784,8 @@
     "panel.settlements.jobs": "jobs",
     "panel.settlements.services": "services",
     "panel.settlements.show": "Show on map",
+    "prestige.cinematic.subtitle": "New scale: {0}",
+    "prestige.cinematic.title": "Ascension {0}",
     "scenarios.reward": "Reward: {0}",
     "scenarios.won": "✓ Completed - the reward applies in every game",
     "scenarios.master": "{0} of {1} challenges completed. For all of them: {2}",

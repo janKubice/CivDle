@@ -155,6 +155,26 @@ namespace CivDle.Tests.PlayMode
                 ui.Screens.Pop();
                 yield return GameFlowTests.Frames(2);
             }
+
+            // Animace Vzestupu ve třech chvílích: stoupání, záblesk, nápis.
+            // Vzestup se tu neprovede (performAscend jen vrátí true) — jde o obraz.
+            var cinematic = new AscensionCinematic(ui, sim, camera, () => true, () => { });
+            ui.Screens.Push(cinematic);
+            float elapsed = 0f;
+            foreach (var (moment, file) in new[] { (1.8f, "ascend-rise"), (2.75f, "ascend-burst"), (4.2f, "ascend-title") })
+            {
+                while (elapsed < moment)
+                {
+                    cinematic.Update(0.05f);
+                    elapsed += 0.05f;
+                }
+
+                yield return GameFlowTests.Frames(2);
+                HudShotTests.Compose(scene, uiTarget, $"screens-{file}.png");
+            }
+
+            cinematic.Skip();
+            yield return GameFlowTests.Frames(2);
         }
 
         private static IEnumerator Cleanup(UiRig rig, RenderTexture uiTarget)

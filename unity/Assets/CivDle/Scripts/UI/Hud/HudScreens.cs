@@ -58,7 +58,7 @@ namespace CivDle.UI.Hud
             // Zakázky bydlí na obrazovce úkolů (jsou na ní záložkou nástěnky).
             HudScreenButton.Quests or HudScreenButton.Contracts => new QuestsScreen(_ui, _simulation),
             HudScreenButton.Tech => new TechScreen(_ui, _simulation),
-            HudScreenButton.Ascend => new AscensionScreen(_ui, _simulation, _saveTimelapse),
+            HudScreenButton.Ascend => new AscensionScreen(_ui, _simulation, _saveTimelapse, _camera),
             HudScreenButton.Achievements => new AchievementsScreen(_ui, _simulation),
             HudScreenButton.Leaderboards => new LeaderboardScreen(_ui, _simulation),
             HudScreenButton.ChroniclePage => new ChroniclePageScreen(_ui, _simulation),

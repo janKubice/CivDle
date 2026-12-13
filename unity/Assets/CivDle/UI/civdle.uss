@@ -519,7 +519,6 @@
     height: 6px;
     border-radius: 3px;
     background-color: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
 }
 
 .civ-splash-fill {
@@ -628,6 +627,18 @@
 
 .civ-dialog-body > Label {
     white-space: normal;
+}
+
+/* Části těla dialogu se nesmršťují — v plném dialogu se dřív smrskla karta
+   (náhled Vzestupu) a její poslední řádek vylezl pod tlačítko. Místo uvolní
+   jen posuvný seznam, který na to je. */
+.civ-dialog-body > * {
+    flex-shrink: 0;
+}
+
+.civ-dialog-body > .civ-scroll-list {
+    flex-shrink: 1;
+    min-height: 120px;
 }
 
 .civ-dialog-buttons {
@@ -1532,4 +1543,60 @@
 .civ-challenge-play {
     min-width: 90px;
     background-color: rgb(40, 96, 116);
+}
+
+/* --- Animace Vzestupu (AscensionCinematic) --------------------------------- */
+
+.civ-ascend-cinematic {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.civ-ascend-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.civ-ascend-fill {
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.civ-ascend-centered {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.civ-ascend-flash {
+    background-color: rgb(255, 250, 236);
+}
+
+.civ-ascend-spark {
+    position: absolute;
+}
+
+.civ-ascend-title-box {
+    align-items: center;
+    justify-content: center;
+}
+
+.civ-ascend-title {
+    font-size: 64px;
+    -unity-font-style: bold;
+    color: rgb(118, 82, 22);
+    text-shadow: 0 0 12px rgba(255, 244, 214, 0.9);
+}
+
+.civ-ascend-subtitle {
+    margin-top: 6px;
+    font-size: 26px;
+    color: rgb(96, 72, 36);
+    text-shadow: 0 0 10px rgba(255, 244, 214, 0.9);
 }

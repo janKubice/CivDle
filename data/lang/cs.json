@@ -2784,6 +2784,8 @@
     "panel.settlements.jobs": "pracovních míst",
     "panel.settlements.services": "služby",
     "panel.settlements.show": "Ukázat na mapě",
+    "prestige.cinematic.subtitle": "Nové měřítko: {0}",
+    "prestige.cinematic.title": "Vzestup {0}",
     "scenarios.reward": "Odměna: {0}",
     "scenarios.won": "✓ Dohráno - odměna platí v každé hře",
     "scenarios.master": "Dohráno {0} z {1} výzev. Za všechny: {2}",

@@ -78,7 +78,13 @@ namespace CivDle.Tests.PlayMode
             Assert.IsNotNull(ascension, "Vzestup se otevřel");
             ascension!.PressAscend();
             ascension.PressAscend();
+            var cinematic = ui.Screens.Top as AscensionCinematic;
+            Assert.IsNotNull(cinematic, "Vzestup začne animací");
+            yield return Frames(10);
+            Assert.AreEqual(0, simulation.AscensionLevel, "město zmizí až pod zábleskem, ne hned po kliknutí");
+            cinematic!.Skip(); // kliknutí zkrátí animaci: Vzestup hned
             Assert.AreEqual(1, simulation.AscensionLevel, "proběhl první Vzestup");
+            cinematic.Skip();  // a doznění
             Assert.IsInstanceOf<RunSummaryScreen>(ui.Screens.Top, "po Vzestupu bilance běhu");
             ui.Screens.Clear();
             yield return Frames(5);

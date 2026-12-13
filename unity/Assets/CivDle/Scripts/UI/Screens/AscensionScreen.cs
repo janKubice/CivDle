@@ -27,6 +27,7 @@ namespace CivDle.UI.Screens
         private const int DemoFinaleLevel = 2;
         private readonly Simulation _simulation;
         private readonly System.Action? _saveTimelapse;
+        private readonly Logic.Scene.Camera2D? _camera;
         private readonly PurchaseBatch _batch = new PurchaseBatch();
 
         /// <summary>Čeká tlačítko Vzestupu na potvrzení? (Nevratný krok na dvě kliknutí.)</summary>
@@ -36,11 +37,13 @@ namespace CivDle.UI.Screens
         /// Uloží časosběr běhu do sbírky — Vzestup ho za okamžik smaže a „měl sis
         /// ho uložit" je věta, kterou hráč nemá nikdy slyšet. Dodává herní scéna.
         /// </param>
-        public AscensionScreen(UiContext ui, Simulation simulation, System.Action? saveTimelapse = null)
+        /// <param name="camera">Kamera hry pro animaci Vzestupu; bez ní (focení obchodu) proběhne Vzestup hned.</param>
+        public AscensionScreen(UiContext ui, Simulation simulation, System.Action? saveTimelapse = null, Logic.Scene.Camera2D? camera = null)
             : base(ui, PanelWidth)
         {
             _simulation = simulation;
             _saveTimelapse = saveTimelapse;
+            _camera = camera;
             Rebuild();
         }
 
@@ -133,11 +136,38 @@ namespace CivDle.UI.Screens
 
             _confirming = false;
             _saveTimelapse?.Invoke();
+            if (_camera == null)
+            {
+                // Bez kamery (focení obchodu, testy dialogu) Vzestup hned, jako dřív.
+                if (PerformAscend())
+                {
+                    ShowRunSummary();
+                }
+
+                return;
+            }
+
+            // Animace: dialog se schová, město vystoupá do světla a pod zábleskem
+            // proběhne Vzestup. Po doznění se dialog vrátí (body se dají utratit)
+            // a nad ním bilance běhu.
+            Root.style.visibility = Visibility.Hidden;
+            Ui.Screens.Push(new AscensionCinematic(Ui, _simulation, _camera, PerformAscend, () =>
+            {
+                Root.style.visibility = Visibility.Visible;
+                Rebuild();
+                ShowRunSummary();
+            }));
+        }
+
+        /// <summary>Vzestup v simulaci a platformě; <c>false</c> = nepovedl se (dialog se obnoví).</summary>
+        private bool PerformAscend()
+        {
             long runMilliseconds = PlatformCatalog.GameMilliseconds(_simulation); // Vzestup tiky nuluje
             if (_simulation.TryAscend() != PlacementResult.Ok)
             {
+                Root.style.visibility = Visibility.Visible;
                 Rebuild();
-                return;
+                return false;
             }
 
             PlatformCatalog.SubmitFirstAscension(Ui.Platform, _simulation, runMilliseconds);
@@ -145,13 +175,17 @@ namespace CivDle.UI.Screens
             // Panel hned znovu: hráč právě dostal body a chce je utratit.
             Rebuild();
             Ascended?.Invoke();
+            return true;
+        }
 
-            // Bilance běhu jako tečka za kapitolou — bez ní je Vzestup jen „smazat město".
-            // V ukázce je druhý Vzestup její tečka: místo bilance závěr dema.
+        /// <summary>
+        /// Bilance běhu jako tečka za kapitolou — bez ní je Vzestup jen „smazat město".
+        /// V ukázce je druhý Vzestup její tečka: místo bilance závěr dema.
+        /// </summary>
+        private void ShowRunSummary() =>
             Ui.Screens.Push(Ui.IsDemo && _simulation.AscensionLevel >= DemoFinaleLevel
                 ? new DemoFinaleScreen(Ui, Ui.Content, _simulation.LastRun)
                 : new RunSummaryScreen(Ui, Ui.Content, _simulation.LastRun));
-        }
 
         /// <summary>Rozvaha před nevratným krokem: co zůstane a co zmizí (informovaný souhlas).</summary>
         private VisualElement PreviewPanel(AscensionPreview preview)

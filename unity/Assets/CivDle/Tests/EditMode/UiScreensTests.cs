@@ -219,6 +219,68 @@ namespace CivDle.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// Animace Vzestupu: kamera se oddaluje, Vzestup proběhne jednou až pod
+        /// zábleskem, bilance až po doznění; zkrácení provede Vzestup hned
+        /// a nepovedený Vzestup bilanci neukáže.
+        /// </summary>
+        [Test]
+        public void TheAscensionAnimationAscendsOnceUnderTheFlashThenShowsTheSummary()
+        {
+            var content = new ContentLoader().LoadFrom(DataDirectory);
+            var sprites = new SpriteCatalog(content.Fauna, content.Buildings.All);
+            var atlas = new RuntimeSpriteAtlas(sprites);
+            string savePath = Path.Combine(Path.GetTempPath(), $"civdle-ui-test-{Guid.NewGuid():N}.civdle");
+            try
+            {
+                var ui = Context(content, sprites, atlas, savePath, new RecordingFlow());
+                var sim = Town(content);
+                var camera = new Camera2D();
+                camera.SetViewport(1920, 1080);
+                camera.CenterOn(new System.Numerics.Vector2(sim.CityCenterX * 16f, sim.CityCenterY * 16f), 2f);
+                int ascends = 0;
+                int finished = 0;
+
+                var cinematic = new AscensionCinematic(ui, sim, camera, () => { ascends++; return true; }, () => finished++);
+                ui.Screens.Push(cinematic);
+                for (float t = 0f; t < AscensionCinematic.FlashPeak - 0.2f; t += 0.05f)
+                {
+                    cinematic.Update(0.05f);
+                }
+
+                Assert.AreEqual(0, ascends, "město zmizí až pod zábleskem");
+                Assert.Less(camera.Zoom, 2f, "kamera se oddaluje nad město");
+                for (int i = 0; i < 400 && !cinematic.IsDone; i++)
+                {
+                    cinematic.Update(0.05f);
+                }
+
+                Assert.AreEqual(1, ascends, "Vzestup proběhne právě jednou");
+                Assert.AreEqual(1, finished, "po doznění bilance");
+                Assert.IsTrue(cinematic.IsDone);
+                Assert.IsFalse(ui.Screens.Top is AscensionCinematic, "animace se zavře");
+
+                var skipped = new AscensionCinematic(ui, sim, camera, () => { ascends++; return true; }, () => finished++);
+                ui.Screens.Push(skipped);
+                skipped.Skip();
+                Assert.AreEqual(2, ascends, "zkrácení provede Vzestup hned");
+                Assert.AreEqual(1, finished, "bilance až po doznění");
+                skipped.Skip();
+                Assert.AreEqual(2, finished);
+
+                var failed = new AscensionCinematic(ui, sim, camera, () => false, () => finished++);
+                ui.Screens.Push(failed);
+                failed.Skip();
+                Assert.IsTrue(failed.IsDone, "nepovedený Vzestup animaci ukončí");
+                Assert.AreEqual(2, finished, "a bilanci neukáže");
+            }
+            finally
+            {
+                atlas.Dispose();
+                File.Delete(savePath);
+            }
+        }
+
         [Test]
         public void TheGalaxyOpensAfterTheGateAndOffersTheShipAndLanding()
         {

@@ -2784,6 +2784,8 @@
     "panel.settlements.jobs": "Arbeitsplätze",
     "panel.settlements.services": "Dienste",
     "panel.settlements.show": "Auf der Karte zeigen",
+    "prestige.cinematic.subtitle": "Neuer Maßstab: {0}",
+    "prestige.cinematic.title": "Aufstieg {0}",
     "scenarios.reward": "Belohnung: {0}",
     "scenarios.won": "✓ Geschafft - die Belohnung gilt in jedem Spiel",
     "scenarios.master": "{0} von {1} Herausforderungen geschafft. Für alle: {2}",
