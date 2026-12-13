@@ -1,5 +1,6 @@
 using System.Numerics;
 using CivDle.Core.Sim;
+using CivDle.Core.World;
 
 namespace CivDle.Logic.Capture.Shorts;
 
@@ -378,11 +379,9 @@ public static class ShortCatalog
 
     private static ShortSpec ForgeLava() => new(32, "32-forge-lava", "forge", new[]
     {
-        // Semínko 19: druhá erupce teče 35 dlaždic z kopce a zastaví ji hráz
-        // u domů, kterou guvernér postavil podle předpovědi (u semínka 11
-        // tekla láva devět dlaždic pryč od města a hráz nebyla potřeba).
-        // Pozdní odpoledne: láva svítí a krajina kolem je pořád vidět.
-        new ShortSegment(20, ShortScenes.Store(ShotSubject.GoldenHour, 19, minutes: 40, world: "forge").Then(s => EruptionStart(s, skip: 1)),
+        // Semínko 57: láva teče 25 dlaždic z kopce a zastaví ji hráz před domky
+        // (LavaAgainstAWall). Pozdní odpoledne: láva svítí a krajina je vidět.
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.GoldenHour, 57, minutes: 40, world: "forge").Then(LavaAgainstAWall),
             ZoomFrom: 3.0f, ZoomTo: 2.6f, Speed: 3, Direct: context =>
             {
                 FollowLava(context);
@@ -394,15 +393,9 @@ public static class ShortCatalog
     /// Začátek erupce: láva teprve vytéká z průduchu, ve videu steče po svahu
     /// k hradbě (fotka do obchodu čekala, až dráha poteče, a ve videu už stála).
     /// </summary>
-    /// <param name="skip">Kolik erupcí nechat proběhnout před tou natáčenou.</param>
-    private static ShortStage EruptionStart(ShortStage stage, int skip = 0)
+    private static ShortStage EruptionStart(ShortStage stage)
     {
         var sim = stage.Simulation;
-        for (int i = 0; i < skip; i++)
-        {
-            ShortScenes.TickUntil(sim, () => sim.ActiveLava.Front >= 0, hours: 2);
-            ShortScenes.TickUntil(sim, () => sim.ActiveLava.Front < 0, hours: 1);
-        }
 
         ShortScenes.TickUntil(sim, () =>
         {
@@ -418,6 +411,87 @@ public static class ShortCatalog
         // Ohnisko o kus po proudu: záběr ukáže průduch i místo, kam láva poteče.
         var head = path[Math.Min(path.Count - 1, 6)];
         return new ShortStage(sim, Core.World.TileKey.X(head), Core.World.TileKey.Y(head));
+    }
+
+    /// <summary>
+    /// Láva proti hrázi: při varování před erupcí je dráha známá (předpověď
+    /// jako u seismické stanice); kde se přiblíží k domům, postaví se napříč
+    /// hráz (jako by ji postavil hráč) a záběr začne, když láva vytéká.
+    ///
+    /// <para>Proč takhle: guvernér staví hráze hned u průduchu a dlouhé toky
+    /// vedou do prázdna, takže „láva teče daleko a zastaví ji zeď před domy"
+    /// sám od sebe na žádném semínku nevznikne.</para>
+    /// </summary>
+    private static ShortStage LavaAgainstAWall(ShortStage stage)
+    {
+        var sim = stage.Simulation;
+        ShortScenes.TickUntil(sim, () => sim.CurrentHazard is { Phase: HazardPhase.Warning, SecondsToStart: < 3 }, hours: 2);
+        var path = new List<long>(sim.PredictedLavaPath);
+        int wall = sim.Content.Buildings.IndexOf("lava_wall");
+        if (path.Count < 12 || wall < 0)
+        {
+            return EruptionStart(stage);
+        }
+
+        // Hráz těsně před první budovou, přes kterou by láva tekla (bez budov
+        // na dráze ve dvou třetinách toku); když je dlaždice zastavěná,
+        // posune se proti proudu.
+        int first = path.Count * 2 / 3 + 1;
+        for (int i = 1; i < path.Count - 1; i++)
+        {
+            if (sim.TryGetBuildingAt(TileKey.X(path[i]), TileKey.Y(path[i]), out _))
+            {
+                first = i;
+                break;
+            }
+        }
+
+        for (int stop = Math.Min(first - 1, path.Count - 2); stop >= 5; stop--)
+        {
+            int cx = TileKey.X(path[stop]), cy = TileKey.Y(path[stop]);
+            if (PlaceWall(sim, wall, cx, cy) != PlacementResult.Ok)
+            {
+                continue;
+            }
+
+            int dx = Math.Sign(TileKey.X(path[stop + 1]) - TileKey.X(path[stop - 1]));
+            int dy = Math.Sign(TileKey.Y(path[stop + 1]) - TileKey.Y(path[stop - 1]));
+            for (int j = -4; j <= 4; j++)
+            {
+                // Napříč tokem; u šikmého toku dvě řady, aby láva neproklouzla rohem.
+                PlaceWall(sim, wall, cx - dy * j, cy + dx * j);
+                if (dx != 0 && dy != 0)
+                {
+                    PlaceWall(sim, wall, cx - dy * j + dx, cy + dx * j);
+                }
+            }
+
+            // Za hrází domky, které chrání (kde už stojí město, místo nenajdou).
+            int hut = sim.Content.Buildings.IndexOf("basalt_hut");
+            for (int k = stop + 2; hut >= 0 && k < Math.Min(stop + 6, path.Count); k++)
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    sim.DebugPlaceBuilding(hut, TileKey.X(path[k]) - dy * j, TileKey.Y(path[k]) + dx * j);
+                }
+            }
+
+            break;
+        }
+
+        sim.DebugCompleteConstruction();
+        return EruptionStart(stage);
+    }
+
+    /// <summary>Hráz i přes silnici (láva ráda teče po cestách) — hráč by ji tam postavil taky.</summary>
+    private static PlacementResult PlaceWall(Simulation sim, int wall, int x, int y)
+    {
+        if (sim.HasRoadAt(x, y) && !sim.TryGetBuildingAt(x, y, out _))
+        {
+            sim.TryRemoveRoad(x, y);
+        }
+
+        return sim.DebugPlaceBuilding(wall, x, y);
     }
 
     /// <summary>Kamera jede s čelem lávy (pomalu, ať obraz neskáče s každou dlaždicí).</summary>
@@ -456,8 +530,8 @@ public static class ShortCatalog
             Direct: context => Hold(context, 0.5)),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
             ZoomFrom: 3.8f, ZoomTo: 3.3f, PanFrom: new Vector2(2f, 1f), PanTo: new Vector2(-2f, -1f)),
-        // Stejná erupce jako v záběru 32 (láva teče 35 dlaždic k hrázi).
-        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 19, minutes: 40, world: "forge").Then(s => EruptionStart(s, skip: 1)),
+        // Stejná erupce jako v záběru 32 (láva teče k hrázi před domky).
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 57, minutes: 40, world: "forge").Then(LavaAgainstAWall),
             ZoomFrom: 3.0f, ZoomTo: 2.7f, Speed: 4, Direct: context =>
             {
                 FollowLava(context);
