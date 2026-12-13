@@ -2124,6 +2124,12 @@ public sealed partial class Simulation
     {
         get
         {
+            // Natáčení: obraz ukazuje zadanou denní dobu, hodiny jdou dál.
+            if (_shownTimeOfDay is { } shown)
+            {
+                return shown;
+            }
+
             // Věčná noc stojí — dny (a s nimi roční období) ale běží dál,
             // jen slunce nevyjde.
             if (_nightWorld)
@@ -3183,6 +3189,18 @@ public sealed partial class Simulation
         double delta = Math.Clamp(timeOfDay01, 0, 1) - TimeOfDay01;
         DebugDayShift += delta < 0 ? delta + 1 : delta;
     }
+
+    private double? _shownTimeOfDay;
+
+    /// <summary>
+    /// Natáčení: denní doba jen pro obraz (<c>null</c> = skutečná). Na rozdíl od
+    /// <see cref="DebugSetTimeOfDay"/> nehýbe kalendářem — ten jde vždy dopředu,
+    /// a když časosběr „držel" poledne, každý snímek přeskočil na další den
+    /// a roční období se střídala jako o závod. Nastavuje se jen kolem
+    /// vykreslení, ne přes tik: simulace pak počítá se skutečným časem.
+    /// </summary>
+    public void DebugShowTimeOfDay(double? timeOfDay01) =>
+        _shownTimeOfDay = timeOfDay01 is { } time ? Math.Clamp(time, 0, 1) : null;
 
     /// <summary>Ladicí: přeskočí na začátek dalšího ročního období (po celých dnech, denní doba zůstane).</summary>
     public void DebugAdvanceSeason()

@@ -111,15 +111,11 @@ public static class ShortCatalog
     }
 
     /// <summary>
-    /// Drží denní dobu přímo v simulaci. Zámek přes <see cref="ShortContext.TimeOfDay"/>
-    /// renderer posouvá jen dopředu — při zrychlení ho simulace předběhla a den
-    /// s nocí se střídaly (obraz blikal).
+    /// Drží denní dobu v obraze (renderer ji ukáže přes
+    /// <see cref="Simulation.DebugShowTimeOfDay"/>, hodiny simulace jdou dál).
+    /// Při zrychlení by se jinak den s nocí střídaly a obraz blikal.
     /// </summary>
-    private static void Hold(ShortContext context, double timeOfDay)
-    {
-        context.TimeOfDay = timeOfDay;
-        context.Simulation.DebugSetTimeOfDay(timeOfDay);
-    }
+    private static void Hold(ShortContext context, double timeOfDay) => context.TimeOfDay = timeOfDay;
 
     // --- 2 Město se rozsvítí ---------------------------------------------------------
 
@@ -383,13 +379,36 @@ public static class ShortCatalog
     private static ShortSpec ForgeLava() => new(32, "32-forge-lava", "forge", new[]
     {
         // Za soumraku: láva svítí a krajina kolem je pořád vidět (v noci byla tma).
-        new ShortSegment(20, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
-            ZoomFrom: 3.6f, ZoomTo: 3.0f, Speed: 4, Direct: context =>
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 60, world: "forge").Then(EruptionStart),
+            ZoomFrom: 3.6f, ZoomTo: 3.0f, Speed: 3, Direct: context =>
             {
                 FollowLava(context);
                 Hold(context, 0.45);
             }),
     });
+
+    /// <summary>
+    /// Začátek erupce: láva teprve vytéká z průduchu, ve videu steče po svahu
+    /// k hradbě (fotka do obchodu čekala, až dráha poteče, a ve videu už stála).
+    /// </summary>
+    private static ShortStage EruptionStart(ShortStage stage)
+    {
+        var sim = stage.Simulation;
+        ShortScenes.TickUntil(sim, () =>
+        {
+            var (_, front) = sim.ActiveLava;
+            return front >= 0 && front <= 2;
+        }, hours: 8);
+        var (path, at) = sim.ActiveLava;
+        if (at < 0 || path.Count == 0)
+        {
+            return stage;
+        }
+
+        // Ohnisko o kus po proudu: záběr ukáže průduch i místo, kam láva poteče.
+        var head = path[Math.Min(path.Count - 1, 6)];
+        return new ShortStage(sim, Core.World.TileKey.X(head), Core.World.TileKey.Y(head));
+    }
 
     /// <summary>Kamera jede s čelem lávy (pomalu, ať obraz neskáče s každou dlaždicí).</summary>
     private static void FollowLava(ShortContext context)

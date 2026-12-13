@@ -209,11 +209,10 @@ namespace CivDle.App
             int width, int height, RenderTexture target, float deltaTime)
         {
             var simulation = context.Simulation;
-            double? time = context.TimeOfDay ?? DayAt(segment, context.Progress);
-            if (time is { } day)
-            {
-                SetTimeOfDay(simulation, day, context.Frame == 0);
-            }
+
+            // Denní doba jen pro obraz: hodiny simulace jdou dál (posouvat je by
+            // šlo jen dopředu a při časosběru by každý snímek přeskočil den).
+            simulation.DebugShowTimeOfDay(context.TimeOfDay ?? DayAt(segment, context.Progress));
 
             var (center, zoom) = ShortCamera.At(segment, context);
             camera.SetViewport(width, height);
@@ -231,9 +230,16 @@ namespace CivDle.App
             }
 
             // Bez plného detailu by renderer při oddálení přepnul na LOD a z města by byly čtverečky.
-            using (DetailLevel.FullDetail())
+            try
             {
-                scene.RenderOther(world, simulation, camera, target, segment.TiltShift ? TiltShiftOptions.Gentle : null, deltaTime);
+                using (DetailLevel.FullDetail())
+                {
+                    scene.RenderOther(world, simulation, camera, target, segment.TiltShift ? TiltShiftOptions.Gentle : null, deltaTime);
+                }
+            }
+            finally
+            {
+                simulation.DebugShowTimeOfDay(null);
             }
         }
 
@@ -246,16 +252,6 @@ namespace CivDle.App
 
             double time = from + (to - from) * progress;
             return time - Math.Floor(time);
-        }
-
-        private static void SetTimeOfDay(Simulation simulation, double time, bool firstFrame)
-        {
-            double ahead = time - simulation.TimeOfDay01;
-            ahead -= Math.Floor(ahead);
-            if (firstFrame || ahead < 0.5)
-            {
-                simulation.DebugSetTimeOfDay(time);
-            }
         }
 
         private static int RevealRadius(ShortSegment segment, int width, int height)
@@ -332,9 +328,17 @@ namespace CivDle.App
                     Focus(scene, segment, context, camera, width, height);
                     yield return null; // HUD a simulace se posunou o snímek
 
-                    using (DetailLevel.FullDetail())
+                    simulation.DebugShowTimeOfDay(context.TimeOfDay);
+                    try
                     {
-                        scene.RenderTo(worldTarget, camera, fullDetail: true, tiltShift: null);
+                        using (DetailLevel.FullDetail())
+                        {
+                            scene.RenderTo(worldTarget, camera, fullDetail: true, tiltShift: null);
+                        }
+                    }
+                    finally
+                    {
+                        simulation.DebugShowTimeOfDay(null);
                     }
 
                     var pixels = FrameImage.Compose(FrameImage.Read(worldTarget), width, height, FrameImage.Read(uiTarget), height);

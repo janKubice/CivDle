@@ -223,6 +223,27 @@ public class DebugToolsTests
     }
 
     [Fact]
+    public void AShownTimeOfDayChangesThePictureButNotTheCalendar()
+    {
+        // Natáčení drží poledne jen pro obraz: den ani roční období se nehnou
+        // a po zrušení jsou hodiny tam, kde by byly i bez něj.
+        var sim = new Simulation(TestData.LoadRealContent(), new UniformTerrain((byte)1));
+        double real = sim.TimeOfDay01;
+        long day = sim.DayNumber;
+        int season = sim.CurrentSeasonIndex;
+
+        sim.DebugShowTimeOfDay(0.5);
+        Assert.Equal(0.5, sim.TimeOfDay01, 6);
+        sim.DebugShowTimeOfDay(0.1);
+        Assert.Equal(0.1, sim.TimeOfDay01, 6);
+        Assert.Equal(day, sim.DayNumber);
+        Assert.Equal(season, sim.CurrentSeasonIndex);
+
+        sim.DebugShowTimeOfDay(null);
+        Assert.Equal(real, sim.TimeOfDay01, 6);
+    }
+
+    [Fact]
     public void SkippingASeasonLandsInTheNextOne()
     {
         var content = TestData.LoadRealContent();

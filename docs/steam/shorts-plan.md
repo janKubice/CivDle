@@ -37,7 +37,7 @@ Vygenerováno z jedné tabulky (`shorts-plan.csv` má totéž po sloupcích pro 
 | Wed 2026-12-16 | 13:00 | 32 | Redirecting a lava flow with a wall | Lava vs. my wall |
 | Wed 2026-12-16 | 17:00 | 14 | 48 animals live in this tiny world | Spot them all |
 | Wed 2026-12-16 | 21:00 | 25 | From one street to a whole planet | Keep zooming out... |
-| Thu 2026-12-17 | 17:00 | 30 | Polar night on the ice world | The sun won't rise |
+| Thu 2026-12-17 | 17:00 | 30 | Ice world: heat keeps the whole city alive | This city runs on heat |
 | Thu 2026-12-17 | 21:00 | 24 | 1 hour vs 10 hours in CivDle | 1 hour vs 10 hours |
 | Fri 2026-12-18 | 19:00 | 35 | Six worlds in 30 seconds: CivDle is out now | 6 worlds. 1 city builder. |
 | Fri 2026-12-18 | 22:00 | 12 | Building a perfect grid, one house at a time | Oddly satisfying |
@@ -50,7 +50,7 @@ Vygenerováno z jedné tabulky (`shorts-plan.csv` má totéž po sloupcích pro 
 | Tue 2026-12-22 | 17:00 | 34 | The alien flora spreads every 30 seconds | This forest is alive |
 | Tue 2026-12-22 | 21:00 | 18 | When the prayer is a meteor | Pray carefully |
 | Wed 2026-12-23 | 17:00 | 26 | Building the Star Gate | The end of chapter one |
-| Wed 2026-12-23 | 21:00 | 8 | Traffic through the ages | From handcarts to shuttles |
+| Wed 2026-12-23 | 21:00 | 8 | Traffic through the ages | From handcarts to buses |
 | Thu 2026-12-24 | 17:00 | 7 | 30 seconds of a sleeping city | Relax. Just watch. |
 | Thu 2026-12-24 | 21:00 | 5 | The first snow of winter falls on the city | Watch the first snow fall |
 | Fri 2026-12-25 | 17:00 | 27 | Your planet is made from your actual map | That planet is my city |
@@ -658,46 +658,46 @@ Zoom out from a single street all the way to the galaxy map.
 Wishlist on Steam: https://store.steampowered.com/app/5045220/
 ```
 
-### Thu 2026-12-17 17:00 · #30 Polar night on the ice world
+### Thu 2026-12-17 17:00 · #30 Ice world: heat keeps the whole city alive
 
-Soubor `30-frost-polar-night.mp4` · 20 s · háček ve videu: **The sun won't rise** · konec: **Wishlist on Steam · Out December 18**
+Soubor `30-frost-polar-night.mp4` · 20 s · háček ve videu: **This city runs on heat** · konec: **Wishlist on Steam · Out December 18**
 
 **YouTube — title**
 ```
-Polar night on the ice world
+Ice world: heat keeps the whole city alive
 ```
 **YouTube — description**
 ```
-Heat melts the snow. Without it, buildings freeze.
+Heat melts the snow around the city. Without it, buildings freeze.
 
 CivDle is a relaxing idle city-builder: one hut grows into a city of millions, and later into six worlds across a galaxy.
 Wishlist CivDle on Steam, out December 18.
 https://store.steampowered.com/app/5045220/
 
-#Shorts #CivDle #citybuilder #idlegame #aurora
+#Shorts #CivDle #citybuilder #idlegame #winter
 ```
 **YouTube — tags**
 ```
-CivDle, idle city builder, city builder, idle game, incremental game, pixel art, indie game, cozy game, relaxing game, steam game, pc game, city building game, ice world, polar night, aurora
+CivDle, idle city builder, city builder, idle game, incremental game, pixel art, indie game, cozy game, relaxing game, steam game, pc game, city building game, ice world, heat, snow
 ```
 **TikTok**
 ```
-The sun won't rise Heat melts the snow. Without it, buildings freeze. Wishlist on Steam, link in bio. #CivDle #citybuilder #idlegame #indiegame #aurora
+This city runs on heat Heat melts the snow around the city. Without it, buildings freeze. Wishlist on Steam, link in bio. #CivDle #citybuilder #idlegame #indiegame #winter
 ```
 **Instagram**
 ```
-The sun won't rise
+This city runs on heat
 
-Heat melts the snow. Without it, buildings freeze.
+Heat melts the snow around the city. Without it, buildings freeze.
 Wishlist CivDle on Steam, out December 18. Link in bio.
 
-#CivDle #citybuilder #idlegame #indiegame #aurora
+#CivDle #citybuilder #idlegame #indiegame #winter
 ```
 **Facebook**
 ```
-The sun won't rise
+This city runs on heat
 
-Heat melts the snow. Without it, buildings freeze.
+Heat melts the snow around the city. Without it, buildings freeze.
 
 Wishlist CivDle on Steam, out December 18.
 https://store.steampowered.com/app/5045220/
@@ -706,9 +706,9 @@ https://store.steampowered.com/app/5045220/
 ```
 **X — post**
 ```
-The sun won't rise
+This city runs on heat
 
-Heat melts the snow. Without it, buildings freeze.
+Heat melts the snow around the city. Without it, buildings freeze.
 
 #indiegame #CivDle
 ```
@@ -1429,7 +1429,7 @@ Out now on Steam (−40%): https://store.steampowered.com/app/5045220/
 
 ### Wed 2026-12-23 21:00 · #8 Traffic through the ages
 
-Soubor `08-traffic-through-the-ages.mp4` · 20 s · háček ve videu: **From handcarts to shuttles** · konec: **Out now on Steam · −40% launch week**
+Soubor `08-traffic-through-the-ages.mp4` · 20 s · háček ve videu: **From handcarts to buses** · konec: **Out now on Steam · −40% launch week**
 
 **YouTube — title**
 ```
@@ -1437,7 +1437,7 @@ Traffic through the ages
 ```
 **YouTube — description**
 ```
-Handcarts, ox wagons, steam lorries, buses and hover pods, while the sky fills with balloons, biplanes and airliners.
+Handcarts and ox wagons in the village, lorries in the town, buses between the towers of the metropolis.
 
 CivDle is a relaxing idle city-builder: one hut grows into a city of millions, and later into six worlds across a galaxy.
 CivDle is out now on Steam, 40% off in launch week.
@@ -1451,22 +1451,22 @@ CivDle, idle city builder, city builder, idle game, incremental game, pixel art,
 ```
 **TikTok**
 ```
-From handcarts to shuttles Handcarts, ox wagons, steam lorries, buses and hover pods, while the sky fills with balloons, biplanes and airliners. Out now on Steam (−40%), link in bio. #CivDle #citybuilder #idlegame #indiegame #pixelart
+From handcarts to buses Handcarts and ox wagons in the village, lorries in the town, buses between the towers of the metropolis. Out now on Steam (−40%), link in bio. #CivDle #citybuilder #idlegame #indiegame #pixelart
 ```
 **Instagram**
 ```
-From handcarts to shuttles
+From handcarts to buses
 
-Handcarts, ox wagons, steam lorries, buses and hover pods, while the sky fills with balloons, biplanes and airliners.
+Handcarts and ox wagons in the village, lorries in the town, buses between the towers of the metropolis.
 CivDle is out now on Steam, 40% off in launch week. Link in bio.
 
 #CivDle #citybuilder #idlegame #indiegame #pixelart
 ```
 **Facebook**
 ```
-From handcarts to shuttles
+From handcarts to buses
 
-Handcarts, ox wagons, steam lorries, buses and hover pods, while the sky fills with balloons, biplanes and airliners.
+Handcarts and ox wagons in the village, lorries in the town, buses between the towers of the metropolis.
 
 CivDle is out now on Steam, 40% off in launch week.
 https://store.steampowered.com/app/5045220/
@@ -1475,9 +1475,9 @@ https://store.steampowered.com/app/5045220/
 ```
 **X — post**
 ```
-From handcarts to shuttles
+From handcarts to buses
 
-Handcarts, ox wagons, steam lorries, buses and hover pods, while the sky fills with balloons, biplanes and airliners.
+Handcarts and ox wagons in the village, lorries in the town, buses between the towers of the metropolis.
 
 #indiegame #CivDle
 ```
