@@ -150,6 +150,35 @@ public sealed class SaveCompatibilityTests
         Assert.Equal(0, loaded.History.Count); // vadná vrstva chybí, hra žije
     }
 
+    /// <summary>
+    /// Save ze starší verze nemá sekci ručního sběru: zavedené město dostane
+    /// sázení zpátky (dřív po „Pokračovat" zmizelo z lišty), prázdný svět ne —
+    /// tam se ruční sběr teprve učí.
+    /// </summary>
+    [Fact]
+    public void AnOlderSaveWithoutHandHarvestKeepsPlantingForAnEstablishedCity()
+    {
+        var content = TestData.LoadRealContent();
+        var city = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("grassland")));
+        Assert.True(city.DebugBuildNearCity(content.Buildings.IndexOf("house")) >= 0, "na louce jde postavit dům");
+        Assert.False(city.IsFeatureUnlocked("plant"), "test začíná bez ručního sběru");
+
+        var loadedCity = LoadWithoutHarvest(content, city);
+        Assert.True(loadedCity.IsFeatureUnlocked("plant"), "zavedené město o sázení nepřijde");
+
+        var emptyWorld = LoadWithoutHarvest(content, NewGame(content));
+        Assert.False(emptyWorld.IsFeatureUnlocked("plant"), "prázdný svět se sběr teprve učí");
+    }
+
+    private static Simulation LoadWithoutHarvest(GameContent content, Simulation original)
+    {
+        var stream = new MemoryStream();
+        new SaveGameSerializer().Write(stream, original, Metadata());
+        var older = RemoveSection(stream.ToArray(), "harvested");
+        var (loaded, _) = new SaveGameSerializer().Read(new MemoryStream(older), content);
+        return loaded;
+    }
+
     [Fact]
     public void CompleteGarbageFailsWithAMessageNotACrash()
     {

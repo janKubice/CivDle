@@ -69,6 +69,31 @@ public class SaveGameSerializerTests
         return stream;
     }
 
+    /// <summary>
+    /// Ruční sběr přežije uložení: sázení (odemyká ho dřevo nasbírané rukou)
+    /// po „Pokračovat" nezmizí a úkol na ruční sběr nezačne znovu od nuly.
+    /// </summary>
+    [Fact]
+    public void RoundTrip_KeepsHandHarvestAndThePlantingTool()
+    {
+        var content = TestData.LoadRealContent();
+        var original = new Simulation(content, new UniformTerrain(content.Biomes.IndexOf("forest")));
+        int wood = content.Resources.IndexOf("wood");
+        for (int x = 0; x < 400 && !original.IsFeatureUnlocked("plant"); x++)
+        {
+            original.TryHarvest(x, 0, out _, out _);
+        }
+
+        Assert.True(original.IsFeatureUnlocked("plant"), "ruční sběr v lese sázení odemkne");
+        long harvested = original.GetHarvestedTotal(wood);
+
+        using var stream = Saved(original, Metadata);
+        var (loaded, _) = new SaveGameSerializer().Read(stream, content);
+
+        Assert.Equal(harvested, loaded.GetHarvestedTotal(wood));
+        Assert.True(loaded.IsFeatureUnlocked("plant"), "sázení po načtení zůstane");
+    }
+
     [Fact]
     public void RoundTrip_PreservesGameState()
     {

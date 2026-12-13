@@ -174,6 +174,7 @@ public sealed partial class Simulation
     private readonly int[] _upgradeLevels;      // koupené úrovně trvalých upgradů Vzestupu
     private readonly bool[] _policiesActive;    // zapnuté politiky růstu (automatizace, stupeň 4)
     private readonly long[] _harvestedTotals; // kumulativní sběr surovin klikáním (metriky cílů)
+    private bool _harvestedRestored;       // načetl save ruční sběr? (starší savy ho neznaly)
     private readonly bool[] _resourceKnown;   // surovina, kterou hráč už někdy získal (UI ji do té doby neukazuje)
     private readonly HashSet<long> _claimedDiscoveries = new(); // vyzvednuté skrýše na mapě
     private readonly Dictionary<long, ClickYield> _plantedNodes = new(); // hráčem zasazené obnovitelné zdroje
@@ -6025,6 +6026,46 @@ public sealed partial class Simulation
     /// <summary>Kumulativně nasbíráno suroviny klikáním (pro cíle/achievementy).</summary>
     public long GetHarvestedTotal(int resourceIndex) => _harvestedTotals[resourceIndex];
 
+    /// <summary>
+    /// Obnoví ruční sběr ze savu. Dřív se neukládal: po „Pokračovat" byl nula
+    /// a s ním zmizelo sázení z lišty (odemyká ho 20 dřeva nasbíraného rukou)
+    /// a úvodní úkol „Nasekej dřevo" začínal znovu od 0.
+    /// </summary>
+    internal void RestoreHarvestedTotals(IReadOnlyList<(int ResourceIndex, long Amount)> totals)
+    {
+        Array.Clear(_harvestedTotals, 0, _harvestedTotals.Length);
+        foreach (var (index, amount) in totals)
+        {
+            _harvestedTotals[index] = Math.Max(0, amount);
+        }
+
+        _harvestedRestored = true;
+    }
+
+    /// <summary>
+    /// Save ze starší verze ruční sběr nenese. Zavedené město (aspoň jedna
+    /// budova) dostane tolik, kolik chtějí funkce odemykané ručním sběrem —
+    /// hráč, který sázel před aktualizací, nesmí po načtení přijít o sázení.
+    /// Prázdný svět zůstane, jak je: tam se ruční sběr teprve učí.
+    /// </summary>
+    private void AssumeHarvestedForOlderSave()
+    {
+        if (_harvestedRestored || _buildingCount == 0)
+        {
+            return;
+        }
+
+        var features = _content.Features.All;
+        for (int i = 0; i < features.Count; i++)
+        {
+            var unlock = features[i].Unlock;
+            if (unlock.Kind == MetricKind.Harvested && unlock.Param >= 0 && unlock.Param < _harvestedTotals.Length)
+            {
+                _harvestedTotals[unlock.Param] = Math.Max(_harvestedTotals[unlock.Param], unlock.Target);
+            }
+        }
+    }
+
     // ----- sázení (obnovitelné zdroje) -----
 
     /// <summary>Lze na (x, y) zasadit obnovitelný zdroj (suchá dlaždice, prázdná, dost surovin)?</summary>
@@ -10995,6 +11036,7 @@ public sealed partial class Simulation
     /// </summary>
     internal void FinalizeLoad()
     {
+        AssumeHarvestedForOlderSave();
         RecomputeBonuses();
         RecomputeDerivedState();
         RecomputePolicyEffects(); // obnovené politiky → odvozené parametry růstu

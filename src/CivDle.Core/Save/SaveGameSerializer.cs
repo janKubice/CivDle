@@ -83,6 +83,7 @@ public sealed class SaveGameSerializer
     private const string SectionPolicies = "policies";
     private const string SectionGovernor = "governor";
     private const string SectionKnownResources = "known";
+    private const string SectionHarvested = "harvested";
     private const string SectionWorldChanges = "world";
     private const string SectionTutorial = "tutorial";
     private const string SectionChallenges = "challenges";
@@ -330,6 +331,7 @@ public sealed class SaveGameSerializer
             }
         });
         WriteSection(writer, SectionKnownResources, w => WriteKnownResources(w, simulation));
+        WriteSection(writer, SectionHarvested, w => WriteHarvested(w, simulation));
         WriteSection(writer, SectionWorldChanges, w => WriteWorldChanges(w, simulation));
         WriteSection(writer, SectionTutorial, w => w.Write(simulation.TutorialStep));
         WriteSection(writer, SectionChallenges, w => WriteChallenges(w, simulation));
@@ -1391,6 +1393,7 @@ public sealed class SaveGameSerializer
             case SectionPolicies: ReadPolicies(section, content, simulation); break;
             case SectionGovernor: ReadGovernor(section, simulation); break;
             case SectionKnownResources: ReadKnownResources(section, content, simulation); break;
+            case SectionHarvested: ReadHarvested(section, content, simulation); break;
             case SectionWorldChanges: ReadWorldChanges(section, content, simulation); break;
             case SectionTutorial: simulation.RestoreTutorialStep(section.ReadInt32()); break;
             case SectionChallenges: ReadChallenges(section, simulation); break;
@@ -2442,6 +2445,50 @@ public sealed class SaveGameSerializer
 
             // Smazaná surovina v datech se tiše přeskočí.
         }
+    }
+
+    /// <summary>Ruční sběr podle stabilního ID suroviny (jen nenulové položky).</summary>
+    private static void WriteHarvested(BinaryWriter writer, Simulation simulation)
+    {
+        var defs = SimContent(simulation).Resources;
+        int count = 0;
+        for (int i = 0; i < defs.Count; i++)
+        {
+            if (simulation.GetHarvestedTotal(i) > 0)
+            {
+                count++;
+            }
+        }
+
+        writer.Write(count);
+        for (int i = 0; i < defs.Count; i++)
+        {
+            long amount = simulation.GetHarvestedTotal(i);
+            if (amount > 0)
+            {
+                writer.Write(defs[i].Id);
+                writer.Write(amount);
+            }
+        }
+    }
+
+    private static void ReadHarvested(BinaryReader reader, GameContent content, Simulation simulation)
+    {
+        int count = ReadCount(reader, max: 10_000, what: "nasbíraných surovin");
+        var totals = new List<(int, long)>(count);
+        for (int i = 0; i < count; i++)
+        {
+            string id = reader.ReadString();
+            long amount = reader.ReadInt64();
+            if (content.Resources.TryIndexOf(id, out int index))
+            {
+                totals.Add((index, amount));
+            }
+
+            // Smazaná surovina v datech se tiše přeskočí.
+        }
+
+        simulation.RestoreHarvestedTotals(totals);
     }
 
     private static int ReadCount(BinaryReader reader, int max, string what)
