@@ -520,9 +520,10 @@ namespace CivDle.App
         /// a materiály jako hra, ale schovaný — kreslí se jen do textury
         /// (<see cref="RenderOther"/>). Uvolní ho volající.
         /// </summary>
-        public WorldPresenter CreateOffscreenWorld(Simulation simulation)
+        public WorldPresenter CreateOffscreenWorld(Simulation simulation, Localization? loc = null)
         {
-            var world = new WorldPresenter(simulation, _services!.Sprites, _services.Atlas, _services.Materials, transform)
+            // S lokalizací i efekty (meteorit, blesk, ohňostroj) — bez popisků, ty patří k obrazovce.
+            var world = new WorldPresenter(simulation, _services!.Sprites, _services.Atlas, _services.Materials, transform, labelLayer: null, loc: loc)
             {
                 Visible = false,
             };

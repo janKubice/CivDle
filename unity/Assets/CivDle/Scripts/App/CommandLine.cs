@@ -36,8 +36,9 @@ namespace CivDle.App
     /// </summary>
     public sealed class CommandLine
     {
-        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, bool capturePromo, bool captureLook, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport, string? trailerPath, bool trailerPreview, string? cinematicPath, string? cinematicShots)
+        private CommandLine(bool smokeBoot, string? smokeReport, string? loadPath, bool newGame, long? seed, string? shotPath, int shotFrames, string? capturePath, bool captureSecond, bool capturePromo, bool captureLook, string? capsulesPath, bool smoke, string? smokeRunReport, bool perf, string? perfReport, string? trailerPath, bool trailerPreview, string? cinematicPath, string? cinematicShots, string? shortsPath)
         {
+            ShortsPath = shortsPath;
             CinematicPath = cinematicPath;
             CinematicShots = cinematicShots;
             CapturePromo = capturePromo;
@@ -96,6 +97,9 @@ namespace CivDle.App
         /// <summary>Jen vybrané filmové záběry (<c>--zabery a,b</c>); null = všechny.</summary>
         public string? CinematicShots { get; }
 
+        /// <summary>Kam natočit shorty — svislá videa na sítě (<c>--shorts složka [--zabery 1,2]</c>); null = běžná hra.</summary>
+        public string? ShortsPath { get; }
+
         /// <summary>Průjezd hrou v playeru (<c>--smoke</c>).</summary>
         public bool Smoke { get; }
 
@@ -121,7 +125,7 @@ namespace CivDle.App
         public bool CaptureLook { get; }
 
         /// <summary>Je to automatický běh, při kterém nesmí vyskočit žádné okno?</summary>
-        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf || TrailerPath != null || CinematicPath != null;
+        public bool IsAutomated => SmokeBoot || ShotPath != null || CapturePath != null || CapsulesPath != null || Smoke || Perf || TrailerPath != null || CinematicPath != null || ShortsPath != null;
 
         public static CommandLine Parse(string[] args)
         {
@@ -141,7 +145,7 @@ namespace CivDle.App
                 Array.IndexOf(args, "--smoke") >= 0, ValueAfter(args, "--smoke"),
                 Array.IndexOf(args, "--perf") >= 0, ValueAfter(args, "--perf"),
                 ValueAfter(args, "--trailer"), Array.IndexOf(args, "--nahled") >= 0,
-                ValueAfter(args, "--cinematic"), ValueAfter(args, "--zabery"));
+                ValueAfter(args, "--cinematic"), ValueAfter(args, "--zabery"), ValueAfter(args, "--shorts"));
         }
 
         private static string? ValueAfter(string[] args, string flag)

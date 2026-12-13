@@ -1,0 +1,1017 @@
+using System.Numerics;
+using CivDle.Core.Sim;
+
+namespace CivDle.Logic.Capture.Shorts;
+
+/// <summary>
+/// Všechny shorty (svislá videa na sítě) — čísla odpovídají rozpisu
+/// <c>docs/steam/shorts-plan.md</c>, odkud se berou i háčky a texty.
+///
+/// <para>Kód = jak (záběr, kamera, režie), data = co (háček, popisky, datum):
+/// texty pro sítě jsou v rozpisu, sem patří jen to, co se natáčí.</para>
+/// </summary>
+public static class ShortCatalog
+{
+    /// <summary>Semínko hlavního města záběrů (stejné jako fotky do obchodu).</summary>
+    public const long CitySeed = 20260728;
+
+    public static IReadOnlyList<ShortSpec> All { get; } = Build();
+
+    /// <summary>Short podle čísla nebo jména složky (<c>--zabery 1,2,forge-lava</c>).</summary>
+    public static IEnumerable<ShortSpec> Select(string? only)
+    {
+        if (string.IsNullOrWhiteSpace(only))
+        {
+            return All;
+        }
+
+        var wanted = only!.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToHashSet();
+        // Jen přesná shoda: „2" nesmí vybrat i 12, 22 a 24.
+        return All.Where(spec => wanted.Contains(spec.Number.ToString()) || wanted.Contains(spec.Name));
+    }
+
+    private static IReadOnlyList<ShortSpec> Build() => new[]
+    {
+        OneHutToMetropolis(),
+        CityLightsUp(),
+        HowBigCanItGet(),
+        FourSeasons(),
+        GovernorBuilds(),
+        SatisfyingBuild(),
+        Animals(),
+        Ascend(),
+        OneHourVsTenHours(),
+        HeavensCloudCity(),
+        FrostPolarNight(),
+        ForgeLava(),
+        SixWorlds(),
+        Weather(),
+        Harbour(),
+        NightCityRelax(),
+        TrafficThroughTheAges(),
+        HutsToSkyscrapers(),
+        DrawARoad(),
+        Terraforming(),
+        NaturalWonders(),
+        IntoTheFog(),
+        Ufo(),
+        MeteorPrayer(),
+        DefenceWave(),
+        GrandWork(),
+        LakeDrain(),
+        BackAfterEightHours(),
+        StreetToPlanet(),
+        StarGate(),
+        PlanetIsYourMap(),
+        ColonyLanding(),
+        Dune(),
+        ArchipelagoTides(),
+        XenoLivingForest(),
+        Challenge(36, "36-flooded-world", "great_flood", "archipelago"),
+        Challenge(37, "37-only-sand", "only_sand", "dune"),
+        Challenge(38, "38-eternal-night", "eternal_night", "home", night: true),
+    };
+
+    // --- 1 Z jedné chatrče velkoměsto -----------------------------------------------
+
+    private static ShortSpec OneHutToMetropolis() => new(1, "01-one-hut-to-metropolis", "home", new[]
+    {
+        new ShortSegment(20, ShortScenes.Fresh(seed: 777001, growthBoost: 8), ZoomFrom: 4.6f, ZoomTo: 1.5f,
+            SpeedCurve: p => 5 * Math.Pow(90, p),
+            Advance: ShortScenes.PlayOpening,
+            Direct: FollowGrowth),
+    });
+
+    /// <summary>Kamera se během růstu přesune z táboráku nad těžiště města.</summary>
+    private static void FollowGrowth(ShortContext context)
+    {
+        var sim = context.Simulation;
+        var start = new Vector2(context.FocusX + 0.5f, context.FocusY + 0.5f);
+        var center = new Vector2(sim.CityCenterX + 0.5f, sim.CityCenterY + 0.5f);
+        if (sim.Buildings.Length < 4)
+        {
+            center = start;
+        }
+
+        float pull = (float)Math.Pow(context.Progress, 1.6);
+        context.CameraTile = Vector2.Lerp(start, center, pull);
+    }
+
+    // --- 2 Město se rozsvítí ---------------------------------------------------------
+
+    private static ShortSpec CityLightsUp() => new(2, "02-city-lights-up", "home", new[]
+    {
+        new ShortSegment(12, ShortScenes.Store(ShotSubject.GoldenHour, CitySeed), ZoomFrom: 3.4f, ZoomTo: 2.5f,
+            PanFrom: new Vector2(-2f, 1f), PanTo: new Vector2(1f, 0f), DayFrom: 0.74, DayTo: 0.97),
+    });
+
+    // --- 3 Jak velké to může být? ------------------------------------------------------
+
+    private static ShortSpec HowBigCanItGet() => new(3, "03-how-big-can-it-get", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.NightScale, 20260816, minutes: 0, metropolis: true),
+            ZoomFrom: 3.4f, ZoomTo: 0.3f, PanFrom: new Vector2(7f, 5f), PanTo: Vector2.Zero, ZoomSteps: 6),
+    });
+
+    // --- 4 Čtyři roční období ----------------------------------------------------------
+
+    private static ShortSpec FourSeasons()
+    {
+        Func<Simulation, (int X, int Y)?> season(string id) => sim =>
+        {
+            CityFixture.TickUntilSeason(sim, id);
+            CityFixture.TickUntilPostcardMoment(sim, sim.Content, from: 0.42, to: 0.56);
+            return null;
+        };
+
+        return new(4, "04-four-seasons", "home", new[]
+        {
+            new ShortSegment(5.5, ShortScenes.Store(ShotSubject.City, 4711, minutes: 12).Then(stage =>
+                {
+                    season("spring")(stage.Simulation);
+                    return stage;
+                }), ZoomFrom: 3.3f, ZoomTo: 3.2f, PanFrom: new Vector2(-3f, 0f), PanTo: new Vector2(-1.5f, 0f)),
+            new ShortSegment(5.5, ShortScenes.Continue(season("summer")), ZoomFrom: 3.2f, ZoomTo: 3.1f,
+                PanFrom: new Vector2(-1.5f, 0f), PanTo: new Vector2(0f, 0f)),
+            new ShortSegment(5.5, ShortScenes.Continue(season("autumn")), ZoomFrom: 3.1f, ZoomTo: 3.0f,
+                PanFrom: new Vector2(0f, 0f), PanTo: new Vector2(1.5f, 0f)),
+            new ShortSegment(6, ShortScenes.Continue(season("winter")), ZoomFrom: 3.0f, ZoomTo: 2.8f,
+                PanFrom: new Vector2(1.5f, 0f), PanTo: new Vector2(3f, 0f)),
+        }, Crossfade: 0.6);
+    }
+
+    // --- 10 Guvernér staví za tebe ------------------------------------------------------
+
+    private const int LotWidth = 12;
+    private const int LotHeight = 10;
+
+    private static ShortSpec GovernorBuilds() => new(10, "10-governor-builds", "home", new[]
+    {
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var lot = ShortScenes.FindFreeLot(stage.Simulation, LotWidth, LotHeight, stage.FocusX, stage.FocusY, minRadius: 10)
+                    ?? (stage.FocusX + 20, stage.FocusY);
+                return new ShortStage(stage.Simulation, lot.X + LotWidth / 2, lot.Y + LotHeight / 2);
+            }), ZoomFrom: 3.0f, ZoomTo: 2.6f,
+            Direct: PaintZoneThenWatch),
+    });
+
+    /// <summary>Kurzor přijede k rohu parcely, táhne zónu, pustí; guvernér ji zastaví.</summary>
+    private static void PaintZoneThenWatch(ShortContext context)
+    {
+        int x0 = context.FocusX - LotWidth / 2;
+        int y0 = context.FocusY - LotHeight / 2;
+        var outside = new Vector2(x0 - 6f, y0 + LotHeight + 4f);
+        var corner = new Vector2(x0 + 0.3f, y0 + 0.3f);
+        var far = new Vector2(x0 + LotWidth - 0.3f, y0 + LotHeight - 0.3f);
+        double t = context.Seconds;
+        int residential = ZoneType(context, "residential");
+
+        context.CursorVisible = t < 5.0;
+        if (t < 1.2)
+        {
+            context.CursorTile = ShortContext.Glide(outside, corner, 0.1, 1.1, t);
+        }
+        else if (t < 3.0)
+        {
+            context.CursorDown = true;
+            context.CursorTile = ShortContext.Glide(corner, far, 1.25, 2.9, t, arc: 0.03f);
+            int w = Math.Max(1, (int)Math.Ceiling(context.CursorTile.X - x0));
+            int h = Math.Max(1, (int)Math.Ceiling(context.CursorTile.Y - y0));
+            context.ZonePreview = (residential, x0, y0, w, h);
+        }
+        else if (!context.State.ContainsKey("zoned"))
+        {
+            context.State["zoned"] = true;
+            context.CursorDown = false;
+            context.ZonePreview = null;
+            context.Click();
+            context.Simulation.AddZone(residential, x0, y0, LotWidth, LotHeight);
+            context.Simulation.DebugBoostAutoBuild(25, 600);
+            context.Simulation.DebugFillStorages();
+        }
+        else
+        {
+            context.CursorTile = ShortContext.Glide(far, far + new Vector2(5f, 4f), 3.3, 4.8, t);
+        }
+
+        // Po namalování se čas zrychlí — guvernér staví čtvrť před očima.
+        context.Speed = t < 3.0 ? 1 : Math.Min(40, 4 + (t - 3.0) * 12);
+    }
+
+    private static int ZoneType(ShortContext context, string id)
+    {
+        int index = context.Content.ZoneTypes.IndexOf(id);
+        return index < 0 ? 0 : index;
+    }
+
+    // --- 12 Uspokojivá stavba ----------------------------------------------------------
+
+    private static ShortSpec SatisfyingBuild() => new(12, "12-satisfying-build", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var lot = ShortScenes.FindFreeLot(stage.Simulation, 7, 5, stage.FocusX, stage.FocusY, minRadius: 6)
+                    ?? (stage.FocusX + 14, stage.FocusY);
+                return new ShortStage(stage.Simulation, lot.X + 3, lot.Y + 2);
+            }), ZoomFrom: 4.4f, ZoomTo: 4.0f, DriftPixels: 6f,
+            Direct: PlaceHouseGrid),
+    });
+
+    /// <summary>Kurzor pokládá domy do mřížky 4×3 (ob jednu dlaždici), každý se postaví před očima.</summary>
+    private static void PlaceHouseGrid(ShortContext context)
+    {
+        int house = context.Content.Buildings.IndexOf("house");
+        int x0 = context.FocusX - 3;
+        int y0 = context.FocusY - 2;
+        const double first = 0.6;
+        const double every = 0.75;
+        double t = context.Seconds;
+        int placed = context.State.TryGetValue("placed", out var p) ? (int)p : 0;
+        var spots = new List<Vector2>();
+        for (int row = 0; row < 3; row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                spots.Add(new Vector2(x0 + col * 2, y0 + row * 2));
+            }
+        }
+
+        context.CursorVisible = t < first + every * spots.Count + 0.8;
+        int target = (int)Math.Floor((t - first) / every);
+        if (target >= 0 && target < spots.Count)
+        {
+            var from = target == 0 ? spots[0] + new Vector2(-4f, 3f) : spots[target - 1];
+            double start = first + target * every;
+            context.CursorTile = ShortContext.Glide(from + new Vector2(0.5f, 0.5f), spots[target] + new Vector2(0.5f, 0.5f), start, start + every * 0.6, t, arc: 0.06f);
+            if (placed <= target && t >= start + every * 0.62)
+            {
+                context.Click();
+                context.Simulation.TryPlaceBuildingFree(house, (int)spots[target].X, (int)spots[target].Y);
+                context.State["placed"] = target + 1;
+            }
+        }
+        else if (target >= spots.Count)
+        {
+            var last = spots[spots.Count - 1] + new Vector2(0.5f, 0.5f);
+            double start = first + spots.Count * every;
+            context.CursorTile = ShortContext.Glide(last, last + new Vector2(4f, 3f), start, start + 0.8, t);
+        }
+
+        // Stavba běží o něco rychleji než ve hře, ať lešení stihne zmizet.
+        context.Speed = 6;
+    }
+
+    // --- 14 Zvířata --------------------------------------------------------------------
+
+    private static ShortSpec Animals()
+    {
+        var tour = new (string[] Biomes, float Zoom)[]
+        {
+            (new[] { "forest" }, 5.0f),
+            (new[] { "savanna" }, 4.6f),
+            (new[] { "desert" }, 4.6f),
+            (new[] { "jungle" }, 4.8f),
+            (new[] { "taiga", "tundra" }, 4.6f),
+            (new[] { "ice_shelf", "glacier", "pack_ice" }, 4.4f),
+            (new[] { "swamp", "mangrove" }, 4.8f),
+            (new[] { "ocean", "deep_ocean" }, 3.6f),
+        };
+        var segments = new List<ShortSegment>();
+        for (int i = 0; i < tour.Length; i++)
+        {
+            var (biomes, zoom) = tour[i];
+            var stage = i == 0
+                ? ShortScenes.Store(ShotSubject.City, CitySeed).Then(s => AtBiome(s, biomes))
+                : ShortScenes.Continue(sim =>
+                {
+                    var found = ShortScenes.FindBiome(sim, biomes, sim.CityCenterX, sim.CityCenterY);
+                    return found;
+                });
+            segments.Add(new ShortSegment(2.8, stage, ZoomFrom: zoom, ZoomTo: zoom * 0.94f,
+                PanFrom: new Vector2(-1.2f, 0.4f), PanTo: new Vector2(1.2f, -0.4f)));
+        }
+
+        return new(14, "14-animals", "home", segments, Crossfade: 0.35);
+    }
+
+    private static ShortStage AtBiome(ShortStage stage, string[] biomes)
+    {
+        var sim = stage.Simulation;
+        var found = ShortScenes.FindBiome(sim, biomes, sim.CityCenterX, sim.CityCenterY) ?? (stage.FocusX, stage.FocusY);
+        return new ShortStage(sim, found.X, found.Y);
+    }
+
+    // --- 22 Vzestup ---------------------------------------------------------------------
+
+    private static ShortSpec Ascend() => new(22, "22-ascend", "home", new[]
+    {
+        new ShortSegment(5, ShortScenes.Store(ShotSubject.GoldenHour, CitySeed), ZoomFrom: 2.6f, ZoomTo: 2.2f),
+        new ShortSegment(5.5, ShortScenes.Continue(), ZoomFrom: 2.2f, ZoomTo: 2.2f, Layout: ShortLayout.Card,
+            Screen: "ascension", DriftPixels: 0f),
+        new ShortSegment(11, ShortScenes.Fresh(seed: 31337, growthBoost: 40, ascensions: 6), ZoomFrom: 4.2f, ZoomTo: 1.8f,
+            SpeedCurve: p => 8 * Math.Pow(40, p), Advance: ShortScenes.PlayOpening, Direct: FollowGrowth),
+    });
+
+    // --- 24 Hodina vs. deset hodin -------------------------------------------------------
+
+    private static ShortSpec OneHourVsTenHours() => new(24, "24-1h-vs-10h", "home", new[]
+    {
+        new ShortSegment(7.5, ShortScenes.Store(ShotSubject.City, CitySeed, minutes: 4), ZoomFrom: 1.9f, ZoomTo: 1.7f),
+        new ShortSegment(8, ShortScenes.Store(ShotSubject.Scale, 4242, minutes: 0, metropolis: true), ZoomFrom: 0.62f, ZoomTo: 0.5f),
+    }, Captions: new[]
+    {
+        new ShortCaption("1 hour", 2.4, 7.2),
+        new ShortCaption("10 hours", 7.4, 14.6),
+    });
+
+    // --- 30 Mráz -----------------------------------------------------------------------
+
+    private static ShortSpec FrostPolarNight() => new(30, "30-frost-polar-night", "frost", new[]
+    {
+        // Simulace stojí: za jasné polární noci by se během záběru mohla rozjet vánice.
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.WinterNight, 11, minutes: 75, world: "frost"),
+            ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-4f, 3f), PanTo: new Vector2(3f, -1f), Speed: 0),
+    });
+
+    // --- 32 Výheň -----------------------------------------------------------------------
+
+    private static ShortSpec ForgeLava() => new(32, "32-forge-lava", "forge", new[]
+    {
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
+            ZoomFrom: 3.4f, ZoomTo: 2.8f, Speed: 2, Direct: FollowLava),
+    });
+
+    /// <summary>Kamera jede s čelem lávy (pomalu, ať obraz neskáče s každou dlaždicí).</summary>
+    private static void FollowLava(ShortContext context)
+    {
+        var (path, front) = context.Simulation.ActiveLava;
+        var focus = new Vector2(context.FocusX + 0.5f, context.FocusY + 0.5f);
+        if (front >= 0 && front < path.Count)
+        {
+            var lava = new Vector2(Core.World.TileKey.X(path[front]) + 0.5f, Core.World.TileKey.Y(path[front]) + 0.5f);
+            var previous = context.State.TryGetValue("lavaCam", out var stored) ? (Vector2)stored : focus;
+            var next = Vector2.Lerp(previous, lava, 0.02f);
+            context.State["lavaCam"] = next;
+            context.CameraTile = next;
+        }
+    }
+
+    // --- 33 Nebesa -----------------------------------------------------------------------
+
+    private static ShortSpec HeavensCloudCity() => new(33, "33-heavens-cloud-city", "gas_giant", new[]
+    {
+        new ShortSegment(10, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "gas_giant"),
+            ZoomFrom: 3.8f, ZoomTo: 3.0f, PanFrom: new Vector2(-3f, 4f), PanTo: new Vector2(2f, 2f)),
+        new ShortSegment(10.5, ShortScenes.Store(ShotSubject.Storm, 2024, minutes: 60, world: "gas_giant"),
+            ZoomFrom: 2.6f, ZoomTo: 3.0f, PanFrom: new Vector2(2f, 0f), PanTo: new Vector2(-1f, 0f)),
+    });
+
+    // --- 35 Šest světů -----------------------------------------------------------------
+
+    private static ShortSpec SixWorlds() => new(35, "35-six-worlds", "galaxy", new[]
+    {
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "dune"),
+            ZoomFrom: 4.0f, ZoomTo: 3.5f, PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(2f, 0f)),
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.WinterNight, 11, minutes: 75, world: "frost"),
+            ZoomFrom: 3.3f, ZoomTo: 3.8f, PanFrom: new Vector2(0f, 2f), PanTo: new Vector2(0f, -1f), Speed: 0),
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
+            ZoomFrom: 3.8f, ZoomTo: 3.3f, PanFrom: new Vector2(2f, 1f), PanTo: new Vector2(-2f, -1f)),
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
+            ZoomFrom: 3.0f, ZoomTo: 3.6f, Speed: 2),
+        new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "gas_giant"),
+            ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-3f, 4f), PanTo: new Vector2(2f, 2f)),
+        new ShortSegment(5.8, ShortScenes.Store(ShotSubject.DeepNight, 11, minutes: 75, world: "xeno"),
+            ZoomFrom: 3.5f, ZoomTo: 4.1f, PanFrom: new Vector2(2f, 2f), PanTo: Vector2.Zero),
+    }, Crossfade: 0.4);
+
+    // --- 5 Počasí ------------------------------------------------------------------------
+
+    private static ShortSpec Weather()
+    {
+        Func<Simulation, (int X, int Y)?> until(string id, double hours = 24, string? season = null) => sim =>
+        {
+            if (season != null)
+            {
+                CityFixture.TickUntilSeason(sim, season);
+            }
+
+            ShortScenes.TickUntilWeather(sim, id, hours);
+            return null;
+        };
+
+        return new(5, "05-weather", "home", new[]
+        {
+            new ShortSegment(4.4, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                until("rain")(stage.Simulation);
+                return stage;
+            }), ZoomFrom: 3.0f, ZoomTo: 2.9f, PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(-1f, 0f)),
+            new ShortSegment(4.4, ShortScenes.Continue(until("thunderstorm", 48)), ZoomFrom: 2.9f, ZoomTo: 2.8f),
+            new ShortSegment(4.4, ShortScenes.Continue(until("fog", 48)), ZoomFrom: 2.8f, ZoomTo: 2.7f),
+            new ShortSegment(4.4, ShortScenes.Continue(until("snowfall", 48, "winter")), ZoomFrom: 2.7f, ZoomTo: 2.6f),
+            new ShortSegment(5, ShortScenes.Continue(until("tornado", 96)), ZoomFrom: 2.4f, ZoomTo: 2.1f),
+        }, Crossfade: 0.4);
+    }
+
+    // --- 6 Přístav ---------------------------------------------------------------------
+
+    private static ShortSpec Harbour() => new(6, "06-harbour-asmr", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.Coast, 777001), ZoomFrom: 4.0f, ZoomTo: 3.5f,
+            PanFrom: new Vector2(-2f, 1f), PanTo: new Vector2(2f, -1f), DriftPixels: 8f),
+    });
+
+    // --- 7 Noční město -----------------------------------------------------------------
+
+    private static ShortSpec NightCityRelax() => new(7, "07-night-city-relax", "home", new[]
+    {
+        new ShortSegment(30, ShortScenes.Store(ShotSubject.DeepNight, CitySeed), ZoomFrom: 3.2f, ZoomTo: 2.4f,
+            PanFrom: new Vector2(-6f, 4f), PanTo: new Vector2(5f, -3f), DriftPixels: 6f),
+    }, Loop: true);
+
+    // --- 8 Doprava v průběhu věků ---------------------------------------------------------
+
+    private static ShortSpec TrafficThroughTheAges() => new(8, "08-traffic-through-the-ages", "home", new[]
+    {
+        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, 4711, minutes: 5), ZoomFrom: 4.8f, ZoomTo: 4.4f,
+            PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(2f, 0f)),
+        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, CitySeed, minutes: 16), ZoomFrom: 4.4f, ZoomTo: 4.0f,
+            PanFrom: new Vector2(2f, -1f), PanTo: new Vector2(-2f, 1f)),
+        new ShortSegment(8, ShortScenes.Store(ShotSubject.City, 4242, minutes: 0, metropolis: true), ZoomFrom: 3.8f, ZoomTo: 2.6f,
+            PanFrom: new Vector2(-3f, 2f), PanTo: new Vector2(2f, -1f)),
+    });
+
+    // --- 9 Od chatrčí k mrakodrapům ---------------------------------------------------------
+
+    private static ShortSpec HutsToSkyscrapers() => new(9, "09-huts-to-skyscrapers", "home", new[]
+    {
+        new ShortSegment(6.5, ShortScenes.Fresh(seed: 4711, growthBoost: 8).Then(stage =>
+            {
+                var player = new OpeningPlayer(stage.Simulation, stage.FocusX, stage.FocusY);
+                player.Play((int)(6 * 60 * Simulation.TicksPerSecond));
+                CityFixture.TickUntilPostcardMoment(stage.Simulation, stage.Simulation.Content, 0.42, 0.56);
+                return stage;
+            }), ZoomFrom: 4.4f, ZoomTo: 4.0f),
+        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, CitySeed, minutes: 16), ZoomFrom: 3.4f, ZoomTo: 3.0f),
+        new ShortSegment(8, ShortScenes.Store(ShotSubject.City, 4242, minutes: 0, metropolis: true), ZoomFrom: 2.8f, ZoomTo: 2.2f),
+    }, Captions: new[]
+    {
+        new ShortCaption("Village", 2.4, 6.2),
+        new ShortCaption("Town", 6.6, 12.2),
+        new ShortCaption("Metropolis", 12.6, 19.6),
+    });
+
+    // --- 11 Silnice -----------------------------------------------------------------------
+
+    private const int RoadLength = 12;
+
+    private static ShortSpec DrawARoad() => new(11, "11-draw-a-road", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(RoadStart), ZoomFrom: 3.6f, ZoomTo: 3.2f,
+            Direct: DrawRoadThenHouses),
+    });
+
+    /// <summary>Konec silnice na okraji města, odkud jde rovně ven přes volnou zem.</summary>
+    private static ShortStage RoadStart(ShortStage stage)
+    {
+        var sim = stage.Simulation;
+        int house = sim.Content.Buildings.IndexOf("house");
+        for (int r = 4; r < 60; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = stage.FocusX + dx;
+                    int y = stage.FocusY + dy;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r || !sim.HasRoadAt(x, y))
+                    {
+                        continue;
+                    }
+
+                    if (FreeRun(sim, house, x, y))
+                    {
+                        // Ohnisko doprostřed budoucí silnice; začátek je v FocusX − RoadLength/2.
+                        return new ShortStage(sim, x + RoadLength / 2, y);
+                    }
+                }
+            }
+        }
+
+        return stage;
+    }
+
+    private static bool FreeRun(Simulation sim, int house, int x, int y)
+    {
+        for (int i = 1; i <= RoadLength; i++)
+        {
+            for (int side = -2; side <= 2; side++)
+            {
+                int tx = x + i;
+                int ty = y + side;
+                if (sim.IsOccupied(tx, ty) || sim.HasRoadAt(tx, ty) || sim.Content.Biomes[sim.BiomeAt(tx, ty)].IsWater)
+                {
+                    return false;
+                }
+            }
+
+            if (sim.CanPlace(house, x + i, y - 1) != PlacementResult.Ok)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Kurzor táhne silnici z konce ulice ven, pak k ní položí domy.</summary>
+    private static void DrawRoadThenHouses(ShortContext context)
+    {
+        var sim = context.Simulation;
+        int startX = context.FocusX - RoadLength / 2;
+        int y = context.FocusY;
+        double t = context.Seconds;
+        var begin = new Vector2(startX + 0.5f, y + 0.5f);
+        var end = new Vector2(startX + RoadLength + 0.5f, y + 0.5f);
+        context.CursorVisible = t < 10.5;
+        int built = context.State.TryGetValue("road", out var b) ? (int)b : 0;
+        if (t < 1.0)
+        {
+            context.CursorTile = ShortContext.Glide(begin + new Vector2(-3f, 4f), begin, 0.1, 0.95, t);
+        }
+        else if (t < 3.4)
+        {
+            context.CursorDown = true;
+            context.CursorTile = ShortContext.Glide(begin, end, 1.0, 3.3, t, arc: 0f);
+            int reach = (int)Math.Floor(context.CursorTile.X - startX);
+            for (; built < Math.Min(RoadLength, reach); built++)
+            {
+                sim.TryBuildRoad(startX + built + 1, y);
+            }
+
+            context.State["road"] = built;
+        }
+        else
+        {
+            if (context.CursorDown)
+            {
+                context.CursorDown = false;
+                context.Click();
+                for (; built < RoadLength; built++)
+                {
+                    sim.TryBuildRoad(startX + built + 1, y);
+                }
+
+                context.State["road"] = built;
+                sim.DebugFillStorages();
+            }
+
+            // Domy podél nové silnice, jeden za druhým.
+            int house = context.Content.Buildings.IndexOf("house");
+            int placed = context.State.TryGetValue("houses", out var h) ? (int)h : 0;
+            double first = 4.0;
+            double every = 0.9;
+            int target = (int)Math.Floor((t - first) / every);
+            var spot = new Vector2(startX + 2 + Math.Max(0, target) * 2 + 0.5f, y - 0.5f);
+            var previous = target <= 0 ? end : new Vector2(startX + 2 + (target - 1) * 2 + 0.5f, y - 0.5f);
+            if (target >= 0 && target < 6)
+            {
+                double start = first + target * every;
+                context.CursorTile = ShortContext.Glide(previous, spot, start, start + every * 0.6, t, arc: 0.05f);
+                if (placed <= target && t >= start + every * 0.62)
+                {
+                    context.Click();
+                    sim.TryPlaceBuildingFree(house, startX + 2 + target * 2, y - 1);
+                    context.State["houses"] = target + 1;
+                }
+            }
+            else if (target >= 6)
+            {
+                context.CursorTile = ShortContext.Glide(previous, previous + new Vector2(3f, 3f), first + 6 * every, first + 6 * every + 0.8, t);
+            }
+        }
+
+        context.Speed = t < 3.4 ? 1 : 5;
+    }
+
+    // --- 13 Terraformace ---------------------------------------------------------------
+
+    private static ShortSpec Terraforming() => new(13, "13-terraforming", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var lot = ShortScenes.FindFreeLot(stage.Simulation, 10, 8, stage.FocusX, stage.FocusY, minRadius: 8)
+                    ?? (stage.FocusX + 16, stage.FocusY);
+                return new ShortStage(stage.Simulation, lot.X + 5, lot.Y + 4);
+            }), ZoomFrom: 3.6f, ZoomTo: 3.2f, Direct: DigALake),
+    });
+
+    /// <summary>Kurzor „maluje" jezero po dlaždicích (zaplavení), pak kolem vysází les.</summary>
+    private static void DigALake(ShortContext context)
+    {
+        var sim = context.Simulation;
+        int flood = Terraform(sim, "flood");
+        int afforest = Terraform(sim, "afforest");
+        double t = context.Seconds;
+        var center = new Vector2(context.FocusX + 0.5f, context.FocusY + 0.5f);
+        sim.DebugFillStorages();
+        context.CursorVisible = t < 12;
+        context.CursorDown = t > 1.0 && t < 11.5;
+        if (t < 1.0)
+        {
+            context.CursorTile = ShortContext.Glide(center + new Vector2(-6f, 5f), center + new Vector2(-3f, 0f), 0.1, 0.95, t);
+            return;
+        }
+
+        // Spirála štětce: nejdřív voda uprostřed, pak les na okraji.
+        double phase = (t - 1.0) / 10.5;
+        float radius = phase < 0.6 ? (float)(3.2 * phase / 0.6) : 3.6f + (float)((phase - 0.6) / 0.4) * 1.6f;
+        float angle = (float)(t * 4.2);
+        context.CursorTile = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.8f) * Math.Max(0.6f, radius);
+        int tx = (int)Math.Floor(context.CursorTile.X);
+        int ty = (int)Math.Floor(context.CursorTile.Y);
+        int action = phase < 0.6 ? flood : afforest;
+        if (action >= 0 && context.Frame % 3 == 0)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    sim.TryTerraform(action, tx + dx, ty + dy);
+                }
+            }
+        }
+
+        context.Speed = 2;
+    }
+
+    private static int Terraform(Simulation sim, string id)
+    {
+        return sim.Content.Terraform.IndexOf(id);
+    }
+
+    // --- 15 Divy krajiny ----------------------------------------------------------------
+
+    private static ShortSpec NaturalWonders()
+    {
+        string[] ids = { "stone_circle", "volcano", "waterfall", "geyser", "oasis", "ice_arch", "shipwreck", "ancient_ruins" };
+        var segments = new List<ShortSegment>();
+        for (int i = 0; i < ids.Length; i++)
+        {
+            string id = ids[i];
+            Func<ShortWorlds, ShortStage> stage = i == 0
+                ? ShortScenes.Store(ShotSubject.City, CitySeed).Then(s =>
+                {
+                    var found = ShortScenes.FindLandmark(s.Simulation, id, s.FocusX, s.FocusY) ?? (s.FocusX, s.FocusY);
+                    return new ShortStage(s.Simulation, found.X, found.Y);
+                })
+                : ShortScenes.Continue(sim => ShortScenes.FindLandmark(sim, id, sim.CityCenterX, sim.CityCenterY));
+            segments.Add(new ShortSegment(2.8, stage, ZoomFrom: 5.0f, ZoomTo: 4.6f,
+                PanFrom: new Vector2(-0.8f, 0.3f), PanTo: new Vector2(0.8f, -0.3f)));
+        }
+
+        return new(15, "15-natural-wonders", "home", segments, Crossfade: 0.35);
+    }
+
+    // --- 16 Mlha a objevování ------------------------------------------------------------
+
+    private static ShortSpec IntoTheFog() => new(16, "16-into-the-fog", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                var cities = new List<NpcCity>();
+                sim.CollectCitiesNear(sim.CityCenterX, sim.CityCenterY, 600, cities);
+                var nearest = cities.Where(c => !sim.IsCityDiscovered(c))
+                    .OrderBy(c => (c.X - sim.CityCenterX) * (c.X - sim.CityCenterX) + (c.Y - sim.CityCenterY) * (c.Y - sim.CityCenterY))
+                    .Cast<NpcCity?>().FirstOrDefault();
+                if (nearest is { } city)
+                {
+                    // Ohnisko mezi městem a cizím městem, kurzor jede tam.
+                    sim.Fog.Reveal(sim.CityCenterX, sim.CityCenterY, 30);
+                    return new ShortStage(sim, (sim.CityCenterX + city.X) / 2, (sim.CityCenterY + city.Y) / 2);
+                }
+
+                return stage;
+            }), ZoomFrom: 1.6f, ZoomTo: 1.3f, Fog: true, TiltShift: false, Direct: RevealTowardsCity),
+    });
+
+    /// <summary>Kurzor klikne do mlhy, výprava odkrývá pás mlhy až k cizímu městu.</summary>
+    private static void RevealTowardsCity(ShortContext context)
+    {
+        var sim = context.Simulation;
+        var home = new Vector2(sim.CityCenterX, sim.CityCenterY);
+        var focus = new Vector2(context.FocusX, context.FocusY);
+        var far = focus + (focus - home);
+        double t = context.Seconds;
+        context.CursorVisible = t < 3.2;
+        if (t < 1.6)
+        {
+            context.CursorTile = ShortContext.Glide(home, far, 0.1, 1.5, t);
+            return;
+        }
+
+        if (!context.State.ContainsKey("sent"))
+        {
+            context.State["sent"] = true;
+            context.Click();
+        }
+
+        // Odkrývání jede z města k cílovému městu (pás šířky ~14 dlaždic).
+        double reveal = Math.Clamp((t - 1.8) / 9.0, 0, 1);
+        var point = Vector2.Lerp(home, far, (float)reveal);
+        sim.Fog.Reveal((int)point.X, (int)point.Y, 14);
+        context.CursorTile = ShortContext.Glide(far, far + new Vector2(5f, 6f), 1.8, 3.0, t);
+    }
+
+    // --- 17 UFO --------------------------------------------------------------------------
+
+    private static ShortSpec Ufo() => new(17, "17-ufo", "home", new[]
+    {
+        new ShortSegment(12, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                if (ShortScenes.TickUntil(sim, () => sim.IsUfoVisible, hours: 72))
+                {
+                    var (x, y) = sim.UfoTarget;
+                    return new ShortStage(sim, x, y);
+                }
+
+                return stage;
+            }), ZoomFrom: 3.0f, ZoomTo: 3.6f),
+    });
+
+    // --- 18 Modlitba: meteorit -----------------------------------------------------------
+
+    private static ShortSpec MeteorPrayer() => new(18, "18-meteor-prayer", "home", new[]
+    {
+        new ShortSegment(12, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                GrantAllTech(sim);
+                var lot = ShortScenes.FindFreeLot(sim, 6, 6, stage.FocusX, stage.FocusY, minRadius: 6) ?? (stage.FocusX + 12, stage.FocusY);
+                return new ShortStage(sim, lot.X + 3, lot.Y + 3);
+            }), ZoomFrom: 3.2f, ZoomTo: 2.9f, Direct: CallMeteor),
+    });
+
+    private static void CallMeteor(ShortContext context)
+    {
+        var sim = context.Simulation;
+        double t = context.Seconds;
+        var target = new Vector2(context.FocusX + 0.5f, context.FocusY + 0.5f);
+        context.CursorVisible = t < 3.2;
+        context.CursorTile = ShortContext.Glide(target + new Vector2(-5f, 6f), target, 0.2, 1.6, t);
+        if (t >= 1.8 && !context.State.ContainsKey("prayed"))
+        {
+            context.State["prayed"] = true;
+            context.Click();
+            int faith = sim.Content.Faith.FaithResourceIndex;
+            int meteor = -1;
+            for (int i = 0; i < sim.Content.Faith.Prayers.Count; i++)
+            {
+                if (sim.Content.Faith.Prayers[i].Id == "meteor")
+                {
+                    meteor = i;
+                }
+            }
+
+            // Modlitba může nevyjít; ve videu má vyjít napoprvé.
+            for (int attempt = 0; attempt < 30 && meteor >= 0; attempt++)
+            {
+                sim.DebugSetResource(faith, 100000);
+                if (sim.TryPray(meteor, 1, context.FocusX, context.FocusY) == PrayerOutcome.Answered)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void GrantAllTech(Simulation sim)
+    {
+        for (int i = 0; i < sim.Content.Techs.Count; i++)
+        {
+            sim.DebugGrantTech(i);
+        }
+    }
+
+    // --- 19 Obrana ----------------------------------------------------------------------
+
+    private static ShortSpec DefenceWave() => new(19, "19-defence-wave", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Challenge("on_the_walls", 25).Then(stage =>
+            {
+                stage.Simulation.Frontier.DebugForceWave(stage.Simulation);
+                return stage;
+            }), ZoomFrom: 2.8f, ZoomTo: 2.5f, Speed: 2),
+    });
+
+    // --- 20 Velké dílo ------------------------------------------------------------------
+
+    private static ShortSpec GrandWork() => new(20, "20-grand-work", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                int pit = sim.Content.Buildings.IndexOf("great_pit");
+                var lot = ShortScenes.FindFreeLot(sim, 6, 6, stage.FocusX, stage.FocusY, minRadius: 6) ?? (stage.FocusX + 12, stage.FocusY);
+                if (pit >= 0 && sim.DebugPlaceBuilding(pit, lot.X, lot.Y) == PlacementResult.Ok)
+                {
+                    sim.DebugCompleteConstruction();
+                }
+
+                return new ShortStage(sim, lot.X + 2, lot.Y + 2);
+            }), ZoomFrom: 4.0f, ZoomTo: 3.2f, Direct: DeepenTheGrandWork),
+    });
+
+    /// <summary>Každé ~1,1 s další stupeň díla (vklad všeho, co chce) — terasy, lešení, jeřáb.</summary>
+    private static void DeepenTheGrandWork(ShortContext context)
+    {
+        var sim = context.Simulation;
+        int wanted = 1 + (int)(context.Seconds / 1.1);
+        for (int guard = 0; guard < 6 && sim.GrandWorkStage < Math.Min(wanted, 26); guard++)
+        {
+            sim.DebugGrantEveryResource(1e9);
+            foreach (var need in sim.GrandWorkCost())
+            {
+                sim.InvestInGrandWork(need.ResourceIndex);
+            }
+        }
+
+        // Poslední tři sekundy noc: od desátého stupně svítí.
+        context.TimeOfDay = context.Seconds > 11.5 ? 0.92 : (double?)null;
+    }
+
+    // --- 21 Vysušení jezera ---------------------------------------------------------------
+
+    private static ShortSpec LakeDrain() => new(21, "21-lake-drain", "home", new[]
+    {
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                int drain = sim.Content.Buildings.IndexOf("lake_drain");
+                var shore = CityFixture.TryFindShore(sim, out int sx, out int sy) ? (sx, sy) : (stage.FocusX, stage.FocusY);
+                var lot = ShortScenes.FindFreeLot(sim, 3, 3, shore.Item1, shore.Item2, minRadius: 1, maxRadius: 30) ?? shore;
+                if (drain >= 0)
+                {
+                    sim.DebugPlaceBuilding(drain, lot.Item1, lot.Item2);
+                }
+
+                return new ShortStage(sim, shore.Item1, shore.Item2);
+            }), ZoomFrom: 1.8f, ZoomTo: 1.5f, Direct: DrainStageByStage),
+    });
+
+    private static void DrainStageByStage(ShortContext context)
+    {
+        var sim = context.Simulation;
+        int drain = sim.Content.Buildings.IndexOf("lake_drain");
+        if (context.Frame % 50 != 0 || drain < 0)
+        {
+            return;
+        }
+
+        sim.DebugGrantEveryResource(1e9);
+        var buildings = sim.Buildings;
+        for (int i = 0; i < buildings.Length; i++)
+        {
+            if (buildings[i].DefIndex == drain && sim.IsProjectSite(i))
+            {
+                sim.TryInvestInProject(i);
+            }
+        }
+    }
+
+    // --- 23 Po osmi hodinách ---------------------------------------------------------------
+
+    private static ShortSpec BackAfterEightHours() => new(23, "23-back-after-8-hours", "home", new[]
+    {
+        new ShortSegment(6, ShortScenes.Store(ShotSubject.Night, CitySeed, minutes: 8), ZoomFrom: 2.0f, ZoomTo: 1.9f),
+        new ShortSegment(7, ShortScenes.Continue(sim =>
+            {
+                sim.DebugBoostAutoBuild(3, 8 * 3600);
+                ShortScenes.Skip(sim, 8 * 3600);
+                CityFixture.TickUntilPostcardMoment(sim, sim.Content, 0.30, 0.40);
+                sim.DebugCompleteConstruction();
+                return (sim.CityCenterX, sim.CityCenterY);
+            }), ZoomFrom: 1.9f, ZoomTo: 1.6f),
+    }, Captions: new[]
+    {
+        new ShortCaption("Good night", 2.4, 5.4),
+        new ShortCaption("8 hours later", 5.8, 12.2),
+    });
+
+    // --- 25 Od ulice až na planetu -----------------------------------------------------------
+
+    private static ShortSpec StreetToPlanet() => new(25, "25-street-to-planet", "galaxy", new[]
+    {
+        new ShortSegment(10, ShortScenes.Store(ShotSubject.Scale, 4242, minutes: 0, metropolis: true),
+            ZoomFrom: 4.2f, ZoomTo: 0.14f, PanFrom: new Vector2(5f, 3f), PanTo: Vector2.Zero, ZoomSteps: 6),
+        new ShortSegment(5.5, ShortScenes.Continue(), ZoomFrom: 1f, ZoomTo: 1f, Layout: ShortLayout.Card,
+            Screen: "galaxy", DriftPixels: 0f),
+    });
+
+    // --- 26 Hvězdná brána -------------------------------------------------------------------
+
+    private static ShortSpec StarGate() => new(26, "26-star-gate", "galaxy", new[]
+    {
+        new ShortSegment(9, ShortScenes.Store(ShotSubject.City, 4242, minutes: 0, metropolis: true).Then(stage =>
+            {
+                var sim = stage.Simulation;
+                int gate = sim.Content.Buildings.IndexOf("star_gate");
+                var lot = ShortScenes.FindFreeLot(sim, 9, 9, stage.FocusX, stage.FocusY, minRadius: 10, maxRadius: 120)
+                    ?? (stage.FocusX + 40, stage.FocusY);
+                if (gate >= 0)
+                {
+                    sim.DebugPlaceBuilding(gate, lot.X + 1, lot.Y + 1);
+                }
+
+                return new ShortStage(sim, lot.X + 4, lot.Y + 4);
+            }), ZoomFrom: 3.4f, ZoomTo: 2.8f, Direct: BuildTheGate),
+        new ShortSegment(10, ShortScenes.Continue(sim =>
+            {
+                CityFixture.TickUntilPostcardMoment(sim, sim.Content, 0.90, 0.98);
+                return null;
+            }), ZoomFrom: 2.6f, ZoomTo: 0.5f, ZoomSteps: 3),
+    });
+
+    /// <summary>Vklady do brány stupeň po stupni (asi co dvě sekundy), čtvrtý ji otevře.</summary>
+    private static void BuildTheGate(ShortContext context)
+    {
+        var sim = context.Simulation;
+        int gate = sim.Content.Buildings.IndexOf("star_gate");
+        if (gate < 0 || context.Frame % 120 != 60)
+        {
+            return;
+        }
+
+        sim.DebugGrantEveryResource(1e9);
+        var buildings = sim.Buildings;
+        for (int i = 0; i < buildings.Length; i++)
+        {
+            if (buildings[i].DefIndex == gate && sim.IsProjectSite(i))
+            {
+                sim.TryInvestInProject(i);
+            }
+        }
+    }
+
+    // --- 27 Planeta = tvoje mapa -------------------------------------------------------------
+
+    private static ShortSpec PlanetIsYourMap() => new(27, "27-planet-is-your-map", "galaxy", new[]
+    {
+        new ShortSegment(5, ShortScenes.Store(ShotSubject.NightScale, 20260816, minutes: 0, metropolis: true),
+            ZoomFrom: 0.8f, ZoomTo: 0.3f),
+        new ShortSegment(8, ShortScenes.Continue(), ZoomFrom: 1f, ZoomTo: 1f, Layout: ShortLayout.Card,
+            Screen: "galaxy", DriftPixels: 0f),
+    });
+
+    // --- 28 Přistání kolonie ----------------------------------------------------------------
+
+    private static ShortSpec ColonyLanding() => new(28, "28-colony-landing", "galaxy", new[]
+    {
+        new ShortSegment(5, ShortScenes.Store(ShotSubject.City, CitySeed), ZoomFrom: 1f, ZoomTo: 1f, Layout: ShortLayout.Card,
+            Screen: "galaxy", DriftPixels: 0f),
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.GoldenHour, 2024, minutes: 1, world: "dune"),
+            ZoomFrom: 4.4f, ZoomTo: 2.2f, SpeedCurve: p => 6 * Math.Pow(40, p)),
+    });
+
+    // --- 29 Duna --------------------------------------------------------------------------
+
+    private static ShortSpec Dune() => new(29, "29-dune", "dune", new[]
+    {
+        new ShortSegment(9, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "dune"),
+            ZoomFrom: 4.0f, ZoomTo: 3.4f, PanFrom: new Vector2(-3f, 0f), PanTo: new Vector2(3f, 0f)),
+        new ShortSegment(11.5, ShortScenes.Store(ShotSubject.Storm, 11, minutes: 75, world: "dune"),
+            ZoomFrom: 2.6f, ZoomTo: 3.0f, Speed: 1.5),
+    });
+
+    // --- 31 Souostroví -------------------------------------------------------------------
+
+    private static ShortSpec ArchipelagoTides() => new(31, "31-archipelago-tides", "archipelago", new[]
+    {
+        // Celý cyklus přílivu (10 herních minut) za 20 s; světlo drží podvečer.
+        new ShortSegment(20, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
+            ZoomFrom: 3.0f, ZoomTo: 2.6f, Speed: 30, Direct: context => context.TimeOfDay = 0.70),
+    });
+
+    // --- 34 Xeno ----------------------------------------------------------------------------
+
+    private static ShortSpec XenoLivingForest() => new(34, "34-xeno-living-forest", "xeno", new[]
+    {
+        new ShortSegment(8, ShortScenes.Store(ShotSubject.DeepNight, 11, minutes: 75, world: "xeno"),
+            ZoomFrom: 3.6f, ZoomTo: 3.2f, PanFrom: new Vector2(2f, 2f), PanTo: Vector2.Zero),
+        new ShortSegment(12.5, ShortScenes.Store(ShotSubject.City, 2024, minutes: 40, world: "xeno"),
+            ZoomFrom: 2.0f, ZoomTo: 1.7f, Speed: 50, Direct: context => context.TimeOfDay = 0.55),
+    });
+
+    // --- 36–38 Výzvy ------------------------------------------------------------------------
+
+    private static ShortSpec Challenge(int number, string name, string scenario, string music, bool night = false) =>
+        new(number, name, music, new[]
+        {
+            new ShortSegment(15, ShortScenes.Challenge(scenario, 40), ZoomFrom: 2.6f, ZoomTo: 1.8f,
+                PanFrom: new Vector2(-4f, 3f), PanTo: new Vector2(2f, -1f),
+                Direct: night ? null : context => context.TimeOfDay ??= 0.5),
+        });
+}
