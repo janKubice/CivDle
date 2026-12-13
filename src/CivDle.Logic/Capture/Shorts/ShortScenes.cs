@@ -111,6 +111,46 @@ public static class ShortScenes
     public static Func<ShortWorlds, ShortStage> Then(this Func<ShortWorlds, ShortStage> stage, Func<ShortStage, ShortStage> next) =>
         worlds => next(stage(worlds));
 
+    /// <summary>
+    /// Přesune ohnisko na nejhustší vysokou zástavbu v okolí (buňky 12×12 vážené
+    /// výškou budov). Velkoměsto má kolem středu parky — záběr „rozsvícené
+    /// město" na ně mířil a z města byly jen stromy.
+    /// </summary>
+    public static ShortStage DenseFocus(ShortStage stage, int radius = 90)
+    {
+        const int cell = 12;
+        var sim = stage.Simulation;
+        var weights = new Dictionary<(int, int), double>();
+        var buildings = sim.Buildings;
+        for (int i = 0; i < buildings.Length; i++)
+        {
+            var b = buildings[i];
+            if (Math.Abs(b.X - stage.FocusX) > radius || Math.Abs(b.Y - stage.FocusY) > radius)
+            {
+                continue;
+            }
+
+            var def = sim.Content.Buildings[b.DefIndex];
+            double weight = def.FootprintWidth * def.FootprintHeight * (1 + def.VisualHeight);
+            var key = (FloorDiv(b.X, cell), FloorDiv(b.Y, cell));
+            weights[key] = weights.TryGetValue(key, out double w) ? w + weight : weight;
+        }
+
+        if (weights.Count == 0)
+        {
+            return stage;
+        }
+
+        // Nejtěžší buňka; při shodě bližší ke středu (ať záběr nesklouzne na okraj).
+        var best = weights.OrderByDescending(pair => pair.Value)
+            .ThenBy(pair => Math.Abs(pair.Key.Item1 * cell - stage.FocusX) + Math.Abs(pair.Key.Item2 * cell - stage.FocusY))
+            .First().Key;
+        return new ShortStage(sim, best.Item1 * cell + cell / 2, best.Item2 * cell + cell / 2);
+    }
+
+    private static int FloorDiv(int value, int divisor) =>
+        value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
+
     /// <summary>Hraje za hráče při časosběru (<see cref="ShortSegment.Advance"/>).</summary>
     public static void PlayOpening(ShortContext context, int ticks)
     {

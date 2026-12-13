@@ -115,7 +115,7 @@ public static class ShortCatalog
     private static ShortSpec CityLightsUp() => new(2, "02-city-lights-up", "home", new[]
     {
         // Velkoměsto: vesnička měla na telefonu v noci jen pár oken a obraz byl tmavý.
-        new ShortSegment(12, ShortScenes.Store(ShotSubject.GoldenHour, 20260816, minutes: 0, metropolis: true),
+        new ShortSegment(12, ShortScenes.Store(ShotSubject.GoldenHour, 20260816, minutes: 0, metropolis: true).Then(s => ShortScenes.DenseFocus(s)),
             ZoomFrom: 2.4f, ZoomTo: 3.2f, PanFrom: new Vector2(-3f, 2f), PanTo: new Vector2(1f, 0f), DayFrom: 0.72, DayTo: 0.93),
     });
 
@@ -123,8 +123,8 @@ public static class ShortCatalog
 
     private static ShortSpec HowBigCanItGet() => new(3, "03-how-big-can-it-get", "home", new[]
     {
-        new ShortSegment(15, ShortScenes.Store(ShotSubject.NightScale, 20260816, minutes: 0, metropolis: true),
-            ZoomFrom: 3.4f, ZoomTo: 0.3f, PanFrom: new Vector2(7f, 5f), PanTo: Vector2.Zero, ZoomSteps: 6),
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.NightScale, 20260816, minutes: 0, metropolis: true).Then(s => ShortScenes.DenseFocus(s)),
+            ZoomFrom: 3.4f, ZoomTo: 0.3f, PanFrom: Vector2.Zero, PanTo: Vector2.Zero, ZoomSteps: 6),
     });
 
     // --- 4 Čtyři roční období ----------------------------------------------------------
