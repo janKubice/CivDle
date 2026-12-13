@@ -395,7 +395,6 @@ namespace CivDle.App
             camera.SetViewport(width, height);
             camera.Position = center * BuildingGeometry.TileSize;
             camera.SetCaptureZoom(zoom);
-            camera.UpdateShake(deltaTime);
             scene.FocusForCapture(camera.Position, zoom);
         }
 
