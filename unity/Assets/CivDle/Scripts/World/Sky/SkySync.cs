@@ -170,7 +170,7 @@ namespace CivDle.World.Sky
                     AuroraPainter.Paint(view, camera.Zoom, night, _time, glow);
                 }
 
-                var light = DayNightCycle.LightColor(timeOfDay, content.Gameplay.DayNight, simulation.CurrentSeason, content.Atmosphere);
+                var light = SeasonBlend.Of(simulation).LightColor(timeOfDay, content.Gameplay.DayNight, content.Atmosphere);
                 GodRayPainter.Paint(view, camera.Zoom, dusk, light, _time, glow);
                 _glow.End();
             }
@@ -248,10 +248,11 @@ namespace CivDle.World.Sky
             Simulation simulation, float zoom, float minX, float minY, float maxX, float maxY, float worldDeltaTime, Vector2Int center)
         {
             // Co poletuje vzduchem, říká období (na jaře plátky, v zimě sníh)…
-            var season = simulation.CurrentSeason;
+            // a na začátku období se jedno do druhého přelévá (listí zbělá ve vločky).
+            var season = SeasonBlend.Of(simulation);
             _seasonMotes.Update(
                 worldDeltaTime, minX, minY, maxX, maxY,
-                (float)(season?.MoteDensity ?? 0.0), (float)(season?.MoteFall ?? 0.0),
+                season.MoteDensity, season.MoteFall,
                 AmbientWind.DirectionX, AmbientWind.DirectionY);
 
             // …a vzduch světa (písek na Duně, popel ve Výhni) — nezávisle na období.
@@ -262,7 +263,7 @@ namespace CivDle.World.Sky
                 atmosphere.HasParticles ? (float)atmosphere.ParticleDensity : 0f, style.Fall,
                 AmbientWind.DirectionX * style.Wind, AmbientWind.DirectionY * style.Wind);
 
-            bool seasonal = season is { HasMotes: true } && _seasonMotes.ActiveCount > 0;
+            bool seasonal = season.HasMotes && _seasonMotes.ActiveCount > 0;
             bool worldly = atmosphere.HasParticles && _worldMotes.ActiveCount > 0;
             if (!seasonal && !worldly)
             {
@@ -273,7 +274,7 @@ namespace CivDle.World.Sky
             var sink = _motes.Begin(center);
             if (seasonal)
             {
-                _seasonMotes.Paint(zoom, season!.MoteColor!.Value.ToRgba(), sink);
+                _seasonMotes.Paint(zoom, season.MoteColor!.Value, sink);
             }
 
             if (worldly)

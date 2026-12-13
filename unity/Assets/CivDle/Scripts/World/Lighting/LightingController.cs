@@ -125,7 +125,7 @@ namespace CivDle.World.Lighting
         /// <param name="timeOfDay01">Denní doba pro kreslení (průlet po bráně kreslí noc).</param>
         public void Present(Simulation simulation, GameContent content, double timeOfDay01)
         {
-            var light = DayNightCycle.LightColor(timeOfDay01, content.Gameplay.DayNight, simulation.CurrentSeason, content.Atmosphere);
+            var light = SeasonBlend.Of(simulation).LightColor(timeOfDay01, content.Gameplay.DayNight, content.Atmosphere);
             var color = new Color32(light.R, light.G, light.B, 255);
             var shown = LightColor;
             if (color.r != shown.r || color.g != shown.g || color.b != shown.b)

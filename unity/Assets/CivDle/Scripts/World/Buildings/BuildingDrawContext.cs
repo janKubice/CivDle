@@ -86,7 +86,7 @@ namespace CivDle.World.Buildings
             _simulation = simulation;
             Time = time;
             Detailed = detailed;
-            Snow = (float)(simulation.CurrentSeason?.SnowCover ?? 0.0);
+            Snow = Logic.Scene.SeasonBlend.Of(simulation).SnowCover; // sníh na střechách taje a napadá postupně
             GrandWorkStage = simulation.GrandWorkStage;
 
             if (_atlasRevision != Atlas.Revision)

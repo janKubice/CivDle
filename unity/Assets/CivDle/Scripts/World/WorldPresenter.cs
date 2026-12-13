@@ -134,7 +134,7 @@ namespace CivDle.World
                 simulation.Terrain,
                 simulation.BiomeOverrideMap,
                 simulation.TerrainRevision,
-                SeasonGround.From(simulation.CurrentSeason),
+                SeasonBlend.Of(simulation).Ground, // na začátku období se zem přelévá z předchozího
                 CameraRig.VisibleTiles(camera));
             Ground.Present(simulation, camera, deltaTime);
             Overlays.Present(simulation, camera, OverlayState);
