@@ -26,10 +26,15 @@
     flex-wrap: wrap;
 }
 
+/* Pevná šířka (ResourceBarView.ChipWidth = 170 + 4 okraj): když číslo
+   naroste nebo přírůstek zmizí, kartička ani její sousedé se nepohnou
+   a nic nepřeskočí do dalšího řádku. */
 .civ-resource-chip {
     flex-direction: row;
     align-items: center;
-    margin: 1px 10px 1px 0;
+    width: 170px;
+    margin: 1px 4px 1px 0;
+    overflow: hidden;
 }
 
 .civ-resource-swatch {
@@ -39,13 +44,18 @@
 }
 
 .civ-resource-amount {
-    min-width: 78px;
+    width: 92px;
     margin-left: 4px;
+    white-space: nowrap;
+    overflow: hidden;
     color: rgb(255, 255, 255);
 }
 
 .civ-resource-rate {
-    min-width: 48px;
+    width: 54px;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: 13px;
     color: var(--civ-good);
 }
 
@@ -64,9 +74,12 @@
     margin-right: 8px;
 }
 
+/* Jeden řádek: delší text guvernéra pruh nenafoukne (celý je v bublině). */
 .civ-hud-governor {
     margin-top: 2px;
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* --- Karta města (vpravo nahoře) --------------------------------------- */
@@ -351,6 +364,7 @@
 
 .civ-build-menu {
     max-width: 1180px;
+    min-width: 560px;
     align-items: center;
     padding: 10px 12px;
     border-radius: 6px;
@@ -394,8 +408,43 @@
     color: rgb(16, 20, 28);
 }
 
+/* Pevná výška řady karet (karta + místo na posuvník): menu neskáče, ať je
+   posuvník vidět, nebo ne, a ať má budova dvě suroviny, nebo šest. */
 .civ-build-items {
+    width: 100%;
     max-width: 1160px;
+    height: 196px;
+}
+
+/* Bez overflow: hidden — se zaoblenými rohy z něj UI Toolkit dělá masku přes
+   stencil a karta se v textuře bez stencilu kreslila jako bílý obdélník.
+   Obsah se do výšky vejde (cena nejvýš ve třech řádcích, popis ve dvou). */
+.civ-build-items .civ-build-item {
+    height: 178px;
+}
+
+.civ-build-items .civ-build-effect {
+    max-height: 36px;
+    overflow: hidden;
+}
+
+.civ-build-items .civ-build-needs {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.civ-cost-grid.civ-cost-compact {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.civ-cost-compact > .civ-cost-entry {
+    width: 50%;
+}
+
+.civ-cost-compact .civ-cost-name {
+    display: none;
 }
 
 .civ-build-items .unity-scroll-view__content-container,

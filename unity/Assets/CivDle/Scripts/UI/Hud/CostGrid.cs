@@ -23,10 +23,17 @@ namespace CivDle.UI.Hud
         private readonly string _missingCue;
         private bool? _cues;
 
+        /// <summary>Od kolika surovin se cena skládá do dvou sloupců.</summary>
+        public const int CompactAbove = 3;
+
         public CostGrid(UiContext ui, IReadOnlyList<ResourceAmount> cost)
         {
             Root = new VisualElement { pickingMode = PickingMode.Ignore };
             Root.AddToClassList("civ-cost-grid");
+
+            // Víc než tři suroviny: dva sloupce jen s ikonou a počtem (jména jsou
+            // v bublině karty). Jinak by dlouhá cena natáhla kartu a s ní celé menu.
+            Root.EnableInClassList("civ-cost-compact", cost.Count > CompactAbove);
             _missingCue = ui.Loc["cue.no"] + " ";
             var content = ui.Content;
             foreach (var amount in cost)

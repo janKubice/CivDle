@@ -34,8 +34,11 @@ namespace CivDle.UI.Hud
         /// <summary>Šířka jedné suroviny v liště (ikona, zásoba, přírůstek, mezera - viz hud.uss).</summary>
         private const float ChipWidth = 174f;
 
-        /// <summary>Vnitřní okraje panelu.</summary>
-        private const float PanelPadding = 26f;
+        /// <summary>
+        /// Vnitřní okraje panelu (26 px) a rezerva na zaokrouhlení při škálování
+        /// rozhraní — bez ní poslední surovina v řádku přepadla do dalšího.
+        /// </summary>
+        private const float PanelPadding = 32f;
 
         private readonly HudContext _hud;
         private readonly VisualElement _panel;

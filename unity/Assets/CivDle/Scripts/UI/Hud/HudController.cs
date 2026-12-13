@@ -136,7 +136,7 @@ namespace CivDle.UI.Hud
             _root.RegisterCallback<GeometryChangedEvent>(_ =>
             {
                 _resources.Layout(_root.layout.width);
-                LayoutRightColumn();
+                LayoutRightColumn(); // spočítá i šířku stavebního menu
             });
             _worldInfo.Panel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
             _clock.Panel.RegisterCallback<GeometryChangedEvent>(_ => LayoutRightColumn());
@@ -640,8 +640,20 @@ namespace CivDle.UI.Hud
             _minimap.SetScale(minimapScale);
             _screenButtons.SetLayout(buttons.Columns, buttons.Compact);
             // Mimo sloupec: vedle minimapy i hodin nad ní (hodiny bývají širší než zmenšená minimapa).
-            _screenButtonsPanel.style.right = fits ? 12f : 12f + Mathf.Max(MinimapView.OuterSize * minimapScale, ClockMinWidth) + 12f;
+            float buttonsRight = fits ? 12f : 12f + Mathf.Max(MinimapView.OuterSize * minimapScale, ClockMinWidth) + 12f;
+            _screenButtonsPanel.style.right = buttonsRight;
             _screenButtonsPanel.style.bottom = bottom;
+
+            // Stavební menu uprostřed dole nesmí sáhnout na odbočky — ve sloupci
+            // (kompaktní mřížka je širší než karta města) ani vedle minimapy.
+            float buttonsWidth = _screenButtonsPanel.layout.width;
+            if (float.IsNaN(buttonsWidth) || buttonsWidth <= 0f)
+            {
+                buttonsWidth = buttons.Columns * ScreenButtonsView.CellWidth + 28f;
+            }
+
+            float rightReserve = buttonsRight + buttonsWidth + 12f;
+            _buildMenu.Layout(_root.layout.width, rightReserve);
 
             // Zprávy pod stavem světa u pravého okraje, jen tolik řádků, kolik se
             // vejde nad odbočky (odsunuté vlevo by ležely přes katalog budov).

@@ -47,7 +47,40 @@ namespace CivDle.UI.Hud
         }
 
         /// <summary>Je katalog otevřený?</summary>
+        /// <summary>Nejširší menu (px rozhraní) — víc karet vedle sebe už oko nepřehlédne.</summary>
+        public const float MaxWidth = 1180f;
+
+        /// <summary>Nejužší menu — aspoň tři karty vedle sebe.</summary>
+        public const float MinWidth = 560f;
+
+        /// <summary>
+        /// Kolik místa na každé straně menu patří panelům u okraje (úkoly vlevo,
+        /// karta města, odbočky a minimapa vpravo).
+        /// </summary>
+        public const float SideReserve = 330f;
+
         public bool IsOpen { get; private set; }
+
+        /// <summary>
+        /// Pevná šířka podle obrazovky, ne podle počtu budov v kategorii: dřív
+        /// menu s každou záložkou měnilo šířku i výšku (víc surovin, posuvník)
+        /// a skákalo pod rukou. Výška je pevná v hud.uss (karty i řada).
+        /// </summary>
+        /// <param name="hudWidth">Šířka HUD (px rozhraní).</param>
+        /// <param name="rightReserve">
+        /// Kolik místa u pravého okraje zabírají panely dole (odbočky vedle
+        /// minimapy v nízkém okně); menu je uprostřed, takže platí pro obě strany.
+        /// </param>
+        public void Layout(float hudWidth, float rightReserve)
+        {
+            if (float.IsNaN(hudWidth) || hudWidth <= 0f)
+            {
+                return;
+            }
+
+            float reserve = UnityEngine.Mathf.Max(SideReserve, rightReserve);
+            _panel.style.width = UnityEngine.Mathf.Clamp(hudWidth - 2f * reserve, MinWidth, MaxWidth);
+        }
 
         /// <summary>Budovy, které katalog teď ukazuje (smoke, testy).</summary>
         public IReadOnlyList<int> Items => _catalog.Items;
