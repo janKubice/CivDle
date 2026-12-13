@@ -107,6 +107,21 @@ public sealed class ShortCatalogTests
         Assert.True(stage.Simulation.Buildings.Length >= 6, $"po osmi minutách jen {stage.Simulation.Buildings.Length} budov");
     }
 
+    [Fact]
+    public void ACopiedWorldIsTheSameCityInANewInstance()
+    {
+        var sim = CityFixture.Grow(Content, seed: 20260728, minutes: 2);
+        var copy = ShortScenes.Copy(sim);
+
+        Assert.NotSame(sim, copy);
+        Assert.Equal(sim.Buildings.Length, copy.Buildings.Length);
+        Assert.Equal(sim.TickCount, copy.TickCount);
+        for (int i = -40; i <= 40; i += 7)
+        {
+            Assert.Equal(sim.BiomeAt(sim.CityCenterX + i, sim.CityCenterY - i), copy.BiomeAt(sim.CityCenterX + i, sim.CityCenterY - i));
+        }
+    }
+
     private static string FindRepoFile(string relative)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -114,8 +114,9 @@ public static class ShortCatalog
 
     private static ShortSpec CityLightsUp() => new(2, "02-city-lights-up", "home", new[]
     {
-        new ShortSegment(12, ShortScenes.Store(ShotSubject.GoldenHour, CitySeed), ZoomFrom: 3.4f, ZoomTo: 2.5f,
-            PanFrom: new Vector2(-2f, 1f), PanTo: new Vector2(1f, 0f), DayFrom: 0.74, DayTo: 0.97),
+        // Velkoměsto: vesnička měla na telefonu v noci jen pár oken a obraz byl tmavý.
+        new ShortSegment(12, ShortScenes.Store(ShotSubject.GoldenHour, 20260816, minutes: 0, metropolis: true),
+            ZoomFrom: 2.4f, ZoomTo: 3.2f, PanFrom: new Vector2(-3f, 2f), PanTo: new Vector2(1f, 0f), DayFrom: 0.72, DayTo: 0.93),
     });
 
     // --- 3 Jak velké to může být? ------------------------------------------------------
@@ -224,27 +225,31 @@ public static class ShortCatalog
     {
         new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
             {
-                var lot = ShortScenes.FindFreeLot(stage.Simulation, 7, 5, stage.FocusX, stage.FocusY, minRadius: 6)
+                var lot = ShortScenes.FindFreeLot(stage.Simulation, 10, 8, stage.FocusX, stage.FocusY, minRadius: 6)
                     ?? (stage.FocusX + 14, stage.FocusY);
-                return new ShortStage(stage.Simulation, lot.X + 3, lot.Y + 2);
-            }), ZoomFrom: 6.4f, ZoomTo: 5.8f, DriftPixels: 6f,
+                return new ShortStage(stage.Simulation, lot.X + 4, lot.Y + 3);
+            }), ZoomFrom: 6.0f, ZoomTo: 5.4f, DriftPixels: 6f,
             Direct: PlaceHouseGrid),
     });
 
-    /// <summary>Kurzor pokládá domy do mřížky 4×3 (ob jednu dlaždici), každý se postaví před očima.</summary>
+    /// <summary>
+    /// Kurzor pokládá domy do husté mřížky 5×4; každý se postaví před očima
+    /// (lešení → hotový dům) — stavba za plnou cenu, ať je vidět staveniště.
+    /// </summary>
     private static void PlaceHouseGrid(ShortContext context)
     {
+        var sim = context.Simulation;
         int house = context.Content.Buildings.IndexOf("house");
-        int x0 = context.FocusX - 3;
-        int y0 = context.FocusY - 2;
+        int x0 = context.FocusX - 4;
+        int y0 = context.FocusY - 3;
         const double first = 0.6;
-        const double every = 0.75;
+        const double every = 0.42;
         double t = context.Seconds;
         int placed = context.State.TryGetValue("placed", out var p) ? (int)p : 0;
         var spots = new List<Vector2>();
-        for (int row = 0; row < 3; row++)
+        for (int row = 0; row < 4; row++)
         {
-            for (int col = 0; col < 4; col++)
+            for (int col = 0; col < 5; col++)
             {
                 spots.Add(new Vector2(x0 + col * 2, y0 + row * 2));
             }
@@ -256,11 +261,16 @@ public static class ShortCatalog
         {
             var from = target == 0 ? spots[0] + new Vector2(-4f, 3f) : spots[target - 1];
             double start = first + target * every;
-            context.CursorTile = ShortContext.Glide(from + new Vector2(0.5f, 0.5f), spots[target] + new Vector2(0.5f, 0.5f), start, start + every * 0.6, t, arc: 0.06f);
+            context.CursorTile = ShortContext.Glide(from + new Vector2(0.5f, 0.5f), spots[target] + new Vector2(0.5f, 0.5f), start, start + every * 0.6, t, arc: 0.05f);
             if (placed <= target && t >= start + every * 0.62)
             {
                 context.Click();
-                context.Simulation.TryPlaceBuildingFree(house, (int)spots[target].X, (int)spots[target].Y);
+                sim.DebugFillStorages();
+                if (sim.TryPlaceBuilding(house, (int)spots[target].X, (int)spots[target].Y) != PlacementResult.Ok)
+                {
+                    sim.TryPlaceBuildingFree(house, (int)spots[target].X, (int)spots[target].Y);
+                }
+
                 context.State["placed"] = target + 1;
             }
         }
@@ -272,7 +282,7 @@ public static class ShortCatalog
         }
 
         // Stavba běží o něco rychleji než ve hře, ať lešení stihne zmizet.
-        context.Speed = 6;
+        context.Speed = 8;
     }
 
     // --- 14 Zvířata --------------------------------------------------------------------

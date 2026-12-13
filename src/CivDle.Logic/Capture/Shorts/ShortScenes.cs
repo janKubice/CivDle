@@ -1,4 +1,5 @@
 using CivDle.Core.Content;
+using CivDle.Core.Save;
 using CivDle.Core.Sim;
 using CivDle.Core.World;
 
@@ -80,13 +81,31 @@ public static class ShortScenes
     /// Naváže na svět předchozího záběru (stejné město o kus dál v čase):
     /// <paramref name="advance"/> posune simulaci a může vrátit nové ohnisko.
     /// </summary>
+    /// <para>Svět se <b>zkopíruje</b> (uložení a načtení): scéna hry se hledá podle
+    /// instance simulace a se stejnou instancí by se našla ještě ta stará, která
+    /// se vzápětí zruší — i se světem záběru, který na ní visí.</para>
     public static Func<ShortWorlds, ShortStage> Continue(Func<Simulation, (int X, int Y)?>? advance = null) =>
         worlds =>
         {
             var previous = worlds.Previous ?? throw new InvalidOperationException("Navazující záběr nemá předchozí svět.");
-            var focus = advance?.Invoke(previous.Simulation);
-            return focus is { } f ? new ShortStage(previous.Simulation, f.X, f.Y) : previous;
+            var sim = Copy(previous.Simulation);
+            var focus = advance?.Invoke(sim);
+            return focus is { } f ? new ShortStage(sim, f.X, f.Y) : new ShortStage(sim, previous.FocusX, previous.FocusY);
         };
+
+    /// <summary>Kopie světa přes save (stejný stav, nová instance).</summary>
+    public static Simulation Copy(Simulation sim)
+    {
+        var content = sim.Content;
+        int preset = content.World.PresetIndex >= 0 ? content.World.PresetIndex : content.WorldGen.DefaultPresetIndex;
+        var metadata = new SaveMetadata(sim.Seed, content.WorldGen.Sizes[content.WorldGen.DefaultSizeIndex].Id,
+            content.WorldGen.Presets[preset].Id, DateTime.UtcNow);
+        var serializer = new SaveGameSerializer();
+        using var stream = new MemoryStream();
+        serializer.Write(stream, sim, metadata);
+        stream.Position = 0;
+        return serializer.Read(stream, content).Simulation;
+    }
 
     /// <summary>Upraví připravený svět (další krok kulisy) a vrátí nové ohnisko.</summary>
     public static Func<ShortWorlds, ShortStage> Then(this Func<ShortWorlds, ShortStage> stage, Func<ShortStage, ShortStage> next) =>
