@@ -52,7 +52,7 @@ Vygenerováno z jedné tabulky (`shorts-plan.csv` má totéž po sloupcích pro 
 | Wed 2026-12-23 | 17:00 | 26 | Building the Star Gate | The end of chapter one |
 | Wed 2026-12-23 | 21:00 | 8 | Traffic through the ages | From handcarts to shuttles |
 | Thu 2026-12-24 | 17:00 | 7 | 30 seconds of a sleeping city | Relax. Just watch. |
-| Thu 2026-12-24 | 21:00 | 5 | Rain, thunder, fog, snow and a tornado | Rain, storm... tornado? |
+| Thu 2026-12-24 | 21:00 | 5 | The first snow of winter falls on the city | Watch the first snow fall |
 | Fri 2026-12-25 | 17:00 | 27 | Your planet is made from your actual map | That planet is my city |
 | Fri 2026-12-25 | 21:00 | 23 | What my city did while I slept | Back after 8 hours |
 | Sat 2026-12-26 | 17:00 | 17 | A UFO visited my city | Wait... is that a UFO? |
@@ -1545,46 +1545,46 @@ A slow flight over the city at night. Nothing to do but watch.
 Out now on Steam (−40%): https://store.steampowered.com/app/5045220/
 ```
 
-### Thu 2026-12-24 21:00 · #5 Rain, thunder, fog, snow and a tornado
+### Thu 2026-12-24 21:00 · #5 The first snow of winter falls on the city
 
-Soubor `05-weather.mp4` · 20 s · háček ve videu: **Rain, storm... tornado?** · konec: **Out now on Steam · −40% launch week**
+Soubor `05-first-snow.mp4` · 16 s · háček ve videu: **Watch the first snow fall** · konec: **Out now on Steam · −40% launch week**
 
 **YouTube — title**
 ```
-Rain, thunder, fog, snow and a tornado
+The first snow of winter falls on the city
 ```
 **YouTube — description**
 ```
-Weather rolls over the city while life goes on.
+Autumn turns to winter right before your eyes.
 
 CivDle is a relaxing idle city-builder: one hut grows into a city of millions, and later into six worlds across a galaxy.
 CivDle is out now on Steam, 40% off in launch week.
 https://store.steampowered.com/app/5045220/
 
-#Shorts #CivDle #citybuilder #idlegame #weather
+#Shorts #CivDle #citybuilder #idlegame #winter
 ```
 **YouTube — tags**
 ```
-CivDle, idle city builder, city builder, idle game, incremental game, pixel art, indie game, cozy game, relaxing game, steam game, pc game, city building game, weather effects, thunderstorm, tornado
+CivDle, idle city builder, city builder, idle game, incremental game, pixel art, indie game, cozy game, relaxing game, steam game, pc game, city building game, winter, snow, first snow
 ```
 **TikTok**
 ```
-Rain, storm... tornado? Weather rolls over the city while life goes on. Out now on Steam (−40%), link in bio. #CivDle #citybuilder #idlegame #indiegame #weather
+Watch the first snow fall Autumn turns to winter right before your eyes. Out now on Steam (−40%), link in bio. #CivDle #citybuilder #idlegame #indiegame #winter
 ```
 **Instagram**
 ```
-Rain, storm... tornado?
+Watch the first snow fall
 
-Weather rolls over the city while life goes on.
+Autumn turns to winter right before your eyes.
 CivDle is out now on Steam, 40% off in launch week. Link in bio.
 
-#CivDle #citybuilder #idlegame #indiegame #weather
+#CivDle #citybuilder #idlegame #indiegame #winter
 ```
 **Facebook**
 ```
-Rain, storm... tornado?
+Watch the first snow fall
 
-Weather rolls over the city while life goes on.
+Autumn turns to winter right before your eyes.
 
 CivDle is out now on Steam, 40% off in launch week.
 https://store.steampowered.com/app/5045220/
@@ -1593,9 +1593,9 @@ https://store.steampowered.com/app/5045220/
 ```
 **X — post**
 ```
-Rain, storm... tornado?
+Watch the first snow fall
 
-Weather rolls over the city while life goes on.
+Autumn turns to winter right before your eyes.
 
 #indiegame #CivDle
 ```

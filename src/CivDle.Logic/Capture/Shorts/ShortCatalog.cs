@@ -45,7 +45,7 @@ public static class ShortCatalog
         FrostPolarNight(),
         ForgeLava(),
         SixWorlds(),
-        Weather(),
+        FirstSnow(),
         Harbour(),
         NightCityRelax(),
         TrafficThroughTheAges(),
@@ -67,9 +67,9 @@ public static class ShortCatalog
         Dune(),
         ArchipelagoTides(),
         XenoLivingForest(),
-        Challenge(36, "36-flooded-world", "great_flood", "archipelago"),
+        Challenge(36, "36-flooded-world", "great_flood", "archipelago", zoomFrom: 1.4f, zoomTo: 0.9f),
         Challenge(37, "37-only-sand", "only_sand", "dune"),
-        Challenge(38, "38-eternal-night", "eternal_night", "home", night: true),
+        Challenge(38, "38-eternal-night", "eternal_night", "home", night: true, zoomFrom: 3.6f, zoomTo: 3.0f),
     };
 
     // --- 1 Z jedné chatrče velkoměsto -----------------------------------------------
@@ -107,7 +107,18 @@ public static class ShortCatalog
 
         // Den a noc by se při stonásobném zrychlení střídaly několikrát za
         // sekundu a obraz by blikal; světlo drží pozdní dopoledne.
-        context.TimeOfDay = 0.46;
+        Hold(context, 0.46);
+    }
+
+    /// <summary>
+    /// Drží denní dobu přímo v simulaci. Zámek přes <see cref="ShortContext.TimeOfDay"/>
+    /// renderer posouvá jen dopředu — při zrychlení ho simulace předběhla a den
+    /// s nocí se střídaly (obraz blikal).
+    /// </summary>
+    private static void Hold(ShortContext context, double timeOfDay)
+    {
+        context.TimeOfDay = timeOfDay;
+        context.Simulation.DebugSetTimeOfDay(timeOfDay);
     }
 
     // --- 2 Město se rozsvítí ---------------------------------------------------------
@@ -151,6 +162,12 @@ public static class ShortCatalog
                 PanFrom: new Vector2(0f, 0f), PanTo: new Vector2(1.5f, 0f)),
             new ShortSegment(6, ShortScenes.Continue(season("winter")), ZoomFrom: 3.0f, ZoomTo: 2.8f,
                 PanFrom: new Vector2(1.5f, 0f), PanTo: new Vector2(3f, 0f)),
+        }, Captions: new[]
+        {
+            new ShortCaption("Spring", 2.4, 4.6),
+            new ShortCaption("Summer", 5.2, 9.5),
+            new ShortCaption("Autumn", 10.1, 14.4),
+            new ShortCaption("Winter", 15.0, 19.6),
         }, Crossfade: 0.6);
     }
 
@@ -212,7 +229,7 @@ public static class ShortCatalog
         // Po namalování se čas zrychlí — guvernér staví čtvrť před očima. Světlo
         // drží den: při zrychlení by se den a noc střídaly a obraz blikal.
         context.Speed = t < 3.0 ? 1 : Math.Min(22, 4 + (t - 3.0) * 8);
-        context.TimeOfDay = 0.48;
+        Hold(context, 0.48);
     }
 
     private static int ZoneType(ShortContext context, string id)
@@ -293,14 +310,14 @@ public static class ShortCatalog
     {
         var tour = new (string[] Biomes, float Zoom)[]
         {
-            (new[] { "forest" }, 5.0f),
-            (new[] { "savanna" }, 4.6f),
-            (new[] { "desert" }, 4.6f),
-            (new[] { "jungle" }, 4.8f),
-            (new[] { "taiga", "tundra" }, 4.6f),
-            (new[] { "ice_shelf", "glacier", "pack_ice" }, 4.4f),
-            (new[] { "swamp", "mangrove" }, 4.8f),
-            (new[] { "ocean", "deep_ocean" }, 3.6f),
+            (new[] { "forest" }, 6.4f),
+            (new[] { "savanna" }, 6.0f),
+            (new[] { "desert" }, 6.0f),
+            (new[] { "jungle" }, 6.2f),
+            (new[] { "taiga", "tundra" }, 6.0f),
+            (new[] { "ice_shelf", "glacier", "pack_ice" }, 5.8f),
+            (new[] { "swamp", "mangrove" }, 6.2f),
+            (new[] { "ocean", "deep_ocean" }, 4.6f),
         };
         var segments = new List<ShortSegment>();
         for (int i = 0; i < tour.Length; i++)
@@ -355,8 +372,10 @@ public static class ShortCatalog
     private static ShortSpec FrostPolarNight() => new(30, "30-frost-polar-night", "frost", new[]
     {
         // Simulace stojí: za jasné polární noci by se během záběru mohla rozjet vánice.
+        // Polární poledne: slunce nevyjde, ale soumrak stačí, aby bylo město vidět (v noci byla tma).
         new ShortSegment(20, ShortScenes.Store(ShotSubject.WinterNight, 11, minutes: 75, world: "frost"),
-            ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-4f, 3f), PanTo: new Vector2(3f, -1f), Speed: 0),
+            ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-4f, 3f), PanTo: new Vector2(3f, -1f), Speed: 0,
+            Direct: context => Hold(context, 0.5)),
     });
 
     // --- 32 Výheň -----------------------------------------------------------------------
@@ -365,10 +384,10 @@ public static class ShortCatalog
     {
         // Za soumraku: láva svítí a krajina kolem je pořád vidět (v noci byla tma).
         new ShortSegment(20, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
-            ZoomFrom: 4.2f, ZoomTo: 3.6f, Speed: 4, Direct: context =>
+            ZoomFrom: 3.6f, ZoomTo: 3.0f, Speed: 4, Direct: context =>
             {
                 FollowLava(context);
-                context.TimeOfDay = 0.76;
+                Hold(context, 0.45);
             }),
     });
 
@@ -404,44 +423,60 @@ public static class ShortCatalog
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "dune"),
             ZoomFrom: 4.0f, ZoomTo: 3.5f, PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(2f, 0f)),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.WinterNight, 11, minutes: 75, world: "frost"),
-            ZoomFrom: 3.3f, ZoomTo: 3.8f, PanFrom: new Vector2(0f, 2f), PanTo: new Vector2(0f, -1f), Speed: 0),
+            ZoomFrom: 3.3f, ZoomTo: 3.8f, PanFrom: new Vector2(0f, 2f), PanTo: new Vector2(0f, -1f), Speed: 0,
+            Direct: context => Hold(context, 0.5)),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
             ZoomFrom: 3.8f, ZoomTo: 3.3f, PanFrom: new Vector2(2f, 1f), PanTo: new Vector2(-2f, -1f)),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.Eruption, 11, minutes: 60, world: "forge"),
-            ZoomFrom: 3.0f, ZoomTo: 3.6f, Speed: 2),
+            ZoomFrom: 3.0f, ZoomTo: 3.6f, Speed: 2, Direct: context =>
+            {
+                FollowLava(context);
+                Hold(context, 0.45);
+            }),
         new ShortSegment(5.2, ShortScenes.Store(ShotSubject.GoldenHour, 11, minutes: 75, world: "gas_giant"),
             ZoomFrom: 3.6f, ZoomTo: 3.0f, PanFrom: new Vector2(-3f, 4f), PanTo: new Vector2(2f, 2f)),
         new ShortSegment(5.8, ShortScenes.Store(ShotSubject.DeepNight, 11, minutes: 75, world: "xeno"),
             ZoomFrom: 3.5f, ZoomTo: 4.1f, PanFrom: new Vector2(2f, 2f), PanTo: Vector2.Zero),
     }, Crossfade: 0.4);
 
-    // --- 5 Počasí ------------------------------------------------------------------------
+    // --- 5 První sníh -----------------------------------------------------------------
 
-    private static ShortSpec Weather()
+    /// <summary>
+    /// Konec podzimu, pak zima: město před očima zasněží (plynulý přechod období).
+    /// Délka podzimu se změří na kopii světa a záběr pokryje posledních 15 %
+    /// podzimu a prvních 15 % zimy — rychlost se z toho dopočítá.
+    /// </summary>
+    private static ShortSpec FirstSnow()
     {
-        Func<Simulation, (int X, int Y)?> until(string id, double hours = 24, string? season = null) => sim =>
+        const double seconds = 16;
+        double speed = 60;
+        Func<ShortWorlds, ShortStage> stage = ShortScenes.Store(ShotSubject.City, CitySeed).Then(s =>
         {
-            if (season != null)
+            var sim = s.Simulation;
+            CityFixture.TickUntilSeason(sim, "autumn");
+            var probe = ShortScenes.Copy(sim);
+            long start = probe.TickCount;
+            CityFixture.TickUntilSeason(probe, "winter");
+            long autumn = probe.TickCount - start;
+            long lead = autumn * 15 / 100;
+            for (long t = 0; t < autumn - lead; t++)
             {
-                CityFixture.TickUntilSeason(sim, season);
+                sim.Tick();
             }
 
-            ShortScenes.TickUntilWeather(sim, id, hours);
-            return null;
-        };
+            speed = 2.0 * lead / Simulation.TicksPerSecond / seconds;
+            return s;
+        });
 
-        return new(5, "05-weather", "home", new[]
+        return new(5, "05-first-snow", "home", new[]
         {
-            new ShortSegment(4.4, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
-            {
-                until("rain")(stage.Simulation);
-                return stage;
-            }), ZoomFrom: 3.0f, ZoomTo: 2.9f, PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(-1f, 0f)),
-            new ShortSegment(4.4, ShortScenes.Continue(until("thunderstorm", 48)), ZoomFrom: 2.9f, ZoomTo: 2.8f),
-            new ShortSegment(4.4, ShortScenes.Continue(until("fog", 48)), ZoomFrom: 2.8f, ZoomTo: 2.7f),
-            new ShortSegment(4.4, ShortScenes.Continue(until("snowfall", 48, "winter")), ZoomFrom: 2.7f, ZoomTo: 2.6f),
-            new ShortSegment(5, ShortScenes.Continue(until("tornado", 96)), ZoomFrom: 2.4f, ZoomTo: 2.1f),
-        }, Crossfade: 0.4);
+            new ShortSegment(seconds, stage, ZoomFrom: 3.4f, ZoomTo: 2.8f, PanFrom: new Vector2(-2f, 1f), PanTo: new Vector2(2f, -1f),
+                Direct: context =>
+                {
+                    context.Speed = speed;
+                    Hold(context, 0.47);
+                }),
+        });
     }
 
     // --- 6 Přístav ---------------------------------------------------------------------
@@ -456,7 +491,9 @@ public static class ShortCatalog
 
     private static ShortSpec NightCityRelax() => new(7, "07-night-city-relax", "home", new[]
     {
-        new ShortSegment(30, ShortScenes.Store(ShotSubject.DeepNight, CitySeed), ZoomFrom: 3.2f, ZoomTo: 2.4f,
+        // Velkoměsto: ve vesničce svítilo v noci pár oken a obraz byl na telefonu tmavý.
+        new ShortSegment(30, ShortScenes.Store(ShotSubject.NightScale, 20260816, minutes: 0, metropolis: true).Then(s => ShortScenes.DenseFocus(s)),
+            ZoomFrom: 3.2f, ZoomTo: 2.4f,
             PanFrom: new Vector2(-6f, 4f), PanTo: new Vector2(5f, -3f), DriftPixels: 6f),
     }, Loop: true);
 
@@ -464,11 +501,11 @@ public static class ShortCatalog
 
     private static ShortSpec TrafficThroughTheAges() => new(8, "08-traffic-through-the-ages", "home", new[]
     {
-        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, 4711, minutes: 5), ZoomFrom: 4.8f, ZoomTo: 4.4f,
+        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, 4711, minutes: 5), ZoomFrom: 5.8f, ZoomTo: 5.4f,
             PanFrom: new Vector2(-2f, 0f), PanTo: new Vector2(2f, 0f)),
-        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, CitySeed, minutes: 16), ZoomFrom: 4.4f, ZoomTo: 4.0f,
+        new ShortSegment(6.5, ShortScenes.Store(ShotSubject.City, CitySeed, minutes: 16), ZoomFrom: 5.4f, ZoomTo: 5.0f,
             PanFrom: new Vector2(2f, -1f), PanTo: new Vector2(-2f, 1f)),
-        new ShortSegment(8, ShortScenes.Store(ShotSubject.City, 4242, minutes: 0, metropolis: true), ZoomFrom: 3.8f, ZoomTo: 2.6f,
+        new ShortSegment(8, ShortScenes.Store(ShotSubject.City, 4242, minutes: 0, metropolis: true), ZoomFrom: 4.8f, ZoomTo: 3.8f,
             PanFrom: new Vector2(-3f, 2f), PanTo: new Vector2(2f, -1f)),
     });
 
@@ -498,7 +535,7 @@ public static class ShortCatalog
 
     private static ShortSpec DrawARoad() => new(11, "11-draw-a-road", "home", new[]
     {
-        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(RoadStart), ZoomFrom: 3.6f, ZoomTo: 3.2f,
+        new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(RoadStart), ZoomFrom: 4.6f, ZoomTo: 4.2f,
             Direct: DrawRoadThenHouses),
     });
 
@@ -631,10 +668,12 @@ public static class ShortCatalog
     {
         new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
             {
+                // Terraformace se odemyká výzkumem — bez něj štětec nic nedělal.
+                GrantAllTech(stage.Simulation);
                 var lot = ShortScenes.FindFreeLot(stage.Simulation, 10, 8, stage.FocusX, stage.FocusY, minRadius: 8)
                     ?? (stage.FocusX + 16, stage.FocusY);
                 return new ShortStage(stage.Simulation, lot.X + 5, lot.Y + 4);
-            }), ZoomFrom: 3.6f, ZoomTo: 3.2f, Direct: DigALake),
+            }), ZoomFrom: 4.2f, ZoomTo: 3.8f, Direct: DigALake),
     });
 
     /// <summary>Kurzor „maluje" jezero po dlaždicích (zaplavení), pak kolem vysází les.</summary>
@@ -697,7 +736,7 @@ public static class ShortCatalog
                     return new ShortStage(s.Simulation, found.X, found.Y);
                 })
                 : ShortScenes.Continue(sim => ShortScenes.FindLandmark(sim, id, sim.CityCenterX, sim.CityCenterY));
-            segments.Add(new ShortSegment(2.8, stage, ZoomFrom: 5.0f, ZoomTo: 4.6f,
+            segments.Add(new ShortSegment(2.8, stage, ZoomFrom: 6.2f, ZoomTo: 5.8f,
                 PanFrom: new Vector2(-0.8f, 0.3f), PanTo: new Vector2(0.8f, -0.3f)));
         }
 
@@ -735,6 +774,15 @@ public static class ShortCatalog
         var focus = new Vector2(context.FocusX, context.FocusY);
         var far = focus + (focus - home);
         double t = context.Seconds;
+
+        // Renderer před záběrem odkryje okolí kamery; mlha se vrátí a zůstane
+        // odkryté jen město, ať je kam objevovat.
+        if (context.Frame == 0)
+        {
+            sim.Fog.Clear();
+            sim.Fog.Reveal(sim.CityCenterX, sim.CityCenterY, 26);
+        }
+
         context.CursorVisible = t < 3.2;
         if (t < 1.6)
         {
@@ -782,7 +830,7 @@ public static class ShortCatalog
                 GrantAllTech(sim);
                 var lot = ShortScenes.FindFreeLot(sim, 6, 6, stage.FocusX, stage.FocusY, minRadius: 6) ?? (stage.FocusX + 12, stage.FocusY);
                 return new ShortStage(sim, lot.X + 3, lot.Y + 3);
-            }), ZoomFrom: 3.2f, ZoomTo: 2.9f, Direct: CallMeteor),
+            }), ZoomFrom: 4.4f, ZoomTo: 4.0f, Direct: CallMeteor),
     });
 
     private static void CallMeteor(ShortContext context)
@@ -830,12 +878,43 @@ public static class ShortCatalog
 
     private static ShortSpec DefenceWave() => new(19, "19-defence-wave", "home", new[]
     {
-        new ShortSegment(15, ShortScenes.Challenge("on_the_walls", 25).Then(stage =>
-            {
-                stage.Simulation.Frontier.DebugForceWave(stage.Simulation);
-                return stage;
-            }), ZoomFrom: 2.8f, ZoomTo: 2.5f, Speed: 2),
+        new ShortSegment(15, ShortScenes.Challenge("on_the_walls", 25), ZoomFrom: 3.4f, ZoomTo: 3.0f, Speed: 2,
+            Direct: FollowTheRaid),
     });
+
+    /// <summary>Vlna útočníků za dne; kamera jede za jejich těžištěm (pomalu, bez cukání).</summary>
+    private static void FollowTheRaid(ShortContext context)
+    {
+        var sim = context.Simulation;
+        Hold(context, 0.45);
+        if (context.Frame == 0 && sim.Frontier.Count == 0)
+        {
+            sim.Frontier.DebugForceWave(sim);
+        }
+
+        var attackers = sim.Frontier.Attackers;
+        if (attackers.Length == 0)
+        {
+            return;
+        }
+
+        float x = 0f, y = 0f;
+        for (int i = 0; i < attackers.Length; i++)
+        {
+            x += attackers[i].X;
+            y += attackers[i].Y;
+        }
+
+        var raid = new Vector2(x / attackers.Length, y / attackers.Length);
+        var city = new Vector2(sim.CityCenterX + 0.5f, sim.CityCenterY + 0.5f);
+
+        // Mezi útočníky a městem, blíž útočníkům: je vidět, kam míří.
+        var target = Vector2.Lerp(city, raid, 0.65f);
+        var previous = context.State.TryGetValue("raidCam", out var stored) ? (Vector2)stored : target;
+        var next = Vector2.Lerp(previous, target, 0.04f);
+        context.State["raidCam"] = next;
+        context.CameraTile = next;
+    }
 
     // --- 20 Velké dílo ------------------------------------------------------------------
 
@@ -844,6 +923,7 @@ public static class ShortCatalog
         new ShortSegment(15, ShortScenes.Store(ShotSubject.City, CitySeed).Then(stage =>
             {
                 var sim = stage.Simulation;
+                GrantAllTech(sim);
                 int pit = sim.Content.Buildings.IndexOf("great_pit");
                 var lot = ShortScenes.FindFreeLot(sim, 6, 6, stage.FocusX, stage.FocusY, minRadius: 6) ?? (stage.FocusX + 12, stage.FocusY);
                 if (pit >= 0 && sim.DebugPlaceBuilding(pit, lot.X, lot.Y) == PlacementResult.Ok)
@@ -870,7 +950,10 @@ public static class ShortCatalog
         }
 
         // Poslední tři sekundy noc: od desátého stupně svítí.
-        context.TimeOfDay = context.Seconds > 11.5 ? 0.92 : (double?)null;
+        if (context.Seconds > 11.5)
+        {
+            Hold(context, 0.92);
+        }
     }
 
     // --- 21 Vysušení jezera ---------------------------------------------------------------
@@ -1004,7 +1087,7 @@ public static class ShortCatalog
             Screen: "galaxy", DriftPixels: 0f),
         new ShortSegment(15, ShortScenes.Store(ShotSubject.GoldenHour, 2024, minutes: 1, world: "dune"),
             ZoomFrom: 4.4f, ZoomTo: 2.2f, SpeedCurve: p => 6 * Math.Pow(40, p),
-            Direct: context => context.TimeOfDay = 0.74),
+            Direct: context => Hold(context, 0.74)),
     });
 
     // --- 29 Duna --------------------------------------------------------------------------
@@ -1023,7 +1106,7 @@ public static class ShortCatalog
     {
         // Celý cyklus přílivu (10 herních minut) za 20 s; světlo drží podvečer.
         new ShortSegment(20, ShortScenes.Store(ShotSubject.Coast, 11, minutes: 75, world: "archipelago"),
-            ZoomFrom: 3.0f, ZoomTo: 2.6f, Speed: 30, Direct: context => context.TimeOfDay = 0.70),
+            ZoomFrom: 3.0f, ZoomTo: 2.6f, Speed: 30, Direct: context => Hold(context, 0.70)),
     });
 
     // --- 34 Xeno ----------------------------------------------------------------------------
@@ -1033,16 +1116,16 @@ public static class ShortCatalog
         new ShortSegment(8, ShortScenes.Store(ShotSubject.DeepNight, 11, minutes: 75, world: "xeno"),
             ZoomFrom: 3.6f, ZoomTo: 3.2f, PanFrom: new Vector2(2f, 2f), PanTo: Vector2.Zero),
         new ShortSegment(12.5, ShortScenes.Store(ShotSubject.City, 2024, minutes: 40, world: "xeno"),
-            ZoomFrom: 2.0f, ZoomTo: 1.7f, Speed: 50, Direct: context => context.TimeOfDay = 0.55),
+            ZoomFrom: 2.0f, ZoomTo: 1.7f, Speed: 50, Direct: context => Hold(context, 0.55)),
     });
 
     // --- 36–38 Výzvy ------------------------------------------------------------------------
 
-    private static ShortSpec Challenge(int number, string name, string scenario, string music, bool night = false) =>
+    private static ShortSpec Challenge(int number, string name, string scenario, string music, bool night = false, float zoomFrom = 2.6f, float zoomTo = 1.8f) =>
         new(number, name, music, new[]
         {
-            new ShortSegment(15, ShortScenes.Challenge(scenario, 40), ZoomFrom: 2.6f, ZoomTo: 1.8f,
+            new ShortSegment(15, ShortScenes.Challenge(scenario, 40), ZoomFrom: zoomFrom, ZoomTo: zoomTo,
                 PanFrom: new Vector2(-4f, 3f), PanTo: new Vector2(2f, -1f),
-                Direct: night ? null : context => context.TimeOfDay ??= 0.5),
+                Direct: night ? null : context => Hold(context, 0.5)),
         });
 }
